@@ -125,7 +125,6 @@ validate_php(){
 
 # If the PHP executable or configuration is missing, fetch a candidate.
 # Existing files are never overwritten until the downloaded candidate passes all checks.
-ensure_downloader
 candidate="$PHP_BIN"
 candidate_ini="$PHP_INI"
 need_download=0
@@ -140,6 +139,10 @@ if [ ! -f "$PHP_INI" ]; then
     if ! download "$INI_URL" "$candidate_ini"; then
         fail 3 "php.ini 下载失败。请检查网络或上游下载地址。"
     fi
+fi
+
+if [ "$need_download" -eq 1 ] || [ ! -f "$PHP_INI" ]; then
+    ensure_downloader
 fi
 
 if [ "$need_download" -eq 1 ]; then
