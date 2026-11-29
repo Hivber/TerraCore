@@ -94,7 +94,11 @@ validate_php(){
     [ -x "$candidate" ] || chmod +x "$candidate" 2>/dev/null || { echo "PHP 文件不可执行，且无法设置执行权限。"; return 1; }
 
     info="$("$candidate" -c "$ini" -r 'echo PHP_VERSION, "|", (PHP_ZTS ? "ZTS" : "NTS"), "|", PHP_SAPI;' 2>&1)" || {
-        echo "PHP 无法执行，可能缺少动态链接库或二进制文件损坏：$info"
+        if printf '%s' "$info" | grep -Eiq 'CANNOT LINK EXECUTABLE|library .* not found|cannot locate symbol|dlopen failed'; then
+            echo "PHP 动态链接库缺失或版本不匹配：$info"
+        else
+            echo "PHP 无法执行，可能是二进制文件损坏或运行库不兼容：$info"
+        fi
         return 1
     }
     version="${info%%|*}"
@@ -119,6 +123,10 @@ validate_php(){
             return 1
         }
     done
+    "$candidate" -c "$ini" -r 'exit(class_exists("Thread", false) ? 0 : 1);' >/dev/null 2>&1 || {
+        echo "pthreads 已加载，但缺少 Thread 类，线程运行环境不完整。"
+        return 1
+    }
     pthreads_version="$("$candidate" -c "$ini" -r 'echo phpversion("pthreads") ?: "0";' 2>/dev/null)"
     "$candidate" -c "$ini" -r 'exit(version_compare(phpversion("pthreads") ?: "0", "3.1.5", ">=") ? 0 : 1);' >/dev/null 2>&1 || {
         echo "pthreads 版本低于 3.1.5，当前：$pthreads_version"
@@ -195,5 +203,10 @@ if ! final_validation="$(validate_php "$PHP_BIN" "$PHP_INI" 2>&1)"; then
 fi
 log "PHP 环境验证通过：$("$PHP_BIN" -c "$PHP_INI" -r 'echo PHP_VERSION, " ", (PHP_ZTS ? "ZTS" : "NTS");' 2>/dev/null)"
 log "必需扩展验证通过：pthreads、sockets、curl、yaml、sqlite3、zlib"
+if [ "${1:-}" = "--check-only" ]; then
+    log "检查模式完成：环境通过，未启动服务器"
+    exit 0
+fi
 log "启动 Genisys GrassMC"
+if [ "${1:-}" = "--check-only" ]; then shift; fi
 exec bash "$ROOT/start.sh" "$@"
