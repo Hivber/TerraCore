@@ -23,9 +23,9 @@ use pocketmine\block\RedstoneOre;
 use pocketmine\block\Stone;
 use pocketmine\level\ChunkManager;
 use pocketmine\level\generator\biome\Biome;
+use pocketmine\level\generator\biome\BiomeSelector;
 use pocketmine\level\generator\Generator;
 use pocketmine\level\generator\noise\Perlin;
-use pocketmine\level\generator\noise\Simplex;
 use pocketmine\level\generator\object\OreType;
 use pocketmine\level\generator\populator\GroundCover;
 use pocketmine\level\generator\populator\Ore;
@@ -68,6 +68,8 @@ class GrassMC extends Generator{
 	private $caveDetailNoise;
 	/** @var BiomeSelector */
 	private $selector;
+	/** @var Biome[] Cache scoped to the chunk currently being generated */
+	private $biomePickCache = [];
 
 	/** @var Populator[] */
 	private $generationPopulators = [];
@@ -102,12 +104,12 @@ class GrassMC extends Generator{
 		$this->scaleNoise = new Perlin($random, 10, 0.5, 1 / 256);
 		$this->depthNoise = new Perlin($random, 16, 0.5, 1 / 256);
 		$this->forestNoise = new Perlin($random, 8, 0.5, 1 / 192);
-		$this->riverNoise = new Perlin($random, 2, 0.5, 1 / 256);
-		$this->caveNoise = new Perlin($random, 3, 0.5, 1 / 48);
-		$this->caveDetailNoise = new Perlin($random, 2, 0.5, 1 / 64);
+		$this->riverNoise = new Perlin($random, 2, 0.5, 1 / 128);
+		$this->caveNoise = new Perlin($random, 1, 0.5, 1 / 48);
+		$this->caveDetailNoise = new Perlin($random, 1, 0.5, 1 / 64);
 
 		$random->setSeed($seed);
-		$this->selector = new \pocketmine\level\generator\biome\BiomeSelector($random, function($temperature, $rainfall){
+		$this->selector = new BiomeSelector($random, function($temperature, $rainfall){
 			if($rainfall < 0.25){
 				if($temperature < 0.7){
 					return Biome::OCEAN;
@@ -169,6 +171,10 @@ class GrassMC extends Generator{
 	}
 
 	private function pickBiome($x, $z){
+		$index = Level::chunkHash($x, $z);
+		if(isset($this->biomePickCache[$index])){
+			return $this->biomePickCache[$index];
+		}
 		$hash = $x * 2345803 ^ $z * 9236449 ^ $this->level->getSeed();
 		$hash *= $hash + 223;
 		$xNoise = $hash >> 20 & 3;
@@ -179,7 +185,7 @@ class GrassMC extends Generator{
 		if($zNoise === 3){
 			$zNoise = 1;
 		}
-		return $this->selector->pickBiome($x + $xNoise - 1, $z + $zNoise - 1);
+		return $this->biomePickCache[$index] = $this->selector->pickBiome($x + $xNoise - 1, $z + $zNoise - 1);
 	}
 
 	private function getBiomeShape($biomeId){
@@ -235,7 +241,7 @@ class GrassMC extends Generator{
 		$depth /= $weightSum;
 		$scale /= $weightSum;
 		$riverValue = abs($this->riverNoise->noise2D($x, $z, true));
-		$riverStrength = max(0.0, min(1.0, (0.115 - $riverValue) / 0.085));
+		$riverStrength = max(0.0, min(1.0, (0.065 - $riverValue) / 0.050));
 
 		$biomeId = $centerBiome->getId();
 		if($riverStrength > 0.55){
@@ -244,16 +250,22 @@ class GrassMC extends Generator{
 			$scale = $scale * (1 - $riverStrength) + 0.06 * $riverStrength;
 		}
 
+		$colorResult = [
+			sqrt($color[0] / $weightSum),
+			sqrt($color[1] / $weightSum),
+			sqrt($color[2] / $weightSum)
+		];
+		if($riverStrength > 0.55){
+			$riverColor = Biome::getBiome(Biome::RIVER)->getColor();
+			$colorResult = [($riverColor >> 16) & 0xff, ($riverColor >> 8) & 0xff, $riverColor & 0xff];
+		}
+
 		return [
 			"biome" => $biomeId,
 			"depth" => $depth,
 			"scale" => $scale,
 			"river" => $riverStrength,
-			"color" => [
-				sqrt($color[0] / $weightSum),
-				sqrt($color[1] / $weightSum),
-				sqrt($color[2] / $weightSum)
-			]
+			"color" => $colorResult
 		];
 	}
 
@@ -298,6 +310,7 @@ class GrassMC extends Generator{
 
 	public function generateChunk($chunkX, $chunkZ){
 		$this->random->setSeed(0xdeadbeef ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
+		$this->biomePickCache = [];
 		$chunk = $this->level->getChunk($chunkX, $chunkZ);
 		$worldBaseX = $chunkX << 4;
 		$worldBaseZ = $chunkZ << 4;
