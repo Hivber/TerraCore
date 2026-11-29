@@ -35,6 +35,12 @@ jobs:
           extensions: phar
           coverage: none
 
+      - name: Validate PHP source syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          find extracted-source -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
       - name: Build PHAR from extracted source
         shell: bash
         run: |
