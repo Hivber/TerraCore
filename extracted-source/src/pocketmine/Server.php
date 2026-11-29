@@ -1760,8 +1760,10 @@ class Server{
 				mkdir($pluginPath, 0777);
 			}
 
-			if(!file_exists($dataPath . "mods/")){
-				mkdir($dataPath . "mods/", 0777);
+			// Mods is a core-managed directory, independent from the launcher.
+			$modsPath = rtrim($dataPath, "/\\") . DIRECTORY_SEPARATOR . "mods";
+			if(!is_dir($modsPath) and !@mkdir($modsPath, 0777, true) and !is_dir($modsPath)){
+				throw new \RuntimeException("Unable to create Mods directory: " . $modsPath);
 			}
 
 			if(!file_exists($dataPath . "crashdumps/")){
