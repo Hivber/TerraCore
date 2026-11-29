@@ -208,5 +208,4 @@ if [ "${1:-}" = "--check-only" ]; then
     exit 0
 fi
 log "启动 Genisys GrassMC"
-if [ "${1:-}" = "--check-only" ]; then shift; fi
 exec bash "$ROOT/start.sh" "$@"
