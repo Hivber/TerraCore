@@ -4,6 +4,11 @@
 config:
  version: 15
 
+
+# Enable the independent multi-noise GrassMC terrain generator for newly created Normal worlds.
+# false keeps the original Normal generator; existing worlds are never changed.
+newterrain: false
+
 level:
  #Set if turn on the weather system
  weather: true
