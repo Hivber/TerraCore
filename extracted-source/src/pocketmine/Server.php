@@ -1272,7 +1272,7 @@ class Server{
 
 		// Only new Normal worlds use GrassMC when explicitly enabled.
 		// Existing worlds keep the generator name stored in their level.dat.
-		if($generator === Normal::class and (bool) $this->getAdvancedProperty("newterrain", false)){
+		if($generator === Normal::class and $this->getAdvancedProperty("newterrain", false) === true){
 			$generator = GrassMC::class;
 		}
 
