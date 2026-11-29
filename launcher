@@ -35,6 +35,10 @@ fail(){
     message="$*"
     log "[E${code}] ${message}"
     full="Genisys GrassMC 启动失败\n\n错误代码：E${code}\n原因：${message}\n\n诊断日志：${LOG_FILE}\n服务器未启动。"
+    if ! command -v dialog >/dev/null 2>&1 && command -v pkg >/dev/null 2>&1 && [ -t 1 ]; then
+        log "错误提示组件 dialog 不存在，尝试自动安装"
+        pkg install dialog -y >>"$LOG_FILE" 2>&1 || true
+    fi
     if command -v dialog >/dev/null 2>&1 && [ -t 1 ]; then
         dialog --clear --title "Genisys 环境检查失败" --msgbox "$full" 14 68
         clear 2>/dev/null || true
