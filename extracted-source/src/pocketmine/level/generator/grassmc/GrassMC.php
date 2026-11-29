@@ -242,6 +242,10 @@ class GrassMC extends Generator{
 		$scale /= $weightSum;
 		$riverValue = abs($this->riverNoise->noise2D($x, $z, true));
 		$riverStrength = max(0.0, min(1.0, (0.065 - $riverValue) / 0.050));
+		$depthNoise = $this->depthNoise->noise2D($x, $z, true);
+		$surfaceNoise = $this->surfaceNoise->noise2D($x, $z, true);
+		$scaleNoise = $this->scaleNoise->noise2D($x, $z, true);
+		$forestNoise = $this->forestNoise->noise2D($x, $z, true);
 
 		$biomeId = $centerBiome->getId();
 		if($riverStrength > 0.55){
@@ -265,6 +269,10 @@ class GrassMC extends Generator{
 			"depth" => $depth,
 			"scale" => $scale,
 			"river" => $riverStrength,
+			"depthNoise" => $depthNoise,
+			"surfaceNoise" => $surfaceNoise,
+			"scaleNoise" => $scaleNoise,
+			"forestNoise" => $forestNoise,
 			"color" => $colorResult
 		];
 	}
@@ -276,13 +284,8 @@ class GrassMC extends Generator{
 		$main = max(0.0, min(1.0, $main));
 		$limit = $minimum + ($maximum - $minimum) * $main;
 
-		$depthNoise = $this->depthNoise->noise2D($worldX, $worldZ, true);
-		$surfaceNoise = $this->surfaceNoise->noise2D($worldX, $worldZ, true);
-		$scaleNoise = $this->scaleNoise->noise2D($worldX, $worldZ, true);
-		$forestNoise = $this->forestNoise->noise2D($worldX, $worldZ, true);
-
-		$amplitude = 1.0 + max(0.0, $column["scale"] + $scaleNoise * 0.10) * 2.5;
-		$heightBias = $column["depth"] * 1.8 + $depthNoise * 1.5 + $surfaceNoise * 0.65 + $forestNoise * 0.30;
+		$amplitude = 1.0 + max(0.0, $column["scale"] + $column["scaleNoise"] * 0.10) * 2.5;
+		$heightBias = $column["depth"] * 1.8 + $column["depthNoise"] * 1.5 + $column["surfaceNoise"] * 0.65 + $column["forestNoise"] * 0.30;
 		$verticalGradient = (64 - $worldY) / 10.0;
 
 		return $verticalGradient + $heightBias + $limit * $amplitude - $column["river"] * 1.7;
@@ -314,13 +317,9 @@ class GrassMC extends Generator{
 		$chunk = $this->level->getChunk($chunkX, $chunkZ);
 		$worldBaseX = $chunkX << 4;
 		$worldBaseZ = $chunkZ << 4;
-		$columns = [];
-
 		for($x = 0; $x < 16; ++$x){
-			$columns[$x] = [];
 			for($z = 0; $z < 16; ++$z){
 				$info = $this->getColumnInfo($worldBaseX + $x, $worldBaseZ + $z);
-				$columns[$x][$z] = $info;
 				$chunk->setBiomeId($x, $z, $info["biome"]);
 				$chunk->setBiomeColor($x, $z, $info["color"][0], $info["color"][1], $info["color"][2]);
 			}
