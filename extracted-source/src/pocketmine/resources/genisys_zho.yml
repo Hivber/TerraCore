@@ -5,8 +5,9 @@ config:
  version: 15
 
 
-# Enable the independent multi-noise GrassMC terrain generator for newly created Normal worlds.
-# false keeps the original Normal generator; existing worlds are never changed.
+# 是否为新建的普通世界启用 GrassMC 多噪声地形生成器。
+# false = 使用原有 Normal 简易地形；true = 使用 GrassMC 新地形。
+# 此开关不会更改已经存在的世界。
 newterrain: false
 
 level:
