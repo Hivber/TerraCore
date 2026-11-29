@@ -1,0 +1,41 @@
+2026-11-30 00:22:28 Server thread/INFO > 
+
+   ______              _                   
+  / ____/___   ____   (_)_____ __  __ _____
+ / / __ / _ \ / __ \ / // ___// / / // ___/
+/ /_/ //  __// / / // /(__  )/ /_/ /(__  ) 
+\____/ \___//_/ /_//_//____/ \__, //____/  
+                            /____/
+		   PocketMine-iTX Genisys 是PocketMine-MP的分支, 创作者：iTX Technologies LLC.
+		   版本: 1.6dev
+		   汉化版本6.0！
+		   客户端支持版本: v0.14.x alpha
+		   https://github.com/iTXTech/Genisys上有最新的源代码
+		   赞助: http://pl.zxda.net/plugins/203.html
+		   如果你在免费使用本核心，希望你可以进入上面的链接捐赠给我们，这会成为我们前进的动力。
+		   翻译和优化：Xiaoao
+		
+
+2026-11-30 00:22:28 Server thread/INFO > 正在加载 pocketmine.yml...
+2026-11-30 00:22:28 Server thread/INFO > 正在加载 genisys.yml...
+2026-11-30 00:22:28 Server thread/INFO > Loading server properties...
+2026-11-30 00:22:28 Server thread/INFO > 设定 中文(简体) by PeratX QQ:1215714524 (chs) 为基本语言
+2026-11-30 00:22:28 Server thread/INFO > 正在启动支持 Minecraft：PE v0.14.x alpha 版本的服务器
+2026-11-30 00:22:28 Server thread/INFO > 正在启动服务器在 0.0.0.0:19132
+2026-11-30 00:22:28 Server thread/INFO > 此服务器正在运作 Genisys 1.6dev 版本 "XiaoaoServer 0.3.1!" （API 2.1.0）
+2026-11-30 00:22:28 Server thread/INFO > Genisys 根据 LGPL 许可发布
+2026-11-30 00:22:31 Server thread/NOTICE > 无法找到 "world" 地图
+2026-11-30 00:22:31 Server thread/INFO > 准备地图中... "world"
+2026-11-30 00:22:31 Server thread/NOTICE > 正在于背景生成世界 “world“ 的地形
+2026-11-30 00:22:31 Server thread/NOTICE > 无法找到 "nether" 地图
+2026-11-30 00:22:31 Server thread/INFO > 准备地图中... "nether"
+2026-11-30 00:22:31 Server thread/NOTICE > 正在于背景生成世界 “nether“ 的地形
+2026-11-30 00:22:32 Server thread/INFO > 启动 GS4 状态监听器
+2026-11-30 00:22:32 Server thread/INFO > 设定 query 接口到 19132
+2026-11-30 00:22:32 Server thread/INFO > Query 运作在 0.0.0.0:19132
+2026-11-30 00:22:32 Server thread/INFO > 预设的游戏类型：生存模式
+2026-11-30 00:22:32 Server thread/INFO > “大漠孤烟直，长河落日圆”--王维《使至塞上》
+2026-11-30 00:22:32 Server thread/INFO > 完成! (14.215s)！如需帮助，请输入 "help" 或 "?"
+2026-11-30 00:24:43 Server thread/INFO > 正在移除地图 "world"
+2026-11-30 00:24:43 Server thread/INFO > 正在移除地图 "nether"
+2026-11-30 00:24:48 Server thread/INFO > [提示]正在停止其他进程
