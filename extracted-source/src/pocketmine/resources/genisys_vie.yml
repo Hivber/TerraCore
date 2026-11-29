@@ -4,6 +4,11 @@
 config:
  version: 15
 
+
+# Bật trình tạo địa hình đa nhiễu GrassMC cho các thế giới Normal mới.
+# false = dùng Normal cũ; true = dùng địa hình GrassMC. Thế giới hiện có không bị thay đổi.
+newterrain: false
+
 level:
  #Chỉnh nếu muốn bật/tắt thời tiết (true/false)
  weather: true
