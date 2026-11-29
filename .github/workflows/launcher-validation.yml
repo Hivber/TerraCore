@@ -1,0 +1,31 @@
+name: Launcher shell validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "launcher"
+      - ".github/workflows/launcher-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "launcher"
+      - ".github/workflows/launcher-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bash-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      - name: Validate launcher syntax
+        run: bash -n launcher
+      - name: Check launcher requirements
+        shell: bash
+        run: |
+          grep -q 'PHP_URL=' launcher
+          grep -q 'pthreads sockets curl yaml sqlite3 zlib' launcher
+          grep -q 'exec bash "\$ROOT/start.sh"' launcher
