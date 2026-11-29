@@ -1760,6 +1760,10 @@ class Server{
 				mkdir($pluginPath, 0777);
 			}
 
+			if(!file_exists($dataPath . "mods/")){
+				mkdir($dataPath . "mods/", 0777);
+			}
+
 			if(!file_exists($dataPath . "crashdumps/")){
 				mkdir($dataPath . "crashdumps/", 0777);
 			}
