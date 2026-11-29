@@ -1,0 +1,187 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Genisys GrassMC self-checking launcher
+# Target: Android Termux ARM64
+set -u
+
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT" || exit 1
+
+LOG_DIR="$ROOT/logs"
+LOG_FILE="$LOG_DIR/launcher.log"
+PHP_DIR="$ROOT/bin"
+PHP_BIN="$PHP_DIR/php"
+PHP_INI="$ROOT/php.ini"
+TMP_DIR="$ROOT/.launcher-tmp"
+PHP_URL="https://raw.githubusercontent.com/Xiaoao5297/Termux-PocketMine0.14.x-Auto-Installer/main/bins/php"
+INI_URL="https://raw.githubusercontent.com/Xiaoao5297/Termux-PocketMine0.14.x-Auto-Installer/main/php.ini"
+CORE_FILE="$ROOT/PocketMine-MP.phar"
+
+mkdir -p "$LOG_DIR" "$TMP_DIR" "$PHP_DIR" 2>/dev/null || {
+    echo "[E011] 无法创建启动器目录，请检查存储权限：$ROOT"
+    exit 11
+}
+touch "$LOG_FILE" 2>/dev/null || {
+    echo "[E011] 无法写入日志：$LOG_FILE"
+    exit 11
+}
+exec 3>&1
+log(){ printf '[%s] %s\n' "$(date '+%F %T' 2>/dev/null || date)" "$*" | tee -a "$LOG_FILE" >&3; }
+fail(){
+    code="$1"; shift
+    message="$*"
+    log "[E${code}] ${message}"
+    full="Genisys GrassMC 启动失败\n\n错误代码：E${code}\n原因：${message}\n\n诊断日志：${LOG_FILE}\n服务器未启动。"
+    if command -v dialog >/dev/null 2>&1 && [ -t 1 ]; then
+        dialog --clear --title "Genisys 环境检查失败" --msgbox "$full" 14 68
+        clear 2>/dev/null || true
+    else
+        printf '\n%s\n' "$full" >&3
+    fi
+    exit "$code"
+}
+
+log "Genisys GrassMC 启动器开始运行"
+log "服务端目录：$ROOT"
+
+# This package is intentionally limited to Android Termux on ARM64.
+case "$(uname -s 2>/dev/null):$(uname -m 2>/dev/null)" in
+    Linux:aarch64|Linux:arm64) ;;
+    *) fail 1 "当前平台不是受支持的 Android/Linux ARM64。检测到：$(uname -s 2>/dev/null)/$(uname -m 2>/dev/null)。" ;;
+esac
+if [ -z "${PREFIX:-}" ] || [ ! -d "$PREFIX" ] || [ ! -x "$PREFIX/bin" ]; then
+    fail 1 "未检测到有效的 Termux PREFIX。此启动包当前仅支持 Android Termux ARM64。"
+fi
+
+if [ ! -f "$CORE_FILE" ]; then
+    fail 12 "缺少服务端核心文件：PocketMine-MP.phar。请重新获取完整服务端包。"
+fi
+if [ ! -f "$ROOT/start.sh" ]; then
+    fail 12 "缺少原始服务端启动脚本：start.sh。"
+fi
+
+ensure_downloader(){
+    if command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1; then return 0; fi
+    log "缺少 curl/wget，尝试通过 Termux pkg 安装 curl"
+    if ! command -v pkg >/dev/null 2>&1; then
+        fail 2 "缺少 curl 和 wget，且找不到 Termux pkg，无法联网补齐依赖。"
+    fi
+    if ! pkg install curl -y >>"$LOG_FILE" 2>&1; then
+        fail 2 "自动安装 curl 失败。请检查 Termux 软件源和网络，详细输出见日志。"
+    fi
+    command -v curl >/dev/null 2>&1 || fail 2 "curl 安装命令执行完成，但系统仍找不到 curl。"
+}
+
+download(){
+    url="$1"; destination="$2"
+    log "下载依赖：$url"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --retry 2 --connect-timeout 15 "$url" -o "$destination" >>"$LOG_FILE" 2>&1
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q "$url" -O "$destination" >>"$LOG_FILE" 2>&1
+    else
+        return 1
+    fi
+}
+
+validate_php(){
+    candidate="$1"
+    ini="$2"
+    [ -f "$candidate" ] || { echo "PHP 文件不存在：$candidate"; return 1; }
+    [ -x "$candidate" ] || chmod +x "$candidate" 2>/dev/null || { echo "PHP 文件不可执行，且无法设置执行权限。"; return 1; }
+
+    info="$("$candidate" -c "$ini" -r 'echo PHP_VERSION, "|", (PHP_ZTS ? "ZTS" : "NTS"), "|", PHP_SAPI;' 2>&1)" || {
+        echo "PHP 无法执行，可能缺少动态链接库或二进制文件损坏：$info"
+        return 1
+    }
+    version="${info%%|*}"
+    rest="${info#*|}"
+    thread="${rest%%|*}"
+    sapi="${rest##*|}"
+
+    "$candidate" -c "$ini" -r 'exit(version_compare(PHP_VERSION, "7.0.0", ">=") && version_compare(PHP_VERSION, "7.5.0", "<") ? 0 : 1);' >/dev/null 2>&1 || {
+        echo "PHP 版本不符合 Genisys 要求（7.0 至 7.4），当前：$version"
+        return 1
+    }
+    [ "$thread" = "ZTS" ] || { echo "PHP 必须启用 ZTS 线程安全，当前：$thread"; return 1; }
+    [ "$sapi" = "cli" ] || { echo "PHP SAPI 必须为 cli，当前：$sapi"; return 1; }
+
+    modules="$("$candidate" -c "$ini" -m 2>&1)" || {
+        echo "无法读取 PHP 扩展列表：$modules"
+        return 1
+    }
+    for extension in pthreads sockets curl yaml sqlite3 zlib; do
+        printf '%s\n' "$modules" | grep -Eiq "^[[:space:]]*${extension}[[:space:]]*$" || {
+            echo "缺少 PHP 扩展：$extension"
+            return 1
+        }
+    done
+    pthreads_version="$("$candidate" -c "$ini" -r 'echo phpversion("pthreads") ?: "0";' 2>/dev/null)"
+    "$candidate" -c "$ini" -r 'exit(version_compare(phpversion("pthreads") ?: "0", "3.1.5", ">=") ? 0 : 1);' >/dev/null 2>&1 || {
+        echo "pthreads 版本低于 3.1.5，当前：$pthreads_version"
+        return 1
+    }
+    return 0
+}
+
+# If the PHP executable or configuration is missing, fetch a candidate.
+# Existing files are never overwritten until the downloaded candidate passes all checks.
+ensure_downloader
+candidate="$PHP_BIN"
+candidate_ini="$PHP_INI"
+need_download=0
+
+if [ ! -f "$PHP_BIN" ]; then
+    log "随包 PHP 不存在，准备联网恢复"
+    need_download=1
+fi
+if [ ! -f "$PHP_INI" ]; then
+    log "php.ini 不存在，准备联网恢复"
+    candidate_ini="$TMP_DIR/php.ini"
+    if ! download "$INI_URL" "$candidate_ini"; then
+        fail 3 "php.ini 下载失败。请检查网络或上游下载地址。"
+    fi
+fi
+
+if [ "$need_download" -eq 1 ]; then
+    candidate="$TMP_DIR/php"
+    if ! download "$PHP_URL" "$candidate"; then
+        fail 4 "PHP 运行环境下载失败。请检查网络或上游下载地址。"
+    fi
+    chmod +x "$candidate" 2>/dev/null || fail 11 "无法为下载的 PHP 设置执行权限。"
+    if ! validation="$(validate_php "$candidate" "$candidate_ini" 2>&1)"; then
+        fail 6 "下载的 PHP 运行环境验证失败：$validation"
+    fi
+    mv "$candidate" "$PHP_BIN" || fail 11 "PHP 已验证，但无法安装到 $PHP_BIN。"
+    if [ ! -f "$PHP_INI" ]; then
+        mv "$candidate_ini" "$PHP_INI" || fail 11 "PHP 已安装，但无法部署 php.ini。"
+    fi
+    log "PHP 运行环境恢复完成"
+else
+    if ! validation="$(validate_php "$PHP_BIN" "$candidate_ini" 2>&1)"; then
+        log "当前随包 PHP 检查未通过：$validation"
+        log "尝试下载 PMHelper 提供的预编译 PHP 运行环境进行修复"
+        replacement="$TMP_DIR/php"
+        if ! download "$PHP_URL" "$replacement"; then
+            fail 6 "随包 PHP 不满足运行要求，且联网下载备用 PHP 失败。原 PHP 未被覆盖。检测结果：$validation"
+        fi
+        chmod +x "$replacement" 2>/dev/null || fail 11 "无法设置备用 PHP 的执行权限。"
+        if ! replacement_validation="$(validate_php "$replacement" "$candidate_ini" 2>&1)"; then
+            fail 6 "备用 PHP 也未通过验证，原 PHP 保持不变。原因：$replacement_validation"
+        fi
+        cp -p "$PHP_BIN" "$TMP_DIR/php.previous" 2>/dev/null || fail 11 "无法备份原 PHP，拒绝替换。"
+        mv "$replacement" "$PHP_BIN" || fail 11 "备用 PHP 已验证，但替换失败；原 PHP 备份保留在 $TMP_DIR/php.previous。"
+        log "已使用验证通过的备用 PHP 替换不合格运行环境"
+    fi
+    if [ ! -f "$PHP_INI" ]; then
+        mv "$candidate_ini" "$PHP_INI" || fail 11 "无法安装 php.ini。"
+    fi
+fi
+
+# Final verification must use the exact binary and ini that will launch the server.
+if ! final_validation="$(validate_php "$PHP_BIN" "$PHP_INI" 2>&1)"; then
+    fail 6 "最终 PHP 环境复检失败：$final_validation"
+fi
+log "PHP 环境验证通过：$("$PHP_BIN" -c "$PHP_INI" -r 'echo PHP_VERSION, " ", (PHP_ZTS ? "ZTS" : "NTS");' 2>/dev/null)"
+log "必需扩展验证通过：pthreads、sockets、curl、yaml、sqlite3、zlib"
+log "启动 Genisys GrassMC"
+exec bash "$ROOT/start.sh" "$@"
