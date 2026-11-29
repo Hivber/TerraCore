@@ -25,7 +25,11 @@ touch "$LOG_FILE" 2>/dev/null || {
     exit 11
 }
 exec 3>&1
-log(){ printf '[%s] %s\n' "$(date '+%F %T' 2>/dev/null || date)" "$*" | tee -a "$LOG_FILE" >&3; }
+log(){
+    line="[$(date '+%F %T' 2>/dev/null || date)] $*"
+    printf '%s\n' "$line" >>"$LOG_FILE"
+    printf '%s\n' "$line" >&3
+}
 fail(){
     code="$1"; shift
     message="$*"
@@ -167,6 +171,7 @@ else
     if ! validation="$(validate_php "$PHP_BIN" "$candidate_ini" 2>&1)"; then
         log "当前随包 PHP 检查未通过：$validation"
         log "尝试下载 PMHelper 提供的预编译 PHP 运行环境进行修复"
+        ensure_downloader
         replacement="$TMP_DIR/php"
         if ! download "$PHP_URL" "$replacement"; then
             fail 6 "随包 PHP 不满足运行要求，且联网下载备用 PHP 失败。原 PHP 未被覆盖。检测结果：$validation"
