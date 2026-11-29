@@ -28,6 +28,7 @@ use pocketmine\level\generator\Generator;
 use pocketmine\level\generator\noise\Perlin;
 use pocketmine\level\generator\object\OreType;
 use pocketmine\level\generator\populator\GroundCover;
+use pocketmine\level\generator\populator\Lake;
 use pocketmine\level\generator\populator\Ore;
 use pocketmine\level\generator\populator\Populator;
 use pocketmine\level\Level;
@@ -152,6 +153,7 @@ class GrassMC extends Generator{
 		$this->selector->recalculate();
 
 		$this->generationPopulators[] = new GroundCover();
+		$this->generationPopulators[] = new Lake();
 
 		$ores = new Ore();
 		$ores->setOreTypes([
