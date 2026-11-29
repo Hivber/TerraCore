@@ -128,6 +128,7 @@ validate_php(){
 candidate="$PHP_BIN"
 candidate_ini="$PHP_INI"
 need_download=0
+need_ini=0
 
 if [ ! -f "$PHP_BIN" ]; then
     log "随包 PHP 不存在，准备联网恢复"
@@ -135,14 +136,17 @@ if [ ! -f "$PHP_BIN" ]; then
 fi
 if [ ! -f "$PHP_INI" ]; then
     log "php.ini 不存在，准备联网恢复"
+    need_ini=1
     candidate_ini="$TMP_DIR/php.ini"
+fi
+
+if [ "$need_download" -eq 1 ] || [ "$need_ini" -eq 1 ]; then
+    ensure_downloader
+fi
+if [ "$need_ini" -eq 1 ]; then
     if ! download "$INI_URL" "$candidate_ini"; then
         fail 3 "php.ini 下载失败。请检查网络或上游下载地址。"
     fi
-fi
-
-if [ "$need_download" -eq 1 ] || [ ! -f "$PHP_INI" ]; then
-    ensure_downloader
 fi
 
 if [ "$need_download" -eq 1 ]; then
