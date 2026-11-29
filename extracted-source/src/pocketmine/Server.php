@@ -71,6 +71,7 @@ use pocketmine\level\generator\biome\Biome;
 use pocketmine\level\generator\Flat;
 use pocketmine\level\generator\VoidGS;
 use pocketmine\level\generator\Generator;
+use pocketmine\level\generator\grassmc\GrassMC;
 use pocketmine\level\generator\hell\Nether;
 use pocketmine\level\generator\normal\Normal;
 use pocketmine\level\Level;
@@ -1269,6 +1270,12 @@ class Server{
 			$generator = Generator::getGenerator($this->getLevelType());
 		}
 
+		// Only new Normal worlds use GrassMC when explicitly enabled.
+		// Existing worlds keep the generator name stored in their level.dat.
+		if($generator === Normal::class and (bool) $this->getAdvancedProperty("newterrain", false)){
+			$generator = GrassMC::class;
+		}
+
 		if(($provider = LevelProviderManager::getProviderByName($providerName = $this->getProperty("level-settings.default-format", "mcregion"))) === null){
 			$provider = LevelProviderManager::getProviderByName($providerName = "mcregion");
 		}
@@ -2003,6 +2010,7 @@ $this->aboutstring = "\n
 
 			Generator::addGenerator(Flat::class, "flat");
 			Generator::addGenerator(Normal::class, "normal");
+			Generator::addGenerator(GrassMC::class, "grassmc");
 			Generator::addGenerator(Normal::class, "default");
 			Generator::addGenerator(Nether::class, "hell");
 			Generator::addGenerator(Nether::class, "nether");
