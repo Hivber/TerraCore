@@ -211,9 +211,6 @@ if [ "${1:-}" = "--check-only" ]; then
     log "检查模式完成：环境通过，未启动服务器"
     exit 0
 fi
-if ! mkdir -p "$ROOT/mods"; then
-    fail 11 "无法创建 mods 目录：$ROOT/mods"
-fi
-log "mods 目录已就绪：$ROOT/mods"
+# Mods directory creation belongs to the Genisys core, not this launcher.
 log "启动 Genisys GrassMC"
 exec bash "$ROOT/start.sh" "$@"
