@@ -6,9 +6,9 @@
  * Upstream: https://github.com/venkatarajasekhar/MCPE-Servers (GNU GPL v3).
  */
 
-namespace pocketmine\\level\\generator\\ender;
+namespace pocketmine\level\generator\ender;
 
-use pocketmine\\level\\generator\\biome\\Biome;
+use pocketmine\level\generator\biome\Biome;
 
 class EnderBiome extends Biome{
 
