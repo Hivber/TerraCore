@@ -1,4 +1,4 @@
-name: Build Genisys GrassMC PHAR and Termux package
+name: Build TerraCore 0.14 PHAR and Termux ARM64 package
 
 on:
   push:
@@ -73,18 +73,18 @@ jobs:
           cp -a bin package/
           chmod 755 package/launcher package/start.sh package/install.sh package/bin/php
           cp PocketMine-MP.phar.sha256 package/
-          (cd package && zip -qr ../Genisys-GrassMC-Termux-ARM64.zip .)
-          sha256sum Genisys-GrassMC-Termux-ARM64.zip > Genisys-GrassMC-Termux-ARM64.zip.sha256
+          (cd package && zip -qr ../TerraCore-0.14X-Termux-ARM64.zip .)
+          sha256sum TerraCore-0.14X-Termux-ARM64.zip > TerraCore-0.14X-Termux-ARM64.zip.sha256
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Genisys-GrassMC-Termux-ARM64
+          name: TerraCore-0.14X-Termux-ARM64
           path: |
             PocketMine-MP.phar
             PocketMine-MP.phar.sha256
-            Genisys-GrassMC-Termux-ARM64.zip
-            Genisys-GrassMC-Termux-ARM64.zip.sha256
+            TerraCore-0.14X-Termux-ARM64.zip
+            TerraCore-0.14X-Termux-ARM64.zip.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -92,11 +92,11 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: grassmc-build-${{ github.run_number }}
-          name: Genisys GrassMC build ${{ github.run_number }}
+          tag_name: terracore-build-${{ github.run_number }}
+          name: TerraCore 0.14 build ${{ github.run_number }}
           make_latest: true
           files: |
             PocketMine-MP.phar
             PocketMine-MP.phar.sha256
-            Genisys-GrassMC-Termux-ARM64.zip
-            Genisys-GrassMC-Termux-ARM64.zip.sha256
+            TerraCore-0.14X-Termux-ARM64.zip
+            TerraCore-0.14X-Termux-ARM64.zip.sha256
