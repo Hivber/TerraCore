@@ -82,7 +82,7 @@ namespace pocketmine {
 	// Runtime architecture policy: ARM64 is supported; x86 is intentionally blocked.
 	$machine = strtolower(php_uname("m"));
 	if($machine === "aarch64" or $machine === "arm64"){
-		echo "[环境检测] 当前架构：ARM64，允许启动。" . PHP_EOL;
+		// Supported architecture: continue silently.
 	}elseif(in_array($machine, ["x86_64", "amd64", "i386", "i486", "i586", "i686", "x86"], true)){
 		echo "[环境检测] 当前架构：X86（" . $machine . "）。" . PHP_EOL;
 		echo "[启动中止] 当前服务端暂不支持 X86 环境，请使用 ARM64 环境。" . PHP_EOL;
