@@ -1999,11 +1999,7 @@ $this->aboutstring = "\n
 			$this->network->registerInterface(new RakLibInterface($this));
 
 			if($this->getAdvancedProperty("plugins", true) === true){
-				if($this->getAdvancedProperty("plugins", true) === true){
 				$this->pluginManager->loadPlugins($this->pluginPath);
-			}else{
-				$this->logger->info("插件加载已通过 genisys.yml 禁用。");
-			}
 			}else{
 				$this->logger->info("插件加载已通过 genisys.yml 禁用。");
 			}
@@ -2456,7 +2452,11 @@ private function lookupAddress($address) {
 		$this->pluginManager->registerInterface(PharPluginLoader::class);
 		$this->pluginManager->registerInterface(FolderPluginLoader::class);
 		$this->pluginManager->registerInterface(ScriptPluginLoader::class);
-		$this->pluginManager->loadPlugins($this->pluginPath);
+		if($this->getAdvancedProperty("plugins", true) === true){
+			$this->pluginManager->loadPlugins($this->pluginPath);
+		}else{
+			$this->logger->info("插件加载已通过 genisys.yml 禁用。");
+		}
 		$this->enablePlugins(PluginLoadOrder::STARTUP);
 		$this->enablePlugins(PluginLoadOrder::POSTWORLD);
 		TimingsHandler::reload();
