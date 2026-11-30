@@ -18,6 +18,10 @@ on:
       - "install.sh"
       - ".github/workflows/build-grassmc.yml"
 
+concurrency:
+  group: terracore-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -42,7 +46,7 @@ jobs:
           # This legacy file declares a class named Object, which PHP 7.2 treats
           # as a reserved identifier. Keep it unchanged in the PHAR; exclude
           # only this known legacy file from the syntax-only gate.
-          find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' -print0 | xargs -0 -n1 php -l
+          find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' -print0 | xargs -0 -P 2 -n1 php -l
 
       - name: Build PHAR from extracted source
         shell: bash
