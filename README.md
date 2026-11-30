@@ -1,8 +1,10 @@
-# Genisys GrassMC
+# TerraCore
 
-Genisys GrassMC 是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端维护与实验项目。项目以现有 Genisys / PocketMine 代码为基础，优先保持旧客户端协议和原有服务端行为，并在此基础上维护启动器、配置开关及可选扩展代码。
+TerraCore（原 TerraCore）是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端维护与实验项目。项目以现有 TerraCore / PocketMine 代码为基础，优先保持旧客户端协议和原有服务端行为，并在此基础上维护启动器、配置开关及可选扩展代码。
 
 > **当前定位：ARM64 Termux 实验性运行分支。** 已在 Android Termux ARM64 环境完成启动验证。x86 / x86_64 暂不支持；其他未知架构也会被启动检查拒绝。
+
+TerraCore 以原有 Genisys / PocketMine 代码为技术基础，品牌名称与项目标识更新不代表协议栈或底层架构被重写。
 
 ## 项目状态
 
@@ -12,7 +14,7 @@ Genisys GrassMC 是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock
 | Android Termux ARM64 | 已验证启动 |
 | x86 / x86_64 | 暂不支持，启动时拒绝 |
 | 内置 Normal 地形生成器 | 保留，普通新世界默认使用 |
-| GrassMC 地形生成器 | 源码保留，自动切换已禁用 |
+| GrassMC 实验性地形生成器 | 源码保留，自动切换已禁用 |
 | Plugins 配置开关 | 已接入插件加载流程 |
 | Mods 配置开关 | 仅预留配置，尚无实际 Mod 加载器 |
 | 其他操作系统 / CPU | 未验证，不承诺可运行 |
@@ -31,10 +33,10 @@ Genisys GrassMC 是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock
 
 ### 2. 地形生成器
 
-项目保留 Genisys 自带的 `Normal` 生成器，同时保留 GrassMC 生成器源码。
+项目基于 TerraCore 核心，保留原有的 `Normal` 生成器，同时保留 GrassMC 生成器源码。
 
 - 新建普通世界当前使用内置 `Normal` 生成器。
-- GrassMC 自动替换 Normal 的逻辑已禁用。
+- 实验性地形生成器自动替换 Normal 的逻辑已禁用。
 - `newterrain` 配置项暂时保留，但目前不能通过它启用 GrassMC。
 - 已生成世界按世界存档中记录的生成器和区块数据继续加载；修改配置不会自动重建旧区块。
 - 不建议在重要存档上测试未经验证的实验性生成器。
@@ -58,7 +60,7 @@ mods: true
 
 | 文件 | 用途 |
 |---|---|
-| `genisys.yml` | Genisys 扩展配置、插件开关及其他扩展选项 |
+| `genisys.yml` | 服务端扩展配置、插件开关及其他扩展选项 |
 | `pocketmine.yml` | 核心运行配置，如内存、网络、区块、Tick 等 |
 | `server.properties` | 端口、游戏模式、世界名称、最大玩家数等基础属性 |
 | `php.ini` | PHP 运行时配置 |
@@ -81,8 +83,8 @@ mods: true
 ```bash
 git clone --single-branch -b grassmc-newterrain \
   "https://github.com/Hivber/You-stupid-fucking-asshole-may-your-whole-family-die..git" \
-  Genisys-GrassMC
-cd Genisys-GrassMC
+  TerraCore
+cd TerraCore
 ```
 
 ## 启动服务端
@@ -132,7 +134,7 @@ echo "PHAR 构建完成\\n";
 ├── PocketMine-MP.phar       # 服务端核心
 ├── launcher                 # 启动器
 ├── start.sh                 # 启动脚本
-├── genisys.yml              # Genisys 扩展配置
+├── genisys.yml              # 服务端扩展配置
 ├── pocketmine.yml           # PocketMine 核心配置
 ├── server.properties        # 服务端基础属性
 └── php.ini                  # PHP 配置
