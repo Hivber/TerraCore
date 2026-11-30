@@ -5,8 +5,8 @@ config:
  version: 15
 
 
-# Enable the independent multi-noise GrassMC terrain generator for newly created Normal worlds.
-# false keeps the original Normal generator; existing worlds are never changed.
+# GrassMC automatic generator switching is currently disabled; this is a reserved setting.
+# Both true and false continue to use the Normal generator.
 newterrain: false
 
 # Plugin loading switch: false disables loading from the plugins directory; true enables it.
@@ -171,3 +171,4 @@ ai:
  creeper-explode-destroy-block: false
  #Choose if allow mob auto generate
  mobgenerate: false
+
