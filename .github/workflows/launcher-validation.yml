@@ -2,12 +2,12 @@ name: Launcher shell validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, grassmc-newterrain]
     paths:
       - "launcher"
       - ".github/workflows/launcher-validation.yml"
   pull_request:
-    branches: [main]
+    branches: [main, grassmc-newterrain]
     paths:
       - "launcher"
       - ".github/workflows/launcher-validation.yml"
