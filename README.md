@@ -1,6 +1,6 @@
 # TerraCore
 
-TerraCore（原 TerraCore）是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端维护与实验项目。项目以现有 TerraCore / PocketMine 代码为基础，优先保持旧客户端协议和原有服务端行为，并在此基础上维护启动器、配置开关及可选扩展代码。
+TerraCore（原 Genisys GrassMC）是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端维护与实验项目。项目以现有 Genisys / PocketMine 代码为基础，优先保持旧客户端协议和原有服务端行为，并在此基础上维护启动器、配置开关及可选扩展代码。
 
 > **当前定位：ARM64 Termux 实验性运行分支。** 已在 Android Termux ARM64 环境完成启动验证。x86 / x86_64 暂不支持；其他未知架构也会被启动检查拒绝。
 
