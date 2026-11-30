@@ -823,7 +823,12 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 			$this->dataPacket($pk);
 
 			$targetLevel->getWeather()->sendWeather($this);
-			if($targetLevel->getDimension() != $oldLevel->getDimension()){
+			// PE 0.14 clients do not support the End dimension ID (2).
+			// Keep End as a separate server-side world, but present it as the
+			// normal client dimension to avoid crashing legacy clients.
+			if($targetLevel->getDimension() != $oldLevel->getDimension() and
+				$targetLevel->getDimension() != Level::DIMENSION_END and
+				$oldLevel->getDimension() != Level::DIMENSION_END){
 				$pk = new ChangeDimensionPacket();
 				$pk->dimension = $targetLevel->getDimension();
 				$this->dataPacket($pk);
