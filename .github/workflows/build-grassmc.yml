@@ -59,7 +59,7 @@ jobs:
             $source = realpath("extracted-source");
             $target = getcwd() . "/PocketMine-MP.phar";
             $phar = new Phar($target);
-            $pattern = "#^(?!.*(?:\\\\.bak[0-9]*|\\\\.old|\\\\.orig|~|\\\\.log|\\\\.tmp|\\\\.temp|\\\\.DS_Store)$).*#";
+            $pattern = "#^(?!.*(?:\\.bak[0-9]*|\\.old|\\.orig|~|\\.log|\\.tmp|\\.temp|\\.DS_Store)$).*#";
             $phar->buildFromDirectory($source, $pattern);
             $phar->setStub($phar->createDefaultStub("src/pocketmine/PocketMine.php"));
             $phar->setSignatureAlgorithm(Phar::SHA256);
