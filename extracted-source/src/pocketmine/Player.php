@@ -824,13 +824,19 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
 			$targetLevel->getWeather()->sendWeather($this);
 			// PE 0.14 clients do not support the End dimension ID (2).
-			// Keep End as a separate server-side world, but present it as the
-			// normal client dimension to avoid crashing legacy clients.
-			if($targetLevel->getDimension() != $oldLevel->getDimension() and
-				$targetLevel->getDimension() != Level::DIMENSION_END and
-				$oldLevel->getDimension() != Level::DIMENSION_END){
+			// PE 0.14 has no End dimension. Map End to the normal client
+			// dimension while preserving Nether transitions in either direction.
+			$oldClientDimension = $oldLevel->getDimension();
+			$targetClientDimension = $targetLevel->getDimension();
+			if($oldClientDimension == Level::DIMENSION_END){
+				$oldClientDimension = Level::DIMENSION_NORMAL;
+			}
+			if($targetClientDimension == Level::DIMENSION_END){
+				$targetClientDimension = Level::DIMENSION_NORMAL;
+			}
+			if($targetClientDimension != $oldClientDimension){
 				$pk = new ChangeDimensionPacket();
-				$pk->dimension = $targetLevel->getDimension();
+				$pk->dimension = $targetClientDimension;
 				$this->dataPacket($pk);
 				$this->shouldSendStatus = true;
 			}
@@ -2352,6 +2358,17 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 			$this->setLevel($level);
 		}
 
+		// PE 0.14 clients cannot safely log in while their saved world is End.
+		// Restore such players at the default world's safe spawn instead.
+		if($this->level->getDimension() == Level::DIMENSION_END){
+			$this->setLevel($this->server->getDefaultLevel());
+			$safeSpawn = $this->level->getSafeSpawn();
+			$nbt["Level"] = $this->level->getName();
+			$nbt["Pos"][0] = $safeSpawn->x;
+			$nbt["Pos"][1] = $safeSpawn->y;
+			$nbt["Pos"][2] = $safeSpawn->z;
+		}
+
 		if(!($nbt instanceof CompoundTag)){
 			$this->close($this->getLeaveMessage(), "Invalid data");
 
@@ -2390,7 +2407,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 		$pk = new PlayStatusPacket();
 		$pk->status = PlayStatusPacket::LOGIN_SUCCESS;
 		$this->dataPacket($pk);
-		if($this->spawnPosition === null and isset($this->namedtag->SpawnLevel) and ($level = $this->server->getLevelByName($this->namedtag["SpawnLevel"])) instanceof Level){
+		if($this->spawnPosition === null and isset($this->namedtag->SpawnLevel) and ($level = $this->server->getLevelByName($this->namedtag["SpawnLevel"])) instanceof Level and $level->getDimension() != Level::DIMENSION_END){
 			$this->spawnPosition = new Position($this->namedtag["SpawnX"], $this->namedtag["SpawnY"], $this->namedtag["SpawnZ"], $level);
 		}
 		$spawnPosition = $this->getSpawn();
