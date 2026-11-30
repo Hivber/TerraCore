@@ -2,8 +2,20 @@
 
 #配置文件版本
 config:
- version: 14
+ version: 15
  
+
+# 是否为新建的普通世界启用 GrassMC 多噪声地形生成器。
+# false = 使用原有 Normal 简易地形；true = 使用 GrassMC 新地形。
+# 此开关不会更改已经存在的世界。
+newterrain: false
+
+# 插件加载开关：false = 不加载 plugins 目录；true = 正常加载。
+plugins: true
+
+# Mods 预留开关：当前核心没有 Mod 加载器，此选项暂不执行加载操作。
+mods: true
+
 level:
  #设置是否变换天气
  weather: true

@@ -2,7 +2,13 @@
 
 #設定檔案版本
 config:
- version: 14
+ version: 15
+
+
+# 是否为新建的普通世界启用 GrassMC 多噪声地形生成器。
+# false = 使用原有 Normal 简易地形；true = 使用 GrassMC 新地形。
+# 此开关不会更改已经存在的世界。
+newterrain: false
 
 level:
  #設定是否變換天氣

@@ -71,6 +71,7 @@ use pocketmine\level\generator\biome\Biome;
 use pocketmine\level\generator\Flat;
 use pocketmine\level\generator\VoidGS;
 use pocketmine\level\generator\Generator;
+use pocketmine\level\generator\grassmc\GrassMC;
 use pocketmine\level\generator\hell\Nether;
 use pocketmine\level\generator\normal\Normal;
 use pocketmine\level\Level;
@@ -1269,6 +1270,10 @@ class Server{
 			$generator = Generator::getGenerator($this->getLevelType());
 		}
 
+		// GrassMC automatic selection is disabled in this source build.
+		// New Normal worlds always use the built-in Normal generator.
+		// GrassMC remains registered for compatibility with existing worlds.
+
 		if(($provider = LevelProviderManager::getProviderByName($providerName = $this->getProperty("level-settings.default-format", "mcregion"))) === null){
 			$provider = LevelProviderManager::getProviderByName($providerName = "mcregion");
 		}
@@ -1987,7 +1992,15 @@ $this->aboutstring = "\n
 
 			$this->network->registerInterface(new RakLibInterface($this));
 
-			$this->pluginManager->loadPlugins($this->pluginPath);
+			if($this->getAdvancedProperty("plugins", true) === true){
+				if($this->getAdvancedProperty("plugins", true) === true){
+				$this->pluginManager->loadPlugins($this->pluginPath);
+			}else{
+				$this->logger->info("插件加载已通过 genisys.yml 禁用。");
+			}
+			}else{
+				$this->logger->info("插件加载已通过 genisys.yml 禁用。");
+			}
 
 			$this->updater = new AutoUpdater($this, $this->getProperty("auto-updater.host", "www.pocketmine.net"));
 
@@ -2003,6 +2016,7 @@ $this->aboutstring = "\n
 
 			Generator::addGenerator(Flat::class, "flat");
 			Generator::addGenerator(Normal::class, "normal");
+			Generator::addGenerator(GrassMC::class, "grassmc");
 			Generator::addGenerator(Normal::class, "default");
 			Generator::addGenerator(Nether::class, "hell");
 			Generator::addGenerator(Nether::class, "nether");
