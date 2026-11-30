@@ -5,8 +5,8 @@ config:
  version: 15
 
 
-# Bật trình tạo địa hình đa nhiễu GrassMC cho các thế giới Normal mới.
-# false = dùng Normal cũ; true = dùng địa hình GrassMC. Thế giới hiện có không bị thay đổi.
+# Chuyển đổi tự động sang GrassMC hiện đang bị tắt; tùy chọn này chỉ được giữ chỗ.
+# Cả true và false đều tiếp tục sử dụng bộ tạo địa hình Normal.
 newterrain: false
 
 level:
@@ -165,3 +165,4 @@ ai:
  creeper-explode-destroy-block: false
  #Bật/tắt nếu muốn kích hoạt chế độ mob tự spawn (true/false)
  mobgenerate: false
+
