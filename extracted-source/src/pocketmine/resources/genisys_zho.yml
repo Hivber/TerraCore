@@ -48,7 +48,12 @@ nether:
  allow-nether: true
  #地獄地圖名
  level-name: "nether"
- 
+ender:
+ #是否啟用末地維度；啟用後會自動載入或生成末地地圖
+ allow-ender: false
+ #末地地圖名
+ level-name: "ender"
+
 server:
  #經驗數據預生成，0不啟用
  experience-cache: 65535
