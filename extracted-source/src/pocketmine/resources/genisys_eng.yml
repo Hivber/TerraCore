@@ -9,6 +9,12 @@ config:
 # false keeps the original Normal generator; existing worlds are never changed.
 newterrain: false
 
+# Plugin loading switch: false disables loading from the plugins directory; true enables it.
+plugins: true
+
+# Reserved Mods switch: this core currently has no Mod loader; this option does not load Mods.
+mods: true
+
 level:
  #Set if turn on the weather system
  weather: true
