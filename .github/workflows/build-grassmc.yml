@@ -2,7 +2,7 @@ name: Build TerraCore 0.14 PHAR and Termux ARM64 package
 
 on:
   push:
-    branches: [main]
+    branches: [main, grassmc-newterrain]
     paths:
       - "extracted-source/**"
       - "launcher"
@@ -10,7 +10,7 @@ on:
       - "install.sh"
       - ".github/workflows/build-grassmc.yml"
   pull_request:
-    branches: [main]
+    branches: [main, grassmc-newterrain]
     paths:
       - "extracted-source/**"
       - "launcher"
