@@ -73,6 +73,7 @@ use pocketmine\level\generator\VoidGS;
 use pocketmine\level\generator\Generator;
 use pocketmine\level\generator\grassmc\GrassMC;
 use pocketmine\level\generator\hell\Nether;
+use pocketmine\level\generator\ender\Ender;
 use pocketmine\level\generator\normal\Normal;
 use pocketmine\level\Level;
 use pocketmine\metadata\EntityMetadataStore;
@@ -341,6 +342,9 @@ class Server{
 	public $netherEnabled = false;
 	public $netherName = "nether";
 	public $netherLevel = null;
+	public $enderEnabled = false;
+	public $enderName = "ender";
+	public $enderLevel = null;
 	public $weatherRandomDurationMin = 6000;
 	public $weatherRandomDurationMax = 12000;
 	public $lookup = [];
@@ -1627,6 +1631,8 @@ class Server{
 		$this->keepExperience = $this->getAdvancedProperty("player.keep-experience", false);
 		$this->netherEnabled = $this->getAdvancedProperty("nether.allow-nether", false);
 		$this->netherName = $this->getAdvancedProperty("nether.level-name", "nether");
+		$this->enderEnabled = $this->getAdvancedProperty("ender.allow-ender", false);
+		$this->enderName = $this->getAdvancedProperty("ender.level-name", "ender");
 		$this->weatherRandomDurationMin = $this->getAdvancedProperty("level.weather-random-duration-min", 6000);
 		$this->weatherRandomDurationMax = $this->getAdvancedProperty("level.weather-random-duration-max", 12000);
 		$this->hungerHealth = $this->getAdvancedProperty("player.hunger-health", 10);
@@ -2020,6 +2026,7 @@ $this->aboutstring = "\n
 			Generator::addGenerator(Normal::class, "default");
 			Generator::addGenerator(Nether::class, "hell");
 			Generator::addGenerator(Nether::class, "nether");
+			Generator::addGenerator(Ender::class, "ender");
 			Generator::addGenerator(VoidGS::class, "void");
 
 			foreach((array) $this->getProperty("worlds", []) as $name => $worldSetting){
@@ -2076,6 +2083,13 @@ $this->aboutstring = "\n
 					$this->generateLevel($this->netherName, time(), Generator::getGenerator("nether"));
 				}
 				$this->netherLevel = $this->getLevelByName($this->netherName);
+			}
+
+			if($this->enderEnabled){
+				if(!$this->loadLevel($this->enderName)){
+					$this->generateLevel($this->enderName, time(), Generator::getGenerator("ender"));
+				}
+				$this->enderLevel = $this->getLevelByName($this->enderName);
 			}
 
 			if($this->getProperty("ticks-per.autosave", 6000) > 0){
