@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Genisys GrassMC self-checking launcher
+# TerraCore self-checking launcher
 # Target: Android Termux ARM64
 set -u
 
@@ -34,13 +34,13 @@ fail(){
     code="$1"; shift
     message="$*"
     log "[E${code}] ${message}"
-    full="Genisys GrassMC 启动失败\n\n错误代码：E${code}\n原因：${message}\n\n诊断日志：${LOG_FILE}\n服务器未启动。"
+    full="TerraCore 启动失败\n\n错误代码：E${code}\n原因：${message}\n\n诊断日志：${LOG_FILE}\n服务器未启动。"
     if ! command -v dialog >/dev/null 2>&1 && command -v pkg >/dev/null 2>&1 && [ -t 1 ]; then
         log "错误提示组件 dialog 不存在，尝试自动安装"
         pkg install dialog -y >>"$LOG_FILE" 2>&1 || true
     fi
     if command -v dialog >/dev/null 2>&1 && [ -t 1 ]; then
-        dialog --clear --title "Genisys 环境检查失败" --msgbox "$full" 14 68
+        dialog --clear --title "TerraCore 环境检查失败" --msgbox "$full" 14 68
         clear 2>/dev/null || true
     else
         printf '\n%s\n' "$full" >&3
@@ -48,7 +48,7 @@ fail(){
     exit "$code"
 }
 
-log "Genisys GrassMC 启动器开始运行"
+log "TerraCore 启动器开始运行"
 log "服务端目录：$ROOT"
 
 # This package is intentionally limited to Android Termux on ARM64.
@@ -111,7 +111,7 @@ validate_php(){
     sapi="${rest##*|}"
 
     "$candidate" -c "$ini" -r 'exit(version_compare(PHP_VERSION, "7.0.0", ">=") && version_compare(PHP_VERSION, "7.5.0", "<") ? 0 : 1);' >/dev/null 2>&1 || {
-        echo "PHP 版本不符合 Genisys 要求（7.0 至 7.4），当前：$version"
+        echo "PHP 版本不符合 TerraCore 要求（7.0 至 7.4），当前：$version"
         return 1
     }
     [ "$thread" = "ZTS" ] || { echo "PHP 必须启用 ZTS 线程安全，当前：$thread"; return 1; }
@@ -212,5 +212,5 @@ if [ "${1:-}" = "--check-only" ]; then
     exit 0
 fi
 # Mods directory creation belongs to the Genisys core, not this launcher.
-log "启动 Genisys GrassMC"
+log "启动 TerraCore"
 exec bash "$ROOT/start.sh" "$@"
