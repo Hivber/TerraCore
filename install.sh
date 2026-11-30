@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Install the latest CI-built Genisys GrassMC core without touching worlds/config/plugins.
+# Install the latest CI-built TerraCore core without touching worlds/config/plugins.
 set -eu
 
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,7 +17,7 @@ command -v sha256sum >/dev/null 2>&1 || { echo "[ERROR] sha256sum is required (p
 mkdir -p "$TMP_DIR"
 trap 'rm -f "$TMP_DIR/PocketMine-MP.phar" "$TMP_DIR/PocketMine-MP.phar.sha256"' EXIT
 
-echo "[INFO] Downloading latest Genisys GrassMC PHAR..."
+echo "[INFO] Downloading latest TerraCore PHAR..."
 curl -fL --retry 3 "$BASE_URL/PocketMine-MP.phar" -o "$TMP_DIR/PocketMine-MP.phar"
 curl -fL --retry 3 "$BASE_URL/PocketMine-MP.phar.sha256" -o "$TMP_DIR/PocketMine-MP.phar.sha256"
 
@@ -39,5 +39,5 @@ fi
 
 mv "$TMP_DIR/PocketMine-MP.phar" "$ROOT/PocketMine-MP.phar"
 chmod 644 "$ROOT/PocketMine-MP.phar"
-echo "[SUCCESS] New Genisys GrassMC PHAR installed."
+echo "[SUCCESS] New TerraCore PHAR installed."
 echo "[INFO] Worlds, configuration, plugins and Mods directory were not modified."
