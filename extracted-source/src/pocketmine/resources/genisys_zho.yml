@@ -5,9 +5,7 @@ config:
  version: 15
 
 
-# 是否为新建的普通世界启用 GrassMC 多噪声地形生成器。
-# false = 使用原有 Normal 简易地形；true = 使用 GrassMC 新地形。
-# 此开关不会更改已经存在的世界。
+# GrassMC 自動切換目前已停用。此開關暫為預留項，true/false 均使用 Normal 生成器。
 newterrain: false
 
 level:
@@ -156,3 +154,4 @@ ai:
  creeper-explode-destroy-block: false
  #是否允許自動生成生物
  mobgenerate: false
+
