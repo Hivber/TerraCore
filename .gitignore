@@ -1,0 +1,17 @@
+# TerraCore local/runtime data
+/logs/
+/.launcher-tmp/
+/.install-tmp/
+/package/
+*.log
+*.log.*
+*.crash
+*.dump
+*.tmp
+*.temp
+*.bak
+*.bak[0-9]*
+*.old
+*.orig
+*~
+.DS_Store
