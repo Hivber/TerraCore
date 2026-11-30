@@ -10,6 +10,12 @@ config:
 # 此开关不会更改已经存在的世界。
 newterrain: false
 
+# 插件加载开关：false = 不加载 plugins 目录；true = 正常加载。
+plugins: true
+
+# Mods 预留开关：当前核心没有 Mod 加载器，此选项暂不执行加载操作。
+mods: true
+
 level:
  #设置是否变换天气
  weather: true
