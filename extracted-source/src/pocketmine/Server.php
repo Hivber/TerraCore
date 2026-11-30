@@ -1992,7 +1992,15 @@ $this->aboutstring = "\n
 
 			$this->network->registerInterface(new RakLibInterface($this));
 
-			$this->pluginManager->loadPlugins($this->pluginPath);
+			if($this->getAdvancedProperty("plugins", true) === true){
+				if($this->getAdvancedProperty("plugins", true) === true){
+				$this->pluginManager->loadPlugins($this->pluginPath);
+			}else{
+				$this->logger->info("插件加载已通过 genisys.yml 禁用。");
+			}
+			}else{
+				$this->logger->info("插件加载已通过 genisys.yml 禁用。");
+			}
 
 			$this->updater = new AutoUpdater($this, $this->getProperty("auto-updater.host", "www.pocketmine.net"));
 
