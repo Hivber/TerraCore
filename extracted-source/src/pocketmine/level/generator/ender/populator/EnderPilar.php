@@ -1,7 +1,8 @@
 <?php
 
 /*
- * End obsidian pillar populator adapted from GenisysPro's Ender generator.
+ * End obsidian pillar populator adapted from the historical MCPE-Servers /
+ * GenisysPro implementation by Asparanc and contributors.
  * Uses the chunk Random instance so generation remains deterministic.
  */
 
@@ -43,7 +44,7 @@ class EnderPilar extends Populator{
 			}
 
 			$height = $random->nextRange(28, 50);
-			for($ny = $y; $ny < $y + $height; ++$ny){
+			for($ny = $y; $ny < $y + $height && $ny < 128; ++$ny){
 				for($r = 0.5; $r < 5; $r += 0.5){
 					$step = 360 / (2 * pi() * $r);
 					for($d = 0; $d < 360; $d += $step){
