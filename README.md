@@ -1,8 +1,10 @@
-# Genisys GrassMC
+# TerraCore
 
-Genisys GrassMC 是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端改造项目。项目以现有 Genisys / PocketMine 代码为基础，优先保持旧客户端协议与原有服务端行为，并在此基础上维护启动器、配置开关和可选扩展代码。
+TerraCore（原 TerraCore）是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端改造项目。项目以现有 TerraCore / PocketMine 代码为基础，优先保持旧客户端协议与原有服务端行为，并在此基础上维护启动器、配置开关和可选扩展代码。
 
 > **当前定位：ARM64 实验性运行分支。** 当前已在 Android Termux ARM64 环境完成启动验证。x86 / x86_64 暂不支持，启动时会检测架构并明确中止。其他未知架构也会被拒绝。
+
+TerraCore 以原有 Genisys / PocketMine 代码为技术基础，品牌名称与项目标识更新不代表协议栈或底层架构被重写。
 
 ## 项目状态
 
@@ -31,10 +33,10 @@ Genisys GrassMC 是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock
 
 ### 2. 地形生成器
 
-项目保留 Genisys 自带的 `Normal` 生成器，并保留独立的 GrassMC 生成器源码。
+项目基于 TerraCore 核心，保留原有的 `Normal` 生成器，并保留独立的 GrassMC 生成器源码。
 
 - 新建普通世界当前使用内置 `Normal` 生成器。
-- GrassMC 自动替换 Normal 的启动逻辑已禁用。
+- 实验性地形生成器自动替换 Normal 的启动逻辑已禁用。
 - `newterrain` 配置项暂时保留作开发配置记录，但**当前不能用它启用 GrassMC**。
 - 已生成世界继续依据世界存档记录的生成器信息加载；不要期待修改配置后自动重建旧区块。
 - Nether、Flat 等其他生成器按核心原有机制处理。
@@ -63,7 +65,7 @@ mods: true
 
 | 文件 | 用途 |
 |---|---|
-| `genisys.yml` | Genisys 扩展配置，包括地形开发选项、插件/Mods 开关、天气、玩家、红石、AI 和多服设置 |
+| `genisys.yml` | 服务端扩展配置，包括地形开发选项、插件/Mods 开关、天气、玩家、红石、AI 和多服设置 |
 | `pocketmine.yml` | 核心运行配置，包括内存、网络、区块发送/生成、Tick、统计和自动更新 |
 | `server.properties` | 服务端基础属性，例如端口、游戏模式、世界名称、最大玩家数 |
 | `php.ini` | PHP 运行时配置 |
@@ -88,8 +90,8 @@ mods: true
 ```bash
 git clone --single-branch -b grassmc-newterrain \
   "https://github.com/Hivber/You-stupid-fucking-asshole-may-your-whole-family-die..git" \
-  Genisys-GrassMC
-cd Genisys-GrassMC
+  TerraCore
+cd TerraCore
 ```
 
 ## 从源码重新构建 PHAR
@@ -155,7 +157,7 @@ bash ./launcher
 ├── PocketMine-MP.phar       # PHAR 核心包
 ├── launcher                 # 启动器
 ├── start.sh                 # 启动脚本
-├── genisys.yml              # Genisys 扩展配置
+├── genisys.yml              # 服务端扩展配置
 ├── pocketmine.yml           # PocketMine 核心配置
 ├── server.properties        # 服务端基础属性
 └── php.ini                  # PHP 配置
