@@ -2,7 +2,8 @@
 
 /*
  * Ender terrain generator adapted from GenisysPro/GenisysPro.
- * Distributed under the applicable GPL-compatible project license.
+ * Upstream: https://github.com/GenisysPro/GenisysPro
+ * Upstream repository license: GNU GPL v3.
  */
 
 namespace pocketmine\level\generator\ender;
