@@ -74,7 +74,7 @@ namespace pocketmine {
 
 	const VERSION = "1.6dev";
 	const API_VERSION = "2.1.0";
-	const CODENAME = "XiaoaoServer 0.3.1!";
+	const CODENAME = "TerraCore 0.14";
 	const MINECRAFT_VERSION = "v0.14.x alpha";
 	const MINECRAFT_VERSION_NETWORK = "0.14";
 	const GENISYS_API_VERSION = '1.7.3';
