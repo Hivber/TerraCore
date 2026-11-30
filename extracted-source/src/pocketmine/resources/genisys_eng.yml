@@ -53,7 +53,12 @@ nether:
  allow-nether: true
  #The name of nether's level
  level-name: "nether"
- 
+ender:
+ #Choose whether the End dimension is enabled; its world will be loaded or generated automatically
+ allow-ender: false
+ #The name of the End world
+ level-name: "ender"
+
 server:
  #Pregenerate the experience data，0=disabled
  experience-cache: 65535
