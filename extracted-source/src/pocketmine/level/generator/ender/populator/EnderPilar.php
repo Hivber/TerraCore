@@ -2,7 +2,7 @@
 
 /*
  * End obsidian pillar populator adapted from the historical MCPE-Servers /
- * GenisysPro implementation by Asparanc and contributors.
+ * GenisysPro implementation. The MCPE-Servers version credits Asparanc.
  * Uses the chunk Random instance so generation remains deterministic.
  */
 
