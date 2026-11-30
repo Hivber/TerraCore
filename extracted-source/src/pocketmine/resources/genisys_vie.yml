@@ -48,7 +48,7 @@ nether:
  #Đặt tên cho thế giới địa ngục của bạn.
  level-name: "nether"
 ender:
- #Bat buoc? Enable or disable the End dimension; its world will be loaded or generated automatically
+ #Bật hoặc tắt chiều End; thế giới sẽ tự động được tải hoặc tạo
  allow-ender: false
  #The name of the End world
  level-name: "ender"
