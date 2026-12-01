@@ -109,9 +109,9 @@ server:
  #是否启用高级指令选择器
  advanced-command-selector: false
  # 是否将玩家加入/退出事件写入 server.log。
-  log-player-events: true
+ log-player-events: true
   # 是否记录命令执行；只记录命令名和执行者，不记录参数。
-  log-commands: false
+ log-commands: false
 
 redstone:
  ##############################
@@ -127,12 +127,12 @@ redstone:
  
 management:
  # 服务端进程异常退出后是否自动重启。
-  # 正常停止（退出代码为 0）不会触发重启。
-  auto-restart: false
-  # 连续自动重启的最大次数，防止崩溃循环。
-  max-restarts: 5
-  # 每次重启前等待秒数。
-  restart-delay: 5
+ # 正常停止（退出代码为 0）不会触发重启。
+ auto-restart: false
+ # 连续自动重启的最大次数，防止崩溃循环。
+ max-restarts: 5
+ # 每次重启前等待秒数。
+ restart-delay: 5
 
 dserver:
  #多服统统一人数
