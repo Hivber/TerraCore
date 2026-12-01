@@ -2,7 +2,7 @@
 
 #配置文件版本
 config:
- version: 15
+ version: 16
  
 
 # GrassMC 自动切换目前已禁用。此开关暂为预留项，true/false 均使用 Normal 生成器。
