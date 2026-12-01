@@ -750,7 +750,7 @@ class Level implements ChunkManager, Metadatable{
 	public function sendTime(){
 		$pk = new SetTimePacket();
 		$pk->time = (int) $this->time;
-		$pk->started = $this->stopTime == false;
+		$pk->started = $this->stopTime == false and $this->server->daylightCycleEnabled;
 
 		Server::broadcastPacket($this->players, $pk);
 	}
@@ -875,6 +875,9 @@ class Level implements ChunkManager, Metadatable{
 	}
 
 	public function checkSleep(){
+		if(!$this->server->daylightCycleEnabled){
+			return;
+		}
 		if(count($this->players) === 0){
 			return;
 		}
