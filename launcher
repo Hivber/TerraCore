@@ -242,6 +242,11 @@ while true; do
         exit 0
     fi
 
+    if [ "$server_exit_code" -eq 130 ] || [ "$server_exit_code" -eq 143 ]; then
+        log "检测到 Ctrl+C 或终止信号，不执行自动重启"
+        exit "$server_exit_code"
+    fi
+
     auto_restart="$(read_management_setting "auto-restart" "0")"
     if [ "$auto_restart" != "1" ]; then
         log "TerraCore 异常退出（代码：$server_exit_code），自动重启未启用"
