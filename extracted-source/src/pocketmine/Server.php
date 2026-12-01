@@ -1290,9 +1290,8 @@ class Server{
 			$generator = Generator::getGenerator($this->getLevelType());
 		}
 
-		// GrassMC automatic selection is disabled in this source build.
-		// New Normal worlds always use the built-in Normal generator.
-		// GrassMC remains registered for compatibility with existing worlds.
+		// GrassMC is selected for new default worlds only when its experimental flag is enabled.
+		// Existing worlds and explicitly selected generators are not changed here.
 
 		if(($provider = LevelProviderManager::getProviderByName($providerName = $this->getProperty("level-settings.default-format", "mcregion"))) === null){
 			$provider = LevelProviderManager::getProviderByName($providerName = "mcregion");
