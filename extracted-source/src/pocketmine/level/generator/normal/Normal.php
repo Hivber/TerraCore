@@ -199,9 +199,7 @@ class Normal extends Generator{
 			new OreType(new Stone(Stone::ANDESITE), 20, 32, 0, 128),
 			new OreType(new Gravel(), 10, 16, 0, 128)
 		]);
-		if($this->level instanceof Level and $this->level->getServer()->generateOresEnabled){
-			$this->populators[] = $ores;
-		}
+		$this->populators[] = $ores;
 	}
 
 	public function generateChunk($chunkX, $chunkZ){
@@ -293,6 +291,9 @@ class Normal extends Generator{
 	public function populateChunk($chunkX, $chunkZ){
 		$this->random->setSeed(0xdeadbeef ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
 		foreach($this->populators as $populator){
+			if($populator instanceof Ore and $this->level instanceof Level and !$this->level->getServer()->generateOresEnabled){
+				continue;
+			}
 			$populator->populate($this->level, $chunkX, $chunkZ, $this->random);
 		}
 
