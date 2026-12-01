@@ -17,6 +17,7 @@ TerraCore 是基于上游项目进行维护和修改的衍生项目；品牌名�
 | Windows / 普通 Linux | 当前没有对应运行包，未验证 |
 | Normal 地形生成器 | 默认使用 |
 | GrassMC 多噪声地形 | 实验性，默认关闭 |
+| Realistic 真实地貌增强生成器 | 实验性，默认关闭 |
 | 插件系统 | 保留原有 Genisys / PocketMine 插件机制 |
 | Mods | 仅有预留配置，当前没有 Mod 加载器 |
 | 末地、红石、第二版僵尸 AI | 需要额外实验性开关，默认关闭 |
@@ -37,13 +38,15 @@ TerraCore 是基于上游项目进行维护和修改的衍生项目；品牌名�
 ### 地形生成
 
 - 新建普通世界默认使用 Normal 生成器。
-- GrassMC 多噪声生成器源码保留，但默认不启用。
-- 只有在 `experimental.yml` 中启用 `experimental.grassmc-terrain: true`，才允许新建默认世界使用 GrassMC。
-- `genisys.yml` 中的 `newterrain` 是兼容性预留项，不负责启用 GrassMC。
+- 原有 Normal 简易生成器代码完整保留，默认关闭实验性生成器时继续使用。
+- GrassMC 多噪声生成器保留，使用 `experimental.grassmc-terrain: true` 启用。
+- 新增独立 Realistic 真实地貌增强生成器，使用 `experimental.realistic-terrain: true` 启用；同时开启 GrassMC 时 Realistic 优先。
+- Realistic 组合大陆尺度噪声、坐标域扭曲、连续山脉脊线、多尺度山体细节、侵蚀起伏与河谷场，目标是形成更接近自然地理结构的大陆、海岸、山脉和河谷。
+- `genisys.yml` 中的 `newterrain` 是兼容性预留项，不负责启用 GrassMC 或 Realistic。
 - 地形选项只影响新生成的世界/区块，不会自动转换已经生成的区块。
 - 修改生成器设置不会重建旧地图。请使用独立测试世界验证，不要直接在重要存档上试验。
 
-GrassMC 仍属于实验性实现，可能出现地形断层、异常地貌、区块衔接问题或更高的区块生成耗时。
+GrassMC 与 Realistic 均属于实验性实现。Realistic 尚需在 ARM64 设备上验证地貌比例、河流连续性、区块接缝和生成耗时；可能出现地形过高/过低、河谷分布不均或性能下降。
 
 ### 下界与末地
 
@@ -133,7 +136,7 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 
 重要区别：
 
-- `newterrain`：预留项，不启用 GrassMC。
+- `newterrain`：预留项，不启用 GrassMC 或 Realistic。
 - `plugins`：实际控制插件加载。
 - `mods`：预留项，当前没有 Mod Loader。
 - `nether.allow-nether`：控制原有下界功能。
@@ -152,6 +155,7 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 | 开关 | 额外条件 | 已知限制与风险 |
 |---|---|---|
 | `experimental.grassmc-terrain` | 无额外配置 | 地形异常、区块衔接问题、生成耗时增加 |
+| `experimental.realistic-terrain` | 无额外配置；优先于 GrassMC | 地形高度异常、河谷分布不均、生成耗时增加 |
 | `experimental.ender-dimension` | 还需 `ender.allow-ender: true` | 末地内容和传送逻辑不完整 |
 | `experimental.advanced-zombie-ai` | 还需 `ai.enable: true` 且 `ai.zombie: 2` | 寻路/行为异常、卡顿或 CPU 开销增加 |
 | `experimental.redstone-system` | 还需 `redstone.enable: true` | 电路行为异常、区块 Tick 增加或性能下降 |
