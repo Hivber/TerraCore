@@ -72,6 +72,7 @@ use pocketmine\level\generator\Flat;
 use pocketmine\level\generator\VoidGS;
 use pocketmine\level\generator\Generator;
 use pocketmine\level\generator\grassmc\GrassMC;
+use pocketmine\level\generator\realistic\Realistic;
 use pocketmine\level\generator\hell\Nether;
 use pocketmine\level\generator\ender\Ender;
 use pocketmine\level\generator\normal\Normal;
@@ -1283,8 +1284,12 @@ class Server{
 			$options["preset"] = $this->getConfigString("generator-settings", "");
 		}
 
-		if($generator === null and isset($this->experimentalFlags["grassmc-terrain"]) and $this->experimentalFlags["grassmc-terrain"] === true and strtoupper($this->getLevelType()) === "DEFAULT"){
-			$generator = Generator::getGenerator("grassmc");
+		if($generator === null and strtoupper($this->getLevelType()) === "DEFAULT"){
+			if(isset($this->experimentalFlags["realistic-terrain"]) and $this->experimentalFlags["realistic-terrain"] === true){
+				$generator = Generator::getGenerator("realistic");
+			}elseif(isset($this->experimentalFlags["grassmc-terrain"]) and $this->experimentalFlags["grassmc-terrain"] === true){
+				$generator = Generator::getGenerator("grassmc");
+			}
 		}
 		if(!($generator !== null and class_exists($generator, true) and is_subclass_of($generator, Generator::class))){
 			$generator = Generator::getGenerator($this->getLevelType());
@@ -1655,6 +1660,7 @@ class Server{
 			$this->experimentalConfig = new Config($path, Config::YAML, [
 				"experimental" => [
 					"grassmc-terrain" => false,
+					"realistic-terrain" => false,
 					"ender-dimension" => false,
 					"advanced-zombie-ai" => false,
 					"redstone-system" => false
@@ -1670,6 +1676,7 @@ class Server{
 		}
 		$this->experimentalFlags = [
 			"grassmc-terrain" => isset($flags["grassmc-terrain"]) ? (bool) $flags["grassmc-terrain"] : false,
+			"realistic-terrain" => isset($flags["realistic-terrain"]) ? (bool) $flags["realistic-terrain"] : false,
 			"ender-dimension" => isset($flags["ender-dimension"]) ? (bool) $flags["ender-dimension"] : false,
 			"advanced-zombie-ai" => isset($flags["advanced-zombie-ai"]) ? (bool) $flags["advanced-zombie-ai"] : false,
 			"redstone-system" => isset($flags["redstone-system"]) ? (bool) $flags["redstone-system"] : false
@@ -1682,6 +1689,7 @@ class Server{
 	private function logExperimentalWarnings(){
 		$warnings = [
 			"grassmc-terrain" => "GrassMC 多噪声地形生成已启用；仅影响新生成的区块/世界，可能出现地形断层、异常地貌或生成性能下降。",
+			"realistic-terrain" => "真实地貌增强生成器已启用；包含大陆尺度噪声、域扭曲、山脉脊线和侵蚀/河谷场，仅影响新建默认世界，生成耗时和地貌异常风险高于旧生成器。",
 			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置 genisys.yml 的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
 			"advanced-zombie-ai" => "未完成的僵尸 AI v2 已获准启用；可能出现寻路异常、行为错误或额外 CPU 开销。",
 			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置 genisys.yml 的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。"
@@ -2105,6 +2113,7 @@ $this->aboutstring = "\n
 			Generator::addGenerator(Flat::class, "flat");
 			Generator::addGenerator(Normal::class, "normal");
 			Generator::addGenerator(GrassMC::class, "grassmc");
+			Generator::addGenerator(Realistic::class, "realistic");
 			Generator::addGenerator(Normal::class, "default");
 			Generator::addGenerator(Nether::class, "hell");
 			Generator::addGenerator(Nether::class, "nether");
