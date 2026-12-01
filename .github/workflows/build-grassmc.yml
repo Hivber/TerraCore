@@ -23,7 +23,7 @@ on:
       - ".github/workflows/build-grassmc.yml"
 
 concurrency:
-  group: terracore-build-${ github.ref }}
+  group: terracore-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -118,7 +118,7 @@ jobs:
           git add PocketMine-MP.phar PocketMine-MP.phar.sha256
           if ! git diff --cached --quiet; then
             git commit -m "Build TerraCore PHAR from current source"
-            git push origin "HEAD:${ GITHUB_REF_NAME }"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           else
             echo "PHAR is already up to date"
           fi
@@ -152,8 +152,8 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: terracore-build-${ github.run_number }}
-          name: TerraCore 0.14 build ${ github.run_number }}
+          tag_name: terracore-build-${{ github.run_number }}
+          name: TerraCore 0.14 build ${{ github.run_number }}
           make_latest: true
           files: |
             PocketMine-MP.phar
