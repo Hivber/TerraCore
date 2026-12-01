@@ -7,6 +7,9 @@ on:
       - "extracted-source/**"
       - "genisys.yml"
       - "experimental.yml"
+      - "README.md"
+      - "pocketmine.yml"
+      - "server.properties"
       - "launcher"
       - "start.sh"
       - "install.sh"
@@ -56,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ruby -e 'require "yaml"; ARGV.each { |file| YAML.load_file(file); puts "Valid YAML: #{file}" }' genisys.yml experimental.yml extracted-source/src/pocketmine/resources/experimental.yml extracted-source/src/pocketmine/resources/genisys_chs.yml extracted-source/src/pocketmine/resources/genisys_eng.yml extracted-source/src/pocketmine/resources/genisys_vie.yml extracted-source/src/pocketmine/resources/genisys_zho.yml
+          ruby -e 'require "yaml"; ARGV.each { |file| YAML.load_file(file); puts "Valid YAML: #{file}" }' genisys.yml experimental.yml pocketmine.yml extracted-source/src/pocketmine/resources/experimental.yml extracted-source/src/pocketmine/resources/pocketmine.yml extracted-source/src/pocketmine/resources/genisys_chs.yml extracted-source/src/pocketmine/resources/genisys_eng.yml extracted-source/src/pocketmine/resources/genisys_vie.yml extracted-source/src/pocketmine/resources/genisys_zho.yml
           for file in genisys.yml extracted-source/src/pocketmine/resources/genisys_chs.yml extracted-source/src/pocketmine/resources/genisys_eng.yml extracted-source/src/pocketmine/resources/genisys_vie.yml extracted-source/src/pocketmine/resources/genisys_zho.yml; do
             grep -q '^newterrain: false$' "$file"
             grep -q '^plugins: true$' "$file"
@@ -129,7 +132,7 @@ jobs:
           set -euo pipefail
           rm -rf package
           mkdir -p package
-          cp -a launcher start.sh install.sh PocketMine-MP.phar php.ini server.properties experimental.yml package/
+          cp -a launcher start.sh install.sh PocketMine-MP.phar php.ini server.properties genisys.yml pocketmine.yml experimental.yml package/
           cp -a bin package/
           chmod 755 package/launcher package/start.sh package/install.sh package/bin/php
           cp PocketMine-MP.phar.sha256 package/
