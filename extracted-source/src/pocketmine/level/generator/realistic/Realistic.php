@@ -280,20 +280,21 @@ class Realistic extends Generator{
             0.0, 1.0
         );
 
+        $isBeach = false;
         if($height < self::WATER_HEIGHT - 3){
             $biome = Biome::getBiome(Biome::OCEAN);
         }elseif($riverStrength > 0.72){
             $biome = Biome::getBiome(Biome::RIVER);
-        }elseif($height >= self::WATER_HEIGHT - 4 and $height <= self::WATER_HEIGHT + 4
-            and $land > 0.20 and $land < 0.88){
-            $biome = Biome::getBiome(Biome::BEACH);
         }else{
+            $isBeach = ($height >= self::WATER_HEIGHT - 4 and $height <= self::WATER_HEIGHT + 4
+                and $land > 0.20 and $land < 0.88);
             $biome = $this->getClimateBiome($temperature, $rainfall, $mountainRegion);
         }
 
         return [
             "height" => (int) round($height),
-            "biome" => $biome
+            "biome" => $biome,
+            "beach" => $isBeach
         ];
     }
 
@@ -302,6 +303,8 @@ class Realistic extends Generator{
         $chunk = $this->level->getChunk($chunkX, $chunkZ);
         $baseX = $chunkX << 4;
         $baseZ = $chunkZ << 4;
+        $surfaceHeights = [];
+        $beachColumns = [];
 
         for($x = 0; $x < 16; ++$x){
             for($z = 0; $z < 16; ++$z){
@@ -310,6 +313,8 @@ class Realistic extends Generator{
                 $column = $this->getTerrainColumn($worldX, $worldZ);
                 $surfaceY = $column["height"];
                 $biome = $column["biome"];
+                $surfaceHeights[$x][$z] = $surfaceY;
+                $beachColumns[$x][$z] = $column["beach"];
                 $chunk->setBiomeId($x, $z, $biome->getId());
                 $color = $biome->getColor();
                 $chunk->setBiomeColor($x, $z, ($color >> 16) & 0xff, ($color >> 8) & 0xff, $color & 0xff);
@@ -338,6 +343,19 @@ class Realistic extends Generator{
 
         foreach($this->generationPopulators as $populator){
             $populator->populate($this->level, $chunkX, $chunkZ, $this->random);
+        }
+
+        // Apply a shallow sand layer after ground-cover population without
+        // introducing a biome ID unknown to the PE 0.14 biome registry.
+        for($x = 0; $x < 16; ++$x){
+            for($z = 0; $z < 16; ++$z){
+                if(!empty($beachColumns[$x][$z])){
+                    $surfaceY = $surfaceHeights[$x][$z];
+                    for($depth = 0; $depth < 4 and $surfaceY - $depth > 0; ++$depth){
+                        $chunk->setBlockId($x, $surfaceY - $depth, $z, Block::SAND);
+                    }
+                }
+            }
         }
     }
 
