@@ -117,9 +117,9 @@ server:
 
 redstone:
  ##########################################
- ###Bật/tắt nếu muốn thêm chế độ đá đỏ###
+ ###Bật/tắt hệ thống redstone###
  ##########################################
- #Nếu không bật thì sẽ không hoạt động#
+ # Cần bật experimental.redstone-system trong experimental.yml.
  ##########################################
  enable: false
  #Bật/tắt nếu muốn chia tỷ lệ hoạt động
