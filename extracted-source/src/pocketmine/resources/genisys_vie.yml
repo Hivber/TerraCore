@@ -37,7 +37,7 @@ player:
  fall-damage: true
  #Số máu đói tối đa nếu có người tấn công (mặc định là 20)
  hunger-health: 10
- #Thời gian "tấn công" cơn đói, Mặc định là 80=4 giây
+ # Ngưỡng bộ đếm đói tính theo tick máy chủ; giá trị cấu hình hiện tại: 3000.
  hunger-timer: 3000
  #Bật/tắt nếu muốn thêm chế độ điểm kinh nghiệm (true/false)
  experience: true
@@ -122,8 +122,8 @@ redstone:
  # Cần bật experimental.redstone-system trong experimental.yml.
  ##########################################
  enable: false
- #Bật/tắt nếu muốn chia tỷ lệ hoạt động
- frequency-pulse: false
+ # Bật/tắt xung tần số nếu hệ thống redstone hỗ trợ.
+ allow-frequency-pulse: false
  #Đánh số tỷ lệ hoạt động, mặc định: 1 giây
  pulse-frequency: 1
 
