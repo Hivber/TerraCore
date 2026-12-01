@@ -281,6 +281,7 @@ class Realistic extends Generator{
         );
 
         $isBeach = false;
+        $isBeach = false;
         if($height < self::WATER_HEIGHT - 3){
             $biome = Biome::getBiome(Biome::OCEAN);
         }elseif($riverStrength > 0.72){
