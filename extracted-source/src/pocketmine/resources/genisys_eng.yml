@@ -1,24 +1,25 @@
-#TerraCore Advanced Configuration File
+# TerraCore advanced configuration file.
+# Back up before editing. Experimental features are controlled by experimental.yml.
 
 #Version of this file
 config:
  version: 16
 
 
-# GrassMC automatic generator switching is currently disabled; this is a reserved setting.
-# Both true and false continue to use the Normal generator.
+# Reserved compatibility option: this setting does not select a terrain generator.
+# Both true and false continue to use Normal. Enable GrassMC through experimental.yml only.
 newterrain: false
 
-# Plugin loading switch: false disables loading from the plugins directory; true enables it.
+# Plugin loading switch: true loads plugins/ using the original plugin system; false skips loading without deleting plugin files.
 plugins: true
 
-# Reserved Mods switch: this core currently has no Mod loader; this option does not load Mods.
+# Reserved setting only: TerraCore currently has no Mod Loader; neither value loads Mods.
 mods: true
 
 level:
  #Set if turn on the weather system
  weather: true
- # 是否启用昼夜循环。
+ # 是否启用昼夜循环；关闭后游戏时间停止推进。
  daylight-cycle: true
  #Weather random duration
  weather-random-duration-min: 6000
@@ -33,7 +34,7 @@ level:
 player:
  #the switch of hunger system
  hunger: true
- #Enable or disable fall damage only.
+ # Enable or disable fall damage only; other damage types are unaffected.
  fall-damage: true
  #Minimum health when someone is attacking by being hungry
  hunger-health: 10
@@ -53,12 +54,13 @@ player:
  chunk-radius: -1
 
 nether:
- #Choose if the nether's allowed,the level of nether will generate automatically
+ # Enable loading/generation of the Nether world. Back up data and test before production use.
  allow-nether: false
  #The name of nether's level
  level-name: "nether"
 ender:
- #Choose whether the End dimension is enabled; its world will be loaded or generated automatically
+ # The End also requires experimental.yml: experimental.ender-dimension: true.
+ # End content and teleportation are incomplete; see experimental.yml before enabling.
  allow-ender: false
  #The name of the End world
  level-name: "ender"
@@ -111,14 +113,14 @@ server:
  advanced-command-selector: false
  # Write player join/leave events to server.log.
  log-player-events: true
- # Log command name and sender only; command arguments are never recorded.
+ # Log command names and senders only. Arguments are omitted to avoid recording passwords or other sensitive values.
  log-commands: false
 
 redstone:
  ##########################################
  ###Choose if redstone system is allowed###
  ##########################################
- #If not true then the redstone won't work#
+ # Also requires experimental.yml: experimental.redstone-system: true. Otherwise the redstone system stays disabled.
  ##########################################
  enable: false
  #Choose if allow frequancy pulse
@@ -136,7 +138,7 @@ synapse:
  description: "A Synapse client"
 
 management:
- # Restart the server after an abnormal process exit.
+ # Applies only when started through launcher; direct PHAR execution does not enable automatic restart.
  # A normal stop (exit code 0) will not restart the server.
  auto-restart: false
  # Maximum consecutive restart attempts to prevent crash loops.
@@ -173,7 +175,8 @@ dserver:
 ai:
  #AI switch
  enable: false
- #Zombie'AI，0=disabled，1=AI 1.0ver，2=new AI(Faultiness)
+ # Zombie AI: 0=disabled, 1=legacy AI, 2=experimental AI v2.
+ # Value 2 also requires experimental.yml: experimental.advanced-zombie-ai: true.
  zombie: 1
  #PigZombie's AI
  pigzombie: true
