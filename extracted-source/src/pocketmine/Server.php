@@ -1712,7 +1712,7 @@ class Server{
 		$this->keepExperience = $this->getAdvancedProperty("player.keep-experience", false);
 		$this->netherEnabled = $this->getAdvancedProperty("nether.allow-nether", false);
 		$this->netherName = $this->getAdvancedProperty("nether.level-name", "nether");
-		$this->enderEnabled = (bool) $this->getAdvancedProperty("ender.allow-ender", false) and isset($this->experimentalFlags["ender-dimension"]) and $this->experimentalFlags["ender-dimension"] === true;
+		$this->enderEnabled = ((bool) $this->getAdvancedProperty("ender.allow-ender", false)) and (isset($this->experimentalFlags["ender-dimension"]) and $this->experimentalFlags["ender-dimension"] === true);
 		$this->enderName = $this->getAdvancedProperty("ender.level-name", "ender");
 		$this->weatherRandomDurationMin = $this->getAdvancedProperty("level.weather-random-duration-min", 6000);
 		$this->weatherRandomDurationMax = $this->getAdvancedProperty("level.weather-random-duration-max", 12000);
@@ -1758,7 +1758,7 @@ class Server{
 			"retryTimes" => $this->getAdvancedProperty("dserver.retry-times", 3),
 			"serverList" => explode(";", $this->getAdvancedProperty("dserver.server-list", ""))
 		];
-		$this->redstoneEnabled = (bool) $this->getAdvancedProperty("redstone.enable", false) and isset($this->experimentalFlags["redstone-system"]) and $this->experimentalFlags["redstone-system"] === true;
+		$this->redstoneEnabled = ((bool) $this->getAdvancedProperty("redstone.enable", false)) and (isset($this->experimentalFlags["redstone-system"]) and $this->experimentalFlags["redstone-system"] === true);
 		$this->allowFrequencyPulse = $this->getAdvancedProperty("redstone.allow-frequency-pulse", false);
 		$this->pulseFrequency = $this->getAdvancedProperty("redstone.pulse-frequency", 20);
 		$this->anviletEnabled = $this->getAdvancedProperty("server.allow-anvilandenchanttable", true);
