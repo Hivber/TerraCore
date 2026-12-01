@@ -38,6 +38,7 @@ TerraCore 以原有 Genisys / PocketMine 代码为技术基础，品牌名称与
 - 新建普通世界当前使用内置 `Normal` 生成器。
 - 实验性地形生成器自动替换 Normal 的启动逻辑已禁用。
 - `newterrain` 配置项暂时保留作开发配置记录，但**当前不能用它启用 GrassMC**。
+- 首次运行生成的 `genisys.yml` 默认关闭 `newterrain`、`nether.allow-nether` 和 `ender.allow-ender`；三个选项均为 `false`，不会自动创建实验性地形、下界或末地世界。
 - 已生成世界继续依据世界存档记录的生成器信息加载；不要期待修改配置后自动重建旧区块。
 - Nether、Flat 等其他生成器按核心原有机制处理。
 
