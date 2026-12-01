@@ -37,7 +37,7 @@ player:
  fall-damage: true
  #飢餓值扣血下限
  hunger-health: 10
- #飢餓值飢餓值計時器，預設80=4秒
+ #飢餓計時閾值，單位為伺服器 Tick；目前設定值為 3000。
  hunger-timer: 3000
  #是否打開經驗系統
  experience: true
@@ -121,7 +121,7 @@ redstone:
  ##############################
  enable: false
  #是否允許頻率脈衝
- frequency-pulse: false
+ allow-frequency-pulse: false
  #設定脈衝頻率, 預設: 1s
  pulse-frequency: 1
 
