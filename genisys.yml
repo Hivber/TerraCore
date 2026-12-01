@@ -1,23 +1,25 @@
-#TerraCore（泰拉核心）高级配置文件
+# TerraCore（泰拉核心）扩展配置文件
+# 修改前请备份。未知选项请保留默认值；实验性功能见根目录 experimental.yml。
 
 #配置文件版本
 config:
  version: 16
  
 
-# GrassMC 自动切换目前已禁用。此开关暂为预留项，true/false 均使用 Normal 生成器。
+# 兼容性预留项：目前不控制地形生成器；true/false 均继续使用 Normal。
+# 如需启用 GrassMC，请使用 experimental.yml 中的 experimental.grassmc-terrain。
 newterrain: false
 
-# 插件加载开关：false = 不加载 plugins 目录；true = 正常加载。
+# 插件加载开关：true 按原有机制加载 plugins/；false 跳过加载但不会删除插件文件。
 plugins: true
 
-# Mods 预留开关：当前核心没有 Mod 加载器，此选项暂不执行加载操作。
+# Mods 预留开关：当前没有 Mod Loader；true/false 均不会加载 Mod。
 mods: true
 
 level:
  #设置是否变换天气
  weather: true
- # 是否启用昼夜循环。
+ # 是否启用昼夜循环；关闭后游戏时间停止推进。
  daylight-cycle: true
  #随机天气持续时长最小值，最大值
  weather-random-duration-min: 6000
@@ -32,7 +34,7 @@ level:
 player:
  #是否打开饥饿
  hunger: true
- # 是否启用摔落伤害。
+ # 是否启用摔落伤害；关闭后不影响攻击、火焰、窒息或虚空伤害。
  fall-damage: true
  #饥饿值扣血下限
  hunger-health: 10
@@ -52,18 +54,19 @@ player:
  chunk-radius: -1
  
 nether:
- #是否允许地狱，打开此选项会自动生成地狱地图
+ # 下界开关：true 允许加载/生成下界世界；首次使用前建议备份并先在测试服验证。
  allow-nether: false
  #地狱地图名
  level-name: "nether"
  
 ender:
-  #是否启用末地维度；启用后会自动加载或生成末地地图
+  # 末地还必须启用 experimental.yml 的 experimental.ender-dimension: true，否则不会初始化。
+ # 当前末地内容及传送逻辑不完整，详情见 experimental.yml。
   allow-ender: false
   #末地地图名
   level-name: "ender"
 
-# 新世界生成细分开关；仅影响新生成的区块，不修改已生成区块。
+# 新世界生成细分开关：只影响新生成的区块，不会修改或重建已生成区块。
 generation:
  # 是否生成洞穴。
  caves: true
@@ -110,14 +113,14 @@ server:
  advanced-command-selector: false
  # 是否将玩家加入/退出事件写入 server.log。
  log-player-events: true
-  # 是否记录命令执行；只记录命令名和执行者，不记录参数。
+ # 是否记录命令执行；只记录命令名称和执行者，不记录参数，以免密码等敏感参数进入日志。
  log-commands: false
 
 redstone:
  ##############################
  #######是否开启红石系统#######
  ##############################
- #如果不改为true将无法使用红石#
+ # 还必须在 experimental.yml 中启用 experimental.redstone-system: true；否则红石系统不会启用。
  ##############################
  enable: false
  #是否允许频率脉冲
@@ -126,7 +129,7 @@ redstone:
  pulse-frequency: 1
  
 management:
- # 服务端进程异常退出后是否自动重启。
+ # 仅通过 launcher 启动时生效；直接运行 PHAR 不会启用自动重启。
  # 正常停止（退出代码为 0）不会触发重启。
  auto-restart: false
  # 连续自动重启的最大次数，防止崩溃循环。
@@ -163,7 +166,8 @@ dserver:
 ai:
  #AI总开关
  enable: false
- #僵尸的AI，0为关闭，1为1.0版AI，2为新AI（不完善）
+ # 僵尸 AI：0=关闭，1=旧版 AI，2=实验性第二版 AI。
+ # 使用 2 还必须启用 experimental.yml 的 experimental.advanced-zombie-ai: true。
  zombie: 1
  #僵尸猪人的AI
  pigzombie: true
