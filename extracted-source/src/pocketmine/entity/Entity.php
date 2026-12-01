@@ -643,6 +643,9 @@ abstract class Entity extends Location implements Metadatable{
 	 * @return bool
 	 */
 	public function attack($damage, EntityDamageEvent $source){
+		if($source->getCause() === EntityDamageEvent::CAUSE_FALL and !$this->server->fallDamageEnabled){
+			$source->setCancelled();
+		}
 		if($this->hasEffect(Effect::FIRE_RESISTANCE)
 			and ($source->getCause() === EntityDamageEvent::CAUSE_FIRE
 				or $source->getCause() === EntityDamageEvent::CAUSE_FIRE_TICK
