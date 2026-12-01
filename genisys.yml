@@ -49,7 +49,7 @@ player:
  
 nether:
  #是否允许地狱，打开此选项会自动生成地狱地图
- allow-nether: true
+ allow-nether: false
  #地狱地图名
  level-name: "nether"
  
