@@ -123,7 +123,7 @@ redstone:
  ##############################
  enable: false
  #是否允许频率脉冲
- allow-frequency-pulse: false
+ frequency-pulse: false
  #设置脉冲频率, 默认: 1s
  pulse-frequency: 1
  
