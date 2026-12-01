@@ -75,7 +75,33 @@ mods: true
 
 插件开关也应作用于插件重载入口；具体运行效果以当前分支源码和实际测试为准。
 
-### 4. 配置文件
+### 4. 新增的实际配置开关
+
+以下项目已接入源码，默认值保持现有世界行为。地形细分开关只影响**新生成的区块**，不会回头修改已生成区块：
+
+| 配置路径 | 默认值 | 实际作用 |
+|---|---:|---|
+| `level.daylight-cycle` | `true` | 控制服务端昼夜时间推进；关闭后客户端时间也会冻结，睡觉不会跳过时间 |
+| `player.fall-damage` | `true` | 仅控制摔落伤害，不屏蔽攻击、火焰、窒息或虚空伤害 |
+| `generation.caves` | `true` | 控制 Normal 生成器的洞穴噪声处理 |
+| `generation.ores` | `true` | 控制 Normal 生成器的矿石群生成 |
+| `generation.trees` | `true` | 控制生物群系中的树木生成 |
+| `server.log-player-events` | `true` | 控制玩家加入/退出的控制台与 server.log 记录 |
+| `server.log-commands` | `false` | 记录成功执行的命令名称和执行者；不记录命令参数，避免密码等敏感内容进入日志 |
+
+下列管理设置由 Termux 启动器执行，而不是由 PHP 核心进程自行拉起：
+
+| 配置路径 | 默认值 | 实际作用 |
+|---|---:|---|
+| `management.auto-restart` | `false` | 进程以非零状态异常退出时，启动器可自动重新启动 |
+| `management.max-restarts` | `5` | 连续自动重启次数上限，防止崩溃循环 |
+| `management.restart-delay` | `5` | 每次重启前等待秒数，最大限制为 300 秒 |
+
+正常停止（退出代码为 0）不会触发自动重启。自动重启只在通过 `launcher` 启动时生效；直接运行 `start.sh` 或直接执行 PHAR 不会获得启动器的崩溃恢复能力。
+
+当前 Normal 生成器没有独立的村庄、地牢和湖泊生成 Populator，因此不会添加这些没有真实实现的配置项。结构生成仍使用 `server.properties` 中已有的 `generate-structures` 设置。命令方块配置不属于 TerraCore 当前功能范围。
+
+### 5. 配置文件
 
 | 文件 | 用途 |
 |---|---|
