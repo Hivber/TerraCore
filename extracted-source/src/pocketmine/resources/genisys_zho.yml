@@ -1,17 +1,18 @@
-#TerraCore（泰拉核心）進階設定檔案
+# TerraCore（泰拉核心）進階設定檔案。修改前請先備份；實驗性功能由 experimental.yml 控制。
 
 #設定檔案版本
 config:
  version: 16
 
 
-# GrassMC 自動切換目前已停用。此開關暫為預留項，true/false 均使用 Normal 生成器。
+# 相容性預留項：此設定不會切換地形生成器；true/false 均繼續使用 Normal。
+# 如需啟用 GrassMC，請使用 experimental.yml 的 experimental.grassmc-terrain。
 newterrain: false
 
-# 插件載入開關：false 不載入 plugins 目錄；true 正常載入。
+# 插件載入開關：true 依原有機制載入 plugins/；false 跳過載入但不會刪除插件檔案。
 plugins: true
 
-# Mods 預留開關：目前核心沒有 Mod 載入器，此選項不會載入 Mods。
+# Mods 預留開關：目前核心沒有 Mod Loader；true/false 均不會載入 Mod。
 mods: true
 
 level:
@@ -32,7 +33,7 @@ level:
 player:
  #是否打開飢餓
  hunger: true
- #是否啟用摔落傷害；false 只關閉摔落傷害。
+ #是否啟用摔落傷害；false 只關閉摔落傷害，不影響其他傷害類型。
  fall-damage: true
  #飢餓值扣血下限
  hunger-health: 10
@@ -52,12 +53,13 @@ player:
  chunk-radius: -1
 
 nether:
- #是否允許地獄，打開此選項會自動生成地獄地圖
+ # 下界開關：true 允許載入/生成下界世界；正式使用前請先備份並測試。
  allow-nether: false
  #地獄地圖名
  level-name: "nether"
 ender:
- #是否啟用末地維度；啟用後會自動載入或生成末地地圖
+ # 末地還必須啟用 experimental.yml 的 experimental.ender-dimension: true，否則不會初始化。
+ # 目前末地內容及傳送邏輯尚不完整，詳情請見 experimental.yml。
  allow-ender: false
  #末地地圖名
  level-name: "ender"
@@ -108,7 +110,7 @@ server:
  advanced-command-selector: false
  #是否將玩家加入/退出事件寫入 server.log。
  log-player-events: true
- #是否記錄命令執行；只記錄命令名稱和執行者，不記錄參數。
+ #是否記錄命令執行；只記錄命令名稱和執行者，不記錄參數，避免密碼等敏感資料寫入日誌。
  log-commands: false
 
 redstone:
@@ -124,7 +126,7 @@ redstone:
  pulse-frequency: 1
 
 management:
- #服務端進程異常退出後是否自動重新啟動。
+ #僅透過 launcher 啟動時生效；直接執行 PHAR 不會啟用自動重新啟動。
  #正常停止（退出代碼為 0）不會觸發重新啟動。
  auto-restart: false
  #連續自動重新啟動的最大次數，避免崩潰循環。
@@ -161,7 +163,8 @@ dserver:
 ai:
  #AI總開關
  enable: false
- #殭屍的AI，0為關閉，1為1.0版AI，2為新AI（不完善）
+ #殭屍 AI：0=關閉，1=舊版 AI，2=實驗性第二版 AI。
+ # 使用 2 還必須啟用 experimental.yml 的 experimental.advanced-zombie-ai: true。
  zombie: 1
  #殭屍豬人的AI
  pigzombie: true
