@@ -2,15 +2,23 @@
 
 #設定檔案版本
 config:
- version: 15
+ version: 16
 
 
 # GrassMC 自動切換目前已停用。此開關暫為預留項，true/false 均使用 Normal 生成器。
 newterrain: false
 
+# 插件載入開關：false 不載入 plugins 目錄；true 正常載入。
+plugins: true
+
+# Mods 預留開關：目前核心沒有 Mod 載入器，此選項不會載入 Mods。
+mods: true
+
 level:
  #設定是否變換天氣
  weather: true
+ #是否啟用晝夜循環；false 時遊戲時間保持不變。
+ daylight-cycle: true
  #隨機天氣持續時長最小值，最大值
  weather-random-duration-min: 6000
  weather-random-duration-max: 12000
@@ -24,6 +32,8 @@ level:
 player:
  #是否打開飢餓
  hunger: true
+ #是否啟用摔落傷害；false 只關閉摔落傷害。
+ fall-damage: true
  #飢餓值扣血下限
  hunger-health: 10
  #飢餓值飢餓值計時器，預設80=4秒
@@ -43,7 +53,7 @@ player:
 
 nether:
  #是否允許地獄，打開此選項會自動生成地獄地圖
- allow-nether: true
+ allow-nether: false
  #地獄地圖名
  level-name: "nether"
 ender:
@@ -51,6 +61,14 @@ ender:
  allow-ender: false
  #末地地圖名
  level-name: "ender"
+
+generation:
+ #是否生成洞穴；只影響新生成區塊。
+ caves: true
+ #是否生成礦石；只影響新生成區塊。
+ ores: true
+ #是否生成樹木；只影響新生成區塊。
+ trees: true
 
 server:
  #經驗數據預生成，0不啟用
@@ -88,6 +106,10 @@ server:
  allow-splash-potion: true
  #是否啟用進階指令選擇器
  advanced-command-selector: false
+ #是否將玩家加入/退出事件寫入 server.log。
+ log-player-events: true
+ #是否記錄命令執行；只記錄命令名稱和執行者，不記錄參數。
+ log-commands: false
 
 redstone:
  ##############################
@@ -100,6 +122,15 @@ redstone:
  frequency-pulse: false
  #設定脈衝頻率, 預設: 1s
  pulse-frequency: 1
+
+management:
+ #服務端進程異常退出後是否自動重新啟動。
+ #正常停止（退出代碼為 0）不會觸發重新啟動。
+ auto-restart: false
+ #連續自動重新啟動的最大次數，避免崩潰循環。
+ max-restarts: 5
+ #每次重新啟動前等待秒數。
+ restart-delay: 5
 
 dserver:
  #多服統一人數
