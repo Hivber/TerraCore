@@ -17,6 +17,8 @@ mods: true
 level:
  #设置是否变换天气
  weather: true
+ # 是否启用昼夜循环。
+ daylight-cycle: true
  #随机天气持续时长最小值，最大值
  weather-random-duration-min: 6000
  weather-random-duration-max: 12000
@@ -30,6 +32,8 @@ level:
 player:
  #是否打开饥饿
  hunger: true
+ # 是否启用摔落伤害。
+ fall-damage: true
  #饥饿值扣血下限
  hunger-health: 10
  #饥饿值计时器，默认80=4秒
@@ -57,6 +61,15 @@ ender:
  allow-ender: false
  #末地地图名
  level-name: "ender"
+
+# 新世界生成细分开关；仅影响新生成的区块，不修改已生成区块。
+generation:
+ # 是否生成洞穴。
+ caves: true
+ # 是否生成矿石。
+ ores: true
+ # 是否生成树木。
+ trees: true
 
 server:
  #经验数据预生成，0不启用
@@ -94,6 +107,10 @@ server:
  allow-splash-potion: true
  #是否启用高级指令选择器
  advanced-command-selector: false
+ # 是否将玩家加入/退出事件写入 server.log。
+  log-player-events: true
+  # 是否记录命令执行；只记录命令名和执行者，不记录参数。
+  log-commands: false
 
 redstone:
  ##############################
@@ -107,6 +124,15 @@ redstone:
  #设置脉冲频率, 默认: 1s
  pulse-frequency: 1
  
+management:
+ # 服务端进程异常退出后是否自动重启。
+  # 正常停止（退出代码为 0）不会触发重启。
+  auto-restart: false
+  # 连续自动重启的最大次数，防止崩溃循环。
+  max-restarts: 5
+  # 每次重启前等待秒数。
+  restart-delay: 5
+
 dserver:
  #多服统统一人数
  enable: false
