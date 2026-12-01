@@ -38,7 +38,7 @@ player:
  fall-damage: true
  #Minimum health when someone is attacking by being hungry
  hunger-health: 10
- #Hunger Time-Counter, Default: 80=4sec
+ # Hunger timer threshold in server ticks; current configured value: 3000.
  hunger-timer: 3000
  #Choose if turn on the experience system
  experience: true
@@ -123,8 +123,8 @@ redstone:
  # Also requires experimental.yml: experimental.redstone-system: true. Otherwise the redstone system stays disabled.
  ##########################################
  enable: false
- #Choose if allow frequancy pulse
- frequency-pulse: false
+ # Enable frequency-pulse behavior when supported by the redstone implementation.
+ allow-frequency-pulse: false
  #Set the frequency of pulse, Default: 1s
  pulse-frequency: 1
 
