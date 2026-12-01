@@ -93,7 +93,11 @@ bash ./launcher
 
 首次启动会检查 Android/Linux ARM64、Termux 环境、PHP CLI、ZTS、pthreads 和所需 PHP 扩展。检查失败时请根据控制台提示处理，不要使用 Termux 系统 PHP 8.x 替换随包 PHP。
 
-> 当前开发分支的 CI 构建产物通过 GitHub Actions Artifact 提供。Artifact 有保留期限；下载前请确认构建分支、提交和构建状态。当前分支的构建产物不等同于正式 GitHub Release。
+> **开发分支下载：** `grassmc-newterrain` 每次 push 构建成功后，会自动创建一个独立的 GitHub Pre-release，名称为 `TerraCore 0.14 development build N`，并上传 Termux ARM64 ZIP 与 SHA-256 文件。该开发版不会覆盖 `main` 的正式 Release，也不会被标记为 Latest。下载时请在仓库 Releases 页面选择最新的 `terracore-dev-build-N` 版本。对应直链格式为：
+>
+> `https://github.com/Hivber/TerraCore/releases/download/terracore-dev-build-N/TerraCore-0.14X-Termux-ARM64.zip`
+>
+> 将 URL 中的 `N` 替换为该次成功构建的实际 run number。CI 的 Actions Artifact 仍会保留一段时间，但普通 Termux 用户应优先下载 Pre-release 附件。
 
 ## 首次启动与目录说明
 
