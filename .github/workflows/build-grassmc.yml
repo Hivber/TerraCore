@@ -166,3 +166,16 @@ jobs:
             PocketMine-MP.phar.sha256
             TerraCore-0.14X-Termux-ARM64.zip
             TerraCore-0.14X-Termux-ARM64.zip.sha256
+
+      - name: Publish development release assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/grassmc-newterrain'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: terracore-dev-build-${{ github.run_number }}
+          name: TerraCore 0.14 development build ${{ github.run_number }}
+          prerelease: true
+          make_latest: false
+          generate_release_notes: true
+          files: |
+            TerraCore-0.14X-Termux-ARM64.zip
+            TerraCore-0.14X-Termux-ARM64.zip.sha256
