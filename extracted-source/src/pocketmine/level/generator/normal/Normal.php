@@ -62,6 +62,7 @@ class Normal extends Generator{
 	private $level;
 	/** @var Random */
 	private $random;
+	private $orePopulator = null;
 	private $waterHeight = 62;
 	private $bedrockDepth = 5;
 
@@ -185,21 +186,27 @@ class Normal extends Generator{
 		$cover = new GroundCover();
 		$this->generationPopulators[] = $cover;
 
-		$ores = new Ore();
-		$ores->setOreTypes([
+		$this->orePopulator = new Ore();
+		$this->orePopulator->setOreTypes([
 			new OreType(new CoalOre(), 20, 16, 0, 128),
 			new OreType(New IronOre(), 20, 8, 0, 64),
 			new OreType(new RedstoneOre(), 8, 7, 0, 16),
 			new OreType(new LapisOre(), 1, 6, 0, 32),
 			new OreType(new GoldOre(), 2, 8, 0, 32),
-			new OreType(new DiamondOre(), 1, 7, 0, 16),
+			new OreType(new DiamondOre(), 1, 7, 0, 16)
+		]);
+		$this->populators[] = $this->orePopulator;
+
+		// Keep underground filler materials independent from the ore switch.
+		$underground = new Ore();
+		$underground->setOreTypes([
 			new OreType(new Dirt(), 20, 32, 0, 128),
 			new OreType(new Stone(Stone::GRANITE), 20, 32, 0, 128),
 			new OreType(new Stone(Stone::DIORITE), 20, 32, 0, 128),
 			new OreType(new Stone(Stone::ANDESITE), 20, 32, 0, 128),
 			new OreType(new Gravel(), 10, 16, 0, 128)
 		]);
-		$this->populators[] = $ores;
+		$this->populators[] = $underground;
 	}
 
 	public function generateChunk($chunkX, $chunkZ){
@@ -291,7 +298,7 @@ class Normal extends Generator{
 	public function populateChunk($chunkX, $chunkZ){
 		$this->random->setSeed(0xdeadbeef ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
 		foreach($this->populators as $populator){
-			if($populator instanceof Ore and $this->level instanceof Level and !$this->level->getServer()->generateOresEnabled){
+			if($populator === $this->orePopulator and $this->level instanceof Level and !$this->level->getServer()->generateOresEnabled){
 				continue;
 			}
 			$populator->populate($this->level, $chunkX, $chunkZ, $this->random);
