@@ -54,7 +54,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ruby -e 'require "yaml"; ARGV.each { |file| YAML.load_file(file); puts "Valid YAML: #{file}" }' genisys.yml extracted-source/src/pocketmine/resources/genisys_chs.yml extracted-source/src/pocketmine/resources/genisys_eng.yml extracted-source/src/pocketmine/resources/genisys_vie.yml
+          ruby -e 'require "yaml"; ARGV.each { |file| YAML.load_file(file); puts "Valid YAML: #{file}" }' genisys.yml extracted-source/src/pocketmine/resources/genisys_chs.yml extracted-source/src/pocketmine/resources/genisys_eng.yml extracted-source/src/pocketmine/resources/genisys_vie.yml extracted-source/src/pocketmine/resources/genisys_zho.yml
           for file in genisys.yml extracted-source/src/pocketmine/resources/genisys_chs.yml extracted-source/src/pocketmine/resources/genisys_eng.yml extracted-source/src/pocketmine/resources/genisys_vie.yml; do
             grep -q '^newterrain: false$' "$file"
             grep -q '^plugins: true$' "$file"
