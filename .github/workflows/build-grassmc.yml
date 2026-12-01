@@ -81,7 +81,8 @@ jobs:
             grep -q '^ auto-restart: false$' "$file"
           done
           for file in experimental.yml extracted-source/src/pocketmine/resources/experimental.yml; do
-            grep -q '^  grassmc-terrain: false
+            grep -q '^  grassmc-terrain: false$' "$file"
+            grep -q '^  realistic-terrain: false$' "$file"
             grep -q '^  ender-dimension: false$' "$file"
             grep -q '^  advanced-zombie-ai: false$' "$file"
             grep -q '^  redstone-system: false$' "$file"
