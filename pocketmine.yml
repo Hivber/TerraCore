@@ -1,132 +1,113 @@
-# Main configuration file for PocketMine-MP
-# These settings are the ones that cannot be included in server.properties
-# Some of these settings are safe, others can break your server if modified incorrectly
-# New settings/defaults won't appear automatically on this file when upgrading.
+# TerraCore / PocketMine 核心运行配置
+# 本文件包含 server.properties 无法表达的核心设置。
+# 修改不当可能造成性能下降、内存不足或服务端无法正常运行；不了解的选项请保留默认值。
+# 升级核心时，新增默认选项不一定会自动合并到已有配置，请对照新版本手动检查。
 
 settings:
- #Three-letter language code for server-side localization
- #Check your language code on https://en.wikipedia.org/wiki/List_of_ISO_639-2_codes
+ # 服务端语言代码（通常为三位 ISO 639-2 代码）。
+ # chs = 简体中文；eng = 英语。语言资源是否完整取决于核心内置文件。
  language: "chs"
- #Whether to send all strings translated to server locale or let the device handle them
+ # true：强制服务端向客户端发送服务端语言文本；false：由客户端自行处理。
  force-language: false
- #When server shut down, the players will get kicked and this is what will show on there screen.
+ # 服务端关闭时向玩家显示的提示。
  shutdown-message: "Server closed"
- #Allow listing plugins via Query
+ # 是否允许通过 Query 显示插件列表。
  query-plugins: true
- #Show a console message when a plugin uses deprecated API methods
+ # 插件调用已弃用 API 时是否在控制台输出提示。
  deprecated-verbose: true
- #Enable plugin and core profiling by default
+ # 是否默认启用插件与核心性能分析。
  enable-profiling: false
- #Will only add results when tick measurement is below or equal to given value (default 20)
+ # Tick 测量值小于或等于此值时才加入性能报告（默认 20）。
  profile-report-trigger: 20
- #Number of AsyncTask workers.
- #Used for plugin asynchronous tasks, world generation, compression and web communication.
- #Set this approximately to your number of cores.
- #If set to auto, it'll try to detect the number of cores (or use 2)
+ # 异步任务工作线程数；用于插件异步任务、世界生成、压缩和网络通信。
+ # auto 会尝试检测 CPU 核心数，失败时通常回退为 2。
  async-workers: auto
 
 memory:
- #Global soft memory limit in megabytes. Set to 0 to disable
- #This will trigger low-memory-triggers and fire an event to free memory when the usage goes over this
+ # 全局软内存限制（MB）；0 表示不限制。超过限制时会触发低内存事件。
  global-limit: 0
-
- #Main thread soft memory limit in megabytes. Set to 0 to disable
- #This will trigger low-memory-triggers and fire an event to free memory when the usage goes over this
+ # 主线程软内存限制（MB）；0 表示不限制。
  main-limit: 0
-
- #Main thread hard memory limit in megabytes. Set to 0 to disable
- #This will stop the server when the limit is surpassed
+ # 主线程硬内存限制（MB）；超过后服务端将停止。
  main-hard-limit: 1024
-
- #Period in ticks to check memory (default 1 second)
+ # 内存检查间隔，单位 Tick；20 Tick 约为 1 秒。
  check-rate: 20
-
- #Continue firing low-memory-triggers and event while on low memory
+ # 低内存状态下是否持续触发低内存事件。
  continuous-trigger: true
-
- #Only if memory.continuous-trigger is enabled. Specifies the rate in memory.check-rate steps (default 30 seconds)
+ # continuous-trigger 开启时的重复触发间隔，单位为 check-rate 步长。
  continuous-trigger-rate: 30
 
  garbage-collection:
-  #Period in ticks to fire the garbage collector manually (default 30 minutes), set to 0 to disable
-  #This only affect the main thread. Other threads should fire their own collections
+  # 主线程手动垃圾回收间隔，单位 Tick；0 表示关闭。
   period: 36000
-
-  #Fire asynchronous tasks to collect garbage from workers
+  # 是否向异步工作线程发送垃圾回收任务。
   collect-async-worker: true
-
-  #Trigger on low memory
+  # 是否在低内存时触发垃圾回收。
   low-memory-trigger: true
 
  max-chunks:
-  #Limit of chunks to load per player, overrides chunk-sending.max-chunks
+  # 每位玩家允许加载的区块上限；会覆盖 chunk-sending.max-chunks。
   trigger-limit: 28
-
-  #Do chunk garbage collection on trigger
+  # 达到上限时是否回收区块。
   trigger-chunk-collect: true
-
-  #Trigger on low memory
+  # 低内存时是否触发区块回收。
   low-memory-trigger: true
 
  world-caches:
   disable-chunk-cache: true
   low-memory-trigger: true
 
-
 network:
- #Threshold for batching packets, in bytes. Only these packets will be compressed
- #Set to 0 to compress everything, -1 to disable.
+ # 数据包批量压缩阈值（字节）；0 表示压缩全部，-1 表示关闭。
  batch-threshold: 256
- #Compression level used when sending batched packets. Higher = Uses More CPU, Less = More Bandwidth Usage
+ # 压缩等级越高越省带宽，但 CPU 开销通常越大。
  compression-level: 2
- #Use AsyncTasks for compression. Adds half/one tick delay, less CPU load on main thread
+ # 是否使用异步任务压缩；可降低主线程负担，但可能增加半个至一个 Tick 延迟。
  async-compression: true
- #Experimental, only for Windows. Tries to use UPnP to automatically port forward
+ # 实验性 UPnP 端口映射选项；当前分发平台不建议启用。
  upnp-forwarding: false
 
 debug:
- #If > 1, it will show debug messages in the console
+ # 大于 1 时输出更多调试信息。
  level: 1
- #Enables /status, /gc
+ # 是否启用 /status、/gc 等调试命令。
  commands: true
 
 level-settings:
- #The default format that levels will use when created
+ # 新建世界使用的默认存储格式。
  default-format: mcregion
- #If true, converts from a format that is not the default to the default format on load
- #NOTE: This is currently not implemented
+ # 是否在加载时转换非默认格式；当前核心未实现此功能。
  convert-format: false
- #Automatically change levels tick rate to maintain 20 ticks per second
+ # 是否自动调整世界 Tick 速率以维持 20 TPS。
  auto-tick-rate: false
  auto-tick-rate-limit: 20
- #Sets the base tick rate (1 = 20 ticks per second, 2 = 10 ticks per second, etc.)
+ # 基础 Tick 速率：1=20 TPS，2=10 TPS，以此类推。
  base-tick-rate: 1
- #Tick all players each tick even when other settings disallow this.
+ # 即使其他设置不允许，是否仍然每 Tick 更新所有玩家。
  always-tick-players: false
 
 chunk-sending:
- #Amount of chunks sent to players per tick
+ # 每 Tick 向玩家发送的区块数量。
  per-tick: 1
- #Amount of chunks sent around each player
+ # 每位玩家周围发送区块的最大数量。
  max-chunks: 32
- #Amount of chunks that need to be sent before spawning the player
+ # 玩家生成前必须发送完成的区块数量。
  spawn-threshold: 28
- #Save a serialized copy of the chunk in memory for faster sending
- #Useful in mostly-static worlds where lots of players join at the same time
+ # 是否缓存序列化区块，以加快重复发送；会增加内存占用。
  cache-chunks: true
 
 chunk-ticking:
- #Max amount of chunks processed each tick
+ # 每 Tick 最多处理的区块数量。
  per-tick: 16
- #Radius of chunks around a player to tick
+ # 玩家周围参与 Tick 的区块半径。
  tick-radius: 3
  light-updates: false
  clear-tick-list: true
 
 chunk-generation:
- #Max. amount of chunks in the waiting queue to be generated
+ # 等待生成的区块队列最大长度。
  queue-size: 2
- #Max. amount of chunks in the waiting queue to be populated
+ # 等待地形填充/装饰的区块队列最大长度。
  population-queue-size: 2
 
 ticks-per:
@@ -134,6 +115,7 @@ ticks-per:
  monster-spawns: 1
  autosave: 6000
  cache-cleanup: 900
+
 spawn-limits:
   monsters: 70
   animals: 15
@@ -141,7 +123,7 @@ spawn-limits:
   ambient: 15
 
 auto-report:
- #Send crash reports for processing
+ # 是否发送崩溃报告。
  enabled: false
  send-code: true
  send-settings: true
@@ -149,29 +131,29 @@ auto-report:
  host: crash.pocketmine.net
 
 anonymous-statistics:
- #Sends anonymous statistics for data aggregation, plugin usage tracking
+ # 是否发送匿名统计数据。
  enabled: true
  host: stats.pocketmine.net
 
 auto-updater:
+ # 核心自动更新；分发包默认关闭，建议通过受信任渠道手动更新。
  enabled: false
  on-update:
   warn-console: false
   warn-ops: false
- #Can be development, beta or stable.
+ # 更新通道：development、beta 或 stable。
  preferred-channel: beta
- #If using a development version, it will suggest changing the channel
  suggest-channels: false
  host: www.pocketmine.net
 
 aliases:
- #Examples:
+ # 自定义命令别名示例：
  #showtheversion: version
  #savestop: [save-all, stop]
 
 worlds:
- #These settings will override the generator set in server.properties and allows loading multiple levels
- #Example:
+ # 可在此为特定世界指定生成器，优先级高于 server.properties 中的默认生成器。
+ # 示例：
  #world:
  # seed: 404
  # generator: FLAT:2;7,59x1,3x3,2;1;decoration(treecount=80 grasscount=45)
