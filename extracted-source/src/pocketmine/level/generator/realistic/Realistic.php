@@ -64,6 +64,10 @@ class Realistic extends Generator{
     /** @var Perlin */
     private $riverNoise;
     /** @var Perlin */
+    private $lakeNoise;
+    /** @var Perlin */
+    private $lakeRegionNoise;
+    /** @var Perlin */
     private $temperatureNoise;
     /** @var Perlin */
     private $rainfallNoise;
@@ -101,6 +105,45 @@ class Realistic extends Generator{
         return $t * $t * (3.0 - 2.0 * $t);
     }
 
+    /** Selects a legacy PE 0.14 biome from the generated climate fields. */
+    private function getClimateBiome($temperature, $rainfall, $mountainRegion){
+        if($mountainRegion > 0.58){
+            return Biome::getBiome(Biome::MOUNTAINS);
+        }elseif($mountainRegion > 0.38){
+            return Biome::getBiome(Biome::SMALL_MOUNTAINS);
+        }
+
+        if($rainfall < 0.24){
+            if($temperature < 0.28){
+                return Biome::getBiome(Biome::ICE_PLAINS);
+            }elseif($temperature > 0.70){
+                return Biome::getBiome(Biome::DESERT);
+            }
+            return Biome::getBiome(Biome::PLAINS);
+        }elseif($rainfall < 0.44){
+            if($temperature < 0.28){
+                return Biome::getBiome(Biome::ICE_PLAINS);
+            }elseif($temperature > 0.73){
+                return Biome::getBiome(Biome::DESERT);
+            }
+            return Biome::getBiome(Biome::PLAINS);
+        }elseif($rainfall < 0.70){
+            if($temperature < 0.28){
+                return Biome::getBiome(Biome::TAIGA);
+            }elseif($temperature > 0.73){
+                return Biome::getBiome(Biome::BIRCH_FOREST);
+            }
+            return Biome::getBiome(Biome::FOREST);
+        }
+
+        if($temperature < 0.30){
+            return Biome::getBiome(Biome::TAIGA);
+        }elseif($temperature > 0.78){
+            return Biome::getBiome(Biome::SWAMP);
+        }
+        return Biome::getBiome(Biome::FOREST);
+    }
+
     public function init(ChunkManager $level, Random $random){
         $this->level = $level;
         $this->random = $random;
@@ -117,6 +160,8 @@ class Realistic extends Generator{
         $this->plainNoise = new Perlin($random, 4, 0.50, 1 / 190);
         $this->erosionNoise = new Perlin($random, 3, 0.50, 1 / 360);
         $this->riverNoise = new Perlin($random, 2, 0.50, 1 / 310);
+        $this->lakeNoise = new Perlin($random, 2, 0.50, 1 / 430);
+        $this->lakeRegionNoise = new Perlin($random, 2, 0.50, 1 / 690);
         $this->temperatureNoise = new Perlin($random, 2, 0.50, 1 / 1900);
         $this->rainfallNoise = new Perlin($random, 2, 0.50, 1 / 1700);
         $this->caveNoise = new Perlin($random, 1, 0.50, 1 / 54);
@@ -201,35 +246,49 @@ class Realistic extends Generator{
 
         // A continuous warped river field carves channels into land.
         $riverValue = abs($this->riverNoise->noise2D($x, $z, true));
-        $riverStrength = self::smoothStep(0.052, 0.012, $riverValue);
+        $riverStrength = 1.0 - self::smoothStep(0.012, 0.052, $riverValue);
         $riverStrength *= $land;
         if($riverStrength > 0.0){
             $riverBed = 54.0 + $this->plainNoise->noise2D($worldX, $worldZ, true) * 2.0;
             $height = $height * (1.0 - $riverStrength) + $riverBed * $riverStrength;
         }
 
+        // Enclosed lowland basins form lakes, while the river mask is kept separate.
+        $lakeValue = abs($this->lakeNoise->noise2D($x, $z, true));
+        $lakeRegion = self::smoothStep(-0.18, 0.24,
+            $this->lakeRegionNoise->noise2D($worldX, $worldZ, true));
+        $lakeStrength = (1.0 - self::smoothStep(0.025, 0.085, $lakeValue)) * $lakeRegion;
+        $lakeStrength *= $land * (1.0 - $riverStrength);
+        if($height > 67.0 and $height < 94.0 and $mountainRegion < 0.58){
+            $lakeStrength *= self::smoothStep(0.40, 0.70, $land);
+            $lakeBed = 58.0 + $this->plainNoise->noise2D($worldX, $worldZ, true) * 1.5;
+            $height = $height * (1.0 - $lakeStrength) + $lakeBed * $lakeStrength;
+        }else{
+            $lakeStrength = 0.0;
+        }
+
         $height = self::clamp($height, 6.0, 116.0);
 
+        // Climate fields are deliberately independent from elevation noise.
         $temperature = self::clamp(
-            0.68 - abs($this->temperatureNoise->noise2D($worldX, $worldZ, true)) * 0.85
-            + (64.0 - $height) / 260.0,
+            0.50 + $this->temperatureNoise->noise2D($worldX, $worldZ, true) * 0.32
+            + (64.0 - $height) / 300.0,
             0.0, 1.0
         );
         $rainfall = self::clamp(
-            0.52 + $this->rainfallNoise->noise2D($worldX, $worldZ, true) * 1.25,
+            0.50 + $this->rainfallNoise->noise2D($worldX, $worldZ, true) * 0.34,
             0.0, 1.0
         );
 
-        $biome = $this->selector->pickBiome($worldX, $worldZ);
         if($height < self::WATER_HEIGHT - 3){
             $biome = Biome::getBiome(Biome::OCEAN);
         }elseif($riverStrength > 0.72){
             $biome = Biome::getBiome(Biome::RIVER);
+        }elseif($height >= self::WATER_HEIGHT - 4 and $height <= self::WATER_HEIGHT + 4
+            and $land > 0.20 and $land < 0.88){
+            $biome = Biome::getBiome(Biome::BEACH);
         }else{
-            $biome = $this->selector->pickBiome(
-                (int) ($worldX + $temperature * 3.0),
-                (int) ($worldZ + $rainfall * 3.0)
-            );
+            $biome = $this->getClimateBiome($temperature, $rainfall, $mountainRegion);
         }
 
         return [
