@@ -123,7 +123,7 @@ redstone:
  ##########################################
  enable: false
  # Bật/tắt xung tần số nếu hệ thống redstone hỗ trợ.
- allow-frequency-pulse: false
+ frequency-pulse: false
  #Đánh số tỷ lệ hoạt động, mặc định: 1 giây
  pulse-frequency: 1
 
