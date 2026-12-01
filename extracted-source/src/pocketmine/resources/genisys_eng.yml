@@ -2,7 +2,7 @@
 
 #Version of this file
 config:
- version: 15
+ version: 16
 
 
 # GrassMC automatic generator switching is currently disabled; this is a reserved setting.
