@@ -124,7 +124,7 @@ redstone:
  ##########################################
  enable: false
  # Enable frequency-pulse behavior when supported by the redstone implementation.
- allow-frequency-pulse: false
+ frequency-pulse: false
  #Set the frequency of pulse, Default: 1s
  pulse-frequency: 1
 
