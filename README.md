@@ -14,7 +14,7 @@ TerraCore 以原有 Genisys / PocketMine 代码为技术基础，品牌名称与
 | Android Termux ARM64 | 已验证启动 |
 | x86 / x86_64 | 暂不支持，启动时拒绝 |
 | 内置 Normal 地形生成器 | 保留，作为普通世界默认生成器 |
-| GrassMC 多噪声地形代码 | 保留在源码中；自动切换目前禁用 |
+| GrassMC 多噪声地形代码 | 默认关闭；可由 experimental.yml 显式启用新默认世界生成 |
 | Plugins 开关 | 已接入插件加载流程 |
 | Mods 开关 | 仅预留配置，不存在实际 Mod 加载器 |
 | Windows / Linux 其他平台 | 未验证，不承诺可运行 |
@@ -112,7 +112,7 @@ mods: true
 | `experimental.advanced-zombie-ai` | `false` | 允许 `ai.zombie: 2` 使用未完成的第二版僵尸 AI；可能出现寻路/行为异常及额外 CPU 开销 |
 | `experimental.redstone-system` | `false` | 允许 `redstone.enable: true` 启用现有红石系统；可能出现电路异常、区块 Tick 增加或性能下降 |
 
-**启动警告规则：** 服务端读取 `experimental.yml` 后，逐项检查开关。每个已开启的开关都会在启动日志中输出对应风险警告；全部关闭时不输出实验性功能警告。缺失的开关按 `false` 处理。运行中的 `/reload` 会重新读取开关，但警告只在服务端启动时集中输出。
+**启动警告规则：** 服务端读取 `experimental.yml` 后，逐项检查开关。每个已开启的开关都会在启动日志中输出对应风险警告；全部关闭时不输出实验性功能警告。缺失的开关按 `false` 处理。实验性开关在服务端启动时读取；修改后请重启服务端，以确保相关维度、生成器和系统按新设置初始化。
 
 ### 6. 配置文件
 
@@ -192,7 +192,7 @@ bash ./launcher
 
 ## 数据与安全建议
 
-- 定期备份 `worlds/`、`genisys.yml`、`pocketmine.yml`、`server.properties`、白名单和封禁名单。
+- 定期备份 `worlds/`、`genisys.yml`、`experimental.yml`、`pocketmine.yml`、`server.properties`、白名单和封禁名单。
 - 不要把测试世界直接当作正式世界；地形生成器只影响新生成的区块。
 - 修改配置前先停止服务器并备份文件。
 - 不要在生产环境直接使用未测试的实验性生成器或插件。
@@ -212,6 +212,7 @@ bash ./launcher
 ├── launcher                 # 启动器
 ├── start.sh                 # 启动脚本
 ├── genisys.yml              # 服务端扩展配置
+├── experimental.yml        # 实验性开关与风险说明
 ├── pocketmine.yml           # PocketMine 核心配置
 ├── server.properties        # 服务端基础属性
 └── php.ini                  # PHP 配置
