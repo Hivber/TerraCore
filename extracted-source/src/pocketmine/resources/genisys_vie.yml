@@ -1,18 +1,18 @@
-#Cài đặt TerraCore cho server (TerraCore 0.14)
+# Cấu hình mở rộng TerraCore 0.14. Sao lưu trước khi chỉnh sửa; tính năng thử nghiệm được quản lý trong experimental.yml.
 
 #Phiên bản file cài đặt
 config:
  version: 16
 
 
-# Chuyển đổi tự động sang GrassMC hiện đang bị tắt; tùy chọn này chỉ được giữ chỗ.
-# Cả true và false đều tiếp tục sử dụng bộ tạo địa hình Normal.
+# Tùy chọn tương thích được giữ chỗ; cả true và false đều tiếp tục dùng bộ tạo địa hình Normal.
+# Chỉ bật GrassMC qua experimental.yml.
 newterrain: false
 
-# Bật/tắt tải plugin từ thư mục plugins.
+# true tải plugin trong plugins/ theo cơ chế gốc; false bỏ qua việc tải plugin nhưng không xóa tệp.
 plugins: true
 
-# Tùy chọn dành riêng: hiện tại TerraCore chưa có bộ tải Mod.
+# Tùy chọn giữ chỗ: TerraCore hiện chưa có Mod Loader; giá trị true/false đều không tải Mod.
 mods: true
 
 level:
@@ -33,7 +33,7 @@ level:
 player:
  #Bật/tắt nếu muốn thêm chế độ đói (true/false)
  hunger: true
- #Bật/tắt sát thương khi rơi.
+ # Chỉ bật/tắt sát thương khi rơi; không ảnh hưởng các loại sát thương khác.
  fall-damage: true
  #Số máu đói tối đa nếu có người tấn công (mặc định là 20)
  hunger-health: 10
@@ -53,17 +53,18 @@ player:
  chunk-radius: -1
 
 nether:
- #Bật/tắt nếu muốn thêm địa ngục vào server, khi bật server hệ thống sẽ tự tạo thế giới địa ngục (true/false)
+ # Bật/tắt tải hoặc tạo thế giới Nether; hãy sao lưu và thử nghiệm trước khi dùng trên máy chủ chính.
  allow-nether: false
  #Đặt tên cho thế giới địa ngục của bạn.
  level-name: "nether"
 ender:
- #Bật hoặc tắt chiều End; thế giới sẽ tự động được tải hoặc tạo
+ # End còn yêu cầu experimental.yml bật experimental.ender-dimension: true.
+ # Nội dung và dịch chuyển End chưa hoàn chỉnh; hãy đọc cảnh báo trước khi bật.
  allow-ender: false
  #The name of the End world
  level-name: "ender"
 
-# Điều khiển riêng việc tạo hang động, quặng và cây trong thế giới mới.
+# Chỉ ảnh hưởng các khu vực mới được tạo; không sửa đổi hoặc tạo lại chunk hiện có.
 generation:
  # Bật/tắt tạo hang động.
  caves: true
@@ -111,7 +112,7 @@ server:
  advanced-command-selector: false
  # Ghi nhật ký người chơi vào/ra máy chủ trong server.log.
  log-player-events: true
- # Ghi tên lệnh và người thực thi; không ghi tham số lệnh.
+ # Chỉ ghi tên lệnh và người thực thi; không ghi tham số để tránh lưu mật khẩu hoặc dữ liệu nhạy cảm.
  log-commands: false
 
 redstone:
@@ -136,7 +137,7 @@ synapse:
  description: "A Synapse client"
 
 management:
- # Tự động khởi động lại sau khi tiến trình máy chủ kết thúc bất thường.
+ # Chỉ có hiệu lực khi khởi động bằng launcher; chạy PHAR trực tiếp không bật tự động khởi động lại.
  # Chỉ khởi động lại khi mã thoát khác 0; dừng bình thường sẽ không khởi động lại.
  auto-restart: false
  # Số lần thử khởi động lại liên tiếp tối đa để tránh vòng lặp lỗi.
@@ -171,7 +172,7 @@ dserver:
  server-list: ""
  
 ai:
- #Bật/tắt AI (true/false) (bên dưới là kích hoạt các AI nếu muốn cho vào server, đánh true/false)
+ # Bật/tắt AI tổng thể. AI Zombie phiên bản 2 còn yêu cầu experimental.advanced-zombie-ai trong experimental.yml.
  enable: false
  #Zombie'AI，0=hủy bỏ，1=AI 1.0ver，2=AI mới(Siêu nhân)
  zombie: 1
