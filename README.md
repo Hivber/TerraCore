@@ -35,9 +35,9 @@ TerraCore 以原有 Genisys / PocketMine 代码为技术基础，品牌名称与
 
 项目基于 TerraCore 核心，保留原有的 `Normal` 生成器，并保留独立的 GrassMC 生成器源码。
 
-- 新建普通世界当前使用内置 `Normal` 生成器。
-- 实验性地形生成器自动替换 Normal 的启动逻辑已禁用。
-- `newterrain` 配置项暂时保留作开发配置记录，但**当前不能用它启用 GrassMC**。
+- 新建普通世界默认使用内置 `Normal` 生成器。
+- 默认关闭的 `experimental.yml` / `experimental.grassmc-terrain` 可显式允许新建默认世界使用 GrassMC；启用后会在启动日志输出风险警告。
+- 旧 `newterrain` 配置项仍为兼容性预留项，不负责启用 GrassMC；请使用独立的 `experimental.yml` 开关。
 - 首次运行生成的 `genisys.yml` 默认关闭 `newterrain`、`nether.allow-nether` 和 `ender.allow-ender`；三个选项均为 `false`，不会自动创建实验性地形、下界或末地世界。
 - 已生成世界继续依据世界存档记录的生成器信息加载；不要期待修改配置后自动重建旧区块。
 - Nether、Flat 等其他生成器按核心原有机制处理。
@@ -48,7 +48,7 @@ TerraCore 以原有 Genisys / PocketMine 代码为技术基础，品牌名称与
 - 新增旧版 GenisysPro 风格的 `Ender` 末地地形生成器，并补齐末地生物群系注册和 `DIMENSION_END = 2` 维度标识。
 - 配置位于 `genisys.yml` 的 `ender` 节：
   - `allow-ender: false`：默认关闭，不会自动创建末地世界。
-  - `allow-ender: true`：启动时加载已有末地世界；不存在时创建名为 `ender` 的新世界。
+  - `allow-ender: true`：还必须在 `experimental.yml` 中启用 `experimental.ender-dimension: true`，随后启动时才会加载/创建末地世界。
   - `level-name: "ender"`：末地世界目录名称。
 - 末地生成器名称为 `ender`，使用旧版噪声算法生成中央岛屿和远处岛屿，并生成少量黑曜石柱。
 - 当前移植的是末地维度与地形生成基础，不包含末影龙、末地水晶、返回传送门或自动末地传送门触发逻辑。玩家进入末地仍需使用兼容的多世界/传送插件或服务端传送功能。
@@ -101,11 +101,25 @@ mods: true
 
 当前 Normal 生成器没有独立的村庄、地牢和湖泊生成 Populator，因此不会添加这些没有真实实现的配置项。结构生成仍使用 `server.properties` 中已有的 `generate-structures` 设置。命令方块配置不属于 TerraCore 当前功能范围。
 
-### 5. 配置文件
+### 5. 实验性开关文件
+
+独立配置文件 `experimental.yml` 集中管理需要额外风险确认的功能。所有开关默认 `false`；每个开关下方都有功能、生效范围和风险注释。
+
+| 配置路径 | 默认值 | 功能与风险 |
+|---|---:|---|
+| `experimental.grassmc-terrain` | `false` | 允许新建默认世界使用 GrassMC 多噪声地形；可能出现地形断层、异常地貌或生成性能下降 |
+| `experimental.ender-dimension` | `false` | 允许末地维度功能；还需 `genisys.yml` 的 `ender.allow-ender: true`，末地内容与传送逻辑尚不完整 |
+| `experimental.advanced-zombie-ai` | `false` | 允许 `ai.zombie: 2` 使用未完成的第二版僵尸 AI；可能出现寻路/行为异常及额外 CPU 开销 |
+| `experimental.redstone-system` | `false` | 允许 `redstone.enable: true` 启用现有红石系统；可能出现电路异常、区块 Tick 增加或性能下降 |
+
+**启动警告规则：** 服务端读取 `experimental.yml` 后，逐项检查开关。每个已开启的开关都会在启动日志中输出对应风险警告；全部关闭时不输出实验性功能警告。缺失的开关按 `false` 处理。运行中的 `/reload` 会重新读取开关，但警告只在服务端启动时集中输出。
+
+### 6. 配置文件
 
 | 文件 | 用途 |
 |---|---|
 | `genisys.yml` | 服务端扩展配置，包括地形开发选项、插件/Mods 开关、天气、玩家、红石、AI 和多服设置 |
+| `experimental.yml` | 实验性功能开关及逐项风险说明 |
 | `pocketmine.yml` | 核心运行配置，包括内存、网络、区块发送/生成、Tick、统计和自动更新 |
 | `server.properties` | 服务端基础属性，例如端口、游戏模式、世界名称、最大玩家数 |
 | `php.ini` | PHP 运行时配置 |
