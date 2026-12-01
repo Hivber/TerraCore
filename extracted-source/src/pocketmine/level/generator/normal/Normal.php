@@ -199,7 +199,9 @@ class Normal extends Generator{
 			new OreType(new Stone(Stone::ANDESITE), 20, 32, 0, 128),
 			new OreType(new Gravel(), 10, 16, 0, 128)
 		]);
-		$this->populators[] = $ores;
+		if($this->level instanceof Level and $this->level->getServer()->generateOresEnabled){
+			$this->populators[] = $ores;
+		}
 	}
 
 	public function generateChunk($chunkX, $chunkZ){
@@ -266,10 +268,11 @@ class Normal extends Generator{
 
 
 					// To generate caves, we bring the noiseAdjustment down away from 1.
-					$caveLevel = $minSum - 10;
-					$distAboveCaveLevel = max(0, $y - $caveLevel); // must be positive
-
-					$noiseAdjustment = min($noiseAdjustment, 0.4 + ($distAboveCaveLevel / 10));
+					if($this->level instanceof Level and $this->level->getServer()->generateCavesEnabled){
+						$caveLevel = $minSum - 10;
+						$distAboveCaveLevel = max(0, $y - $caveLevel); // must be positive
+						$noiseAdjustment = min($noiseAdjustment, 0.4 + ($distAboveCaveLevel / 10));
+					}
 					$noiseValue = $noise[$x][$z][$y] + $noiseAdjustment;
 
 					if($noiseValue > 0){
