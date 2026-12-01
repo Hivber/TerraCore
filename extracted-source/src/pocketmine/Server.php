@@ -1758,7 +1758,7 @@ class Server{
 			"serverList" => explode(";", $this->getAdvancedProperty("dserver.server-list", ""))
 		];
 		$this->redstoneEnabled = (bool) ($this->getAdvancedProperty("redstone.enable", false) && isset($this->experimentalFlags["redstone-system"]) && $this->experimentalFlags["redstone-system"] === true);
-		$this->allowFrequencyPulse = $this->getAdvancedProperty("redstone.allow-frequency-pulse", false);
+		$this->allowFrequencyPulse = $this->getAdvancedProperty("redstone.frequency-pulse", false);
 		$this->pulseFrequency = $this->getAdvancedProperty("redstone.pulse-frequency", 20);
 		$this->anviletEnabled = $this->getAdvancedProperty("server.allow-anvilandenchanttable", true);
 		$this->antiFly = $this->getAdvancedProperty("server.anti-fly", true);
