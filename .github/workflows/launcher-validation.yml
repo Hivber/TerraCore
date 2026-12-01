@@ -28,4 +28,7 @@ jobs:
         run: |
           grep -q 'PHP_URL=' launcher
           grep -q 'pthreads sockets curl yaml sqlite3 zlib' launcher
-          grep -q 'exec bash "\$ROOT/start.sh"' launcher
+          grep -q 'bash "\$ROOT/start.sh"' launcher
+          grep -q 'read_management_setting' launcher
+          grep -q 'max-restarts' launcher
+          grep -q 'auto-restart' launcher
