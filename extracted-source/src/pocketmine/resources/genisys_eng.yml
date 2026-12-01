@@ -50,7 +50,7 @@ player:
 
 nether:
  #Choose if the nether's allowed,the level of nether will generate automatically
- allow-nether: true
+ allow-nether: false
  #The name of nether's level
  level-name: "nether"
 ender:
