@@ -3,7 +3,7 @@
 set -eu
 
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO="Hivber/You-stupid-fucking-asshole-may-your-whole-family-die."
+REPO="Hivber/TerraCore"
 BASE_URL="https://github.com/${REPO}/releases/latest/download"
 TMP_DIR="$ROOT/.install-tmp"
 
