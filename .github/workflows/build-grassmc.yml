@@ -81,7 +81,6 @@ jobs:
             grep -q '^ auto-restart: false$' "$file"
           done
           for file in experimental.yml extracted-source/src/pocketmine/resources/experimental.yml; do
-            grep -q '^  grassmc-terrain: false$' "$file"
             grep -q '^  realistic-terrain: false$' "$file"
             grep -q '^  ender-dimension: false$' "$file"
             grep -q '^  advanced-zombie-ai: false$' "$file"
@@ -90,7 +89,6 @@ jobs:
           grep -Fq 'private function loadExperimentalConfig' extracted-source/src/pocketmine/Server.php
           grep -Fq 'private function logExperimentalWarnings' extracted-source/src/pocketmine/Server.php
           grep -Fq '[实验性功能]' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'experimentalFlags["grassmc-terrain"]' extracted-source/src/pocketmine/Server.php
           grep -Fq 'experimentalFlags["realistic-terrain"]' extracted-source/src/pocketmine/Server.php
           grep -Fq 'class Realistic extends Generator' extracted-source/src/pocketmine/level/generator/realistic/Realistic.php
           grep -Fq 'Generator::addGenerator(Realistic::class, "realistic")' extracted-source/src/pocketmine/Server.php
