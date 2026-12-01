@@ -18,6 +18,8 @@ mods: true
 level:
  #Set if turn on the weather system
  weather: true
+ # 是否启用昼夜循环。
+ daylight-cycle: true
  #Weather random duration
  weather-random-duration-min: 6000
  weather-random-duration-max: 12000
@@ -31,6 +33,8 @@ level:
 player:
  #the switch of hunger system
  hunger: true
+ #Enable or disable fall damage only.
+ fall-damage: true
  #Minimum health when someone is attacking by being hungry
  hunger-health: 10
  #Hunger Time-Counter, Default: 80=4sec
@@ -58,6 +62,15 @@ ender:
  allow-ender: false
  #The name of the End world
  level-name: "ender"
+
+# Independent controls for new-world terrain features.
+generation:
+ # Enable or disable cave generation.
+ caves: true
+ # Enable or disable ore generation.
+ ores: true
+ # Enable or disable tree generation.
+ trees: true
 
 server:
  #Pregenerate the experience data，0=disabled
@@ -96,6 +109,10 @@ server:
  allow-splash-potion: true
  #Set if enable advanced Command Selector
  advanced-command-selector: false
+ # Write player join/leave events to server.log.
+  log-player-events: true
+  # Log command name and sender only; command arguments are never recorded.
+  log-commands: false
 
 redstone:
  ##########################################
@@ -117,6 +134,15 @@ synapse:
  is-main-server: true
  server-password: 32bitlongkey
  description: "A Synapse client"
+
+management:
+ # Restart the server after an abnormal process exit.
+  # A normal stop (exit code 0) will not restart the server.
+  auto-restart: false
+  # Maximum consecutive restart attempts to prevent crash loops.
+  max-restarts: 5
+  # Delay between restart attempts, in seconds.
+  restart-delay: 5
 
 dserver:
  #The count of all multi-server unified
