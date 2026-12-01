@@ -1682,7 +1682,7 @@ class Server{
 	 */
 	private function logExperimentalWarnings(){
 		$warnings = [
-			"realistic-terrain" => "真实地貌增强生成器已启用；包含大陆尺度噪声、域扭曲、山脉脊线和侵蚀/河谷场，仅影响新建默认世界，生成耗时和地貌异常风险高于旧生成器。",
+			"realistic-terrain" => "重写版连续高度图地形生成器已启用；按绝对世界坐标生成大陆、海洋陆架、丘陵、山脉和河谷，仅影响新建默认世界，仍需验证地貌比例与区块连续性。",
 			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置 genisys.yml 的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
 			"advanced-zombie-ai" => "未完成的僵尸 AI v2 已获准启用；可能出现寻路异常、行为错误或额外 CPU 开销。",
 			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置 genisys.yml 的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。"
