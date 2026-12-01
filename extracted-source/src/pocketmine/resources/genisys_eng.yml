@@ -110,9 +110,9 @@ server:
  #Set if enable advanced Command Selector
  advanced-command-selector: false
  # Write player join/leave events to server.log.
-  log-player-events: true
-  # Log command name and sender only; command arguments are never recorded.
-  log-commands: false
+ log-player-events: true
+ # Log command name and sender only; command arguments are never recorded.
+ log-commands: false
 
 redstone:
  ##########################################
@@ -137,12 +137,12 @@ synapse:
 
 management:
  # Restart the server after an abnormal process exit.
-  # A normal stop (exit code 0) will not restart the server.
-  auto-restart: false
-  # Maximum consecutive restart attempts to prevent crash loops.
-  max-restarts: 5
-  # Delay between restart attempts, in seconds.
-  restart-delay: 5
+ # A normal stop (exit code 0) will not restart the server.
+ auto-restart: false
+ # Maximum consecutive restart attempts to prevent crash loops.
+ max-restarts: 5
+ # Delay between restart attempts, in seconds.
+ restart-delay: 5
 
 dserver:
  #The count of all multi-server unified
