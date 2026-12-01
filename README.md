@@ -71,7 +71,7 @@ GrassMC 仍属于实验性实现，可能出现地形断层、异常地貌、区
 
 ```bash
 git clone --single-branch -b grassmc-newterrain \
-  "https://github.com/Hivber/You-stupid-fucking-asshole-may-your-whole-family-die..git" \
+  "https://github.com/Hivber/TerraCore.git" \
   TerraCore
 cd TerraCore
 ```
