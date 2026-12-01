@@ -141,6 +141,9 @@ abstract class Biome{
 
 	public function populateChunk(ChunkManager $level, $chunkX, $chunkZ, Random $random){
 		foreach($this->populators as $populator){
+			if($level instanceof Level and !$level->getServer()->generateTreesEnabled and $populator instanceof Tree){
+				continue;
+			}
 			$populator->populate($level, $chunkX, $chunkZ, $random);
 		}
 	}
