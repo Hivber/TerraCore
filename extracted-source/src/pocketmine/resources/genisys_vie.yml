@@ -110,9 +110,9 @@ server:
  #Bật/tắt nếu muốn thêm Lệnh Nâng Cao (mặc định: false) (true/false)
  advanced-command-selector: false
  # Ghi nhật ký người chơi vào/ra máy chủ trong server.log.
-  log-player-events: true
-  # Ghi tên lệnh và người thực thi; không ghi tham số lệnh.
-  log-commands: false
+ log-player-events: true
+ # Ghi tên lệnh và người thực thi; không ghi tham số lệnh.
+ log-commands: false
 
 redstone:
  ##########################################
@@ -137,12 +137,12 @@ synapse:
 
 management:
  # Tự động khởi động lại sau khi tiến trình máy chủ kết thúc bất thường.
-  # Chỉ khởi động lại khi mã thoát khác 0; dừng bình thường sẽ không khởi động lại.
-  auto-restart: false
-  # Số lần thử khởi động lại liên tiếp tối đa để tránh vòng lặp lỗi.
-  max-restarts: 5
-  # Thời gian chờ giữa các lần thử khởi động lại (giây).
-  restart-delay: 5
+ # Chỉ khởi động lại khi mã thoát khác 0; dừng bình thường sẽ không khởi động lại.
+ auto-restart: false
+ # Số lần thử khởi động lại liên tiếp tối đa để tránh vòng lặp lỗi.
+ max-restarts: 5
+ # Thời gian chờ giữa các lần thử khởi động lại (giây).
+ restart-delay: 5
 
 dserver:
  #The count of all multi-server unified
