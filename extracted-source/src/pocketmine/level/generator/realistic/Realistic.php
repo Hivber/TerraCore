@@ -54,6 +54,10 @@ class Realistic extends Generator{
     /** @var Perlin */
     private $mountainRegionNoise;
     /** @var Perlin */
+    private $mountainChainNoise;
+    /** @var Perlin */
+    private $mountainChainWarpNoise;
+    /** @var Perlin */
     private $ridgeNoise;
     /** @var Perlin */
     private $mountainDetailNoise;
@@ -155,6 +159,10 @@ class Realistic extends Generator{
         $this->warpXNoise = new Perlin($random, 2, 0.50, 1 / 620);
         $this->warpZNoise = new Perlin($random, 2, 0.50, 1 / 620);
         $this->mountainRegionNoise = new Perlin($random, 3, 0.52, 1 / 720);
+        // Long-wavelength, domain-warped fields organize mountain masses into
+        // elongated ranges instead of isolated circular mountain patches.
+        $this->mountainChainNoise = new Perlin($random, 3, 0.52, 1 / 1180);
+        $this->mountainChainWarpNoise = new Perlin($random, 2, 0.50, 1 / 520);
         $this->ridgeNoise = new Perlin($random, 4, 0.52, 1 / 245);
         $this->mountainDetailNoise = new Perlin($random, 3, 0.50, 1 / 82);
         $this->plainNoise = new Perlin($random, 4, 0.50, 1 / 190);
@@ -234,11 +242,32 @@ class Realistic extends Generator{
 
         $mountainRegion = self::smoothStep(-0.015, 0.115,
             $this->mountainRegionNoise->noise2D($x, $z, true));
+
+        // Warp the range field at a continental scale, then stretch it along
+        // two intersecting directions. This creates connected mountain belts
+        // with varied orientations rather than a repeated one-axis pattern.
+        $chainWarpX = $this->mountainChainWarpNoise->noise2D($x, $z, true) * 185.0;
+        $chainWarpZ = $this->mountainChainWarpNoise->noise2D($x + 913.0, $z - 617.0, true) * 185.0;
+        $chainX = $x + $chainWarpX;
+        $chainZ = $z + $chainWarpZ;
+        $rangeA = $this->mountainChainNoise->noise2D($chainX * 0.58, $chainZ * 1.62, true);
+        $rotatedX = $chainX * 0.819 - $chainZ * 0.574;
+        $rotatedZ = $chainX * 0.574 + $chainZ * 0.819;
+        $rangeB = $this->mountainChainNoise->noise2D($rotatedX * 0.58, $rotatedZ * 1.62, true);
+        $rangeField = max($rangeA, $rangeB);
+        $rangeContinuity = self::smoothStep(-0.20, 0.28, $rangeField);
+        $mountainRegion *= 0.48 + 0.52 * $rangeContinuity;
+
         $ridgeSample = abs($this->ridgeNoise->noise2D($x, $z, true));
         $ridge = pow(self::clamp(1.0 - $ridgeSample * 2.8, 0.0, 1.0), 1.65);
         $mountainDetail = $this->mountainDetailNoise->noise2D($worldX, $worldZ, true);
         $mountainRelief = $mountainRegion * (12.0 + $ridge * 42.0 + $mountainDetail * 8.0);
         $height += $mountainRelief;
+
+        // Lower, broad foothills connect mountain belts to surrounding plains.
+        $foothillMask = self::smoothStep(0.12, 0.62, $mountainRegion);
+        $foothillNoise = $this->erosionNoise->noise2D($worldX * 0.72, $worldZ * 0.72, true);
+        $height += $foothillMask * (4.0 + max(0.0, $foothillNoise) * 9.0);
 
         // Rolling lowlands, foothills and broad erosion forms.
         $height += $this->plainNoise->noise2D($worldX, $worldZ, true) * (5.0 + 8.0 * $land);
