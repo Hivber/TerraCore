@@ -335,6 +335,12 @@ class Server{
 	/** Advanced Config */
 	public $advancedConfig = null;
 
+	/** @var Config */
+	private $experimentalConfig = null;
+
+	/** @var array */
+	private $experimentalFlags = [];
+
 	public $weatherEnabled = true;
 	public $foodEnabled = true;
 	public $expEnabled = true;
@@ -1277,6 +1283,9 @@ class Server{
 			$options["preset"] = $this->getConfigString("generator-settings", "");
 		}
 
+		if($generator === null and isset($this->experimentalFlags["grassmc-terrain"]) and $this->experimentalFlags["grassmc-terrain"] === true and strtoupper($this->getLevelType()) === "DEFAULT"){
+			$generator = Generator::getGenerator("grassmc");
+		}
 		if(!($generator !== null and class_exists($generator, true) and is_subclass_of($generator, Generator::class))){
 			$generator = Generator::getGenerator($this->getLevelType());
 		}
@@ -1627,6 +1636,64 @@ class Server{
 		$this->logger->info($this->aboutstring);
 	}
 
+	/**
+	 * Loads the separate experimental feature switches.
+	 * Missing settings always default to disabled.
+	 */
+	private function loadExperimentalConfig(){
+		$path = $this->dataPath . "experimental.yml";
+		if(!file_exists($path)){
+			$templatePath = $this->filePath . "src/pocketmine/resources/experimental.yml";
+			if(is_file($templatePath) and is_readable($templatePath)){
+				$template = @file_get_contents($templatePath);
+				if($template !== false){
+					@file_put_contents($path, $template);
+				}
+			}
+		}
+
+		if($this->experimentalConfig === null){
+			$this->experimentalConfig = new Config($path, Config::YAML, [
+				"experimental" => [
+					"grassmc-terrain" => false,
+					"ender-dimension" => false,
+					"advanced-zombie-ai" => false,
+					"redstone-system" => false
+				]
+			]);
+		}else{
+			$this->experimentalConfig->reload();
+		}
+
+		$flags = $this->experimentalConfig->get("experimental", []);
+		if(!is_array($flags)){
+			$flags = [];
+		}
+		$this->experimentalFlags = [
+			"grassmc-terrain" => isset($flags["grassmc-terrain"]) ? (bool) $flags["grassmc-terrain"] : false,
+			"ender-dimension" => isset($flags["ender-dimension"]) ? (bool) $flags["ender-dimension"] : false,
+			"advanced-zombie-ai" => isset($flags["advanced-zombie-ai"]) ? (bool) $flags["advanced-zombie-ai"] : false,
+			"redstone-system" => isset($flags["redstone-system"]) ? (bool) $flags["redstone-system"] : false
+		];
+	}
+
+	/**
+	 * Emits one startup warning for every enabled experimental feature.
+	 */
+	private function logExperimentalWarnings(){
+		$warnings = [
+			"grassmc-terrain" => "GrassMC 多噪声地形生成已启用；仅影响新生成的区块/世界，可能出现地形断层、异常地貌或生成性能下降。",
+			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置 genisys.yml 的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
+			"advanced-zombie-ai" => "未完成的僵尸 AI v2 已获准启用；可能出现寻路异常、行为错误或额外 CPU 开销。",
+			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置 genisys.yml 的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。"
+		];
+		foreach($warnings as $name => $message){
+			if(isset($this->experimentalFlags[$name]) and $this->experimentalFlags[$name] === true){
+				$this->logger->warning("[实验性功能] " . $name . "： " . $message);
+			}
+		}
+	}
+
 	public function loadAdvancedConfig(){
 		$this->playerMsgType = $this->getAdvancedProperty("server.player-msg-type", self::PLAYER_MSG_TYPE_MESSAGE);
 		$this->playerLoginMsg = $this->getAdvancedProperty("server.login-msg", "§3@player joined the game");
@@ -1645,7 +1712,7 @@ class Server{
 		$this->keepExperience = $this->getAdvancedProperty("player.keep-experience", false);
 		$this->netherEnabled = $this->getAdvancedProperty("nether.allow-nether", false);
 		$this->netherName = $this->getAdvancedProperty("nether.level-name", "nether");
-		$this->enderEnabled = $this->getAdvancedProperty("ender.allow-ender", false);
+		$this->enderEnabled = (bool) $this->getAdvancedProperty("ender.allow-ender", false) and isset($this->experimentalFlags["ender-dimension"]) and $this->experimentalFlags["ender-dimension"] === true;
 		$this->enderName = $this->getAdvancedProperty("ender.level-name", "ender");
 		$this->weatherRandomDurationMin = $this->getAdvancedProperty("level.weather-random-duration-min", 6000);
 		$this->weatherRandomDurationMax = $this->getAdvancedProperty("level.weather-random-duration-max", 12000);
@@ -1654,10 +1721,14 @@ class Server{
 		$this->lightningFire = $this->getAdvancedProperty("level.lightning-fire", false);
 		$this->expWriteAhead = $this->getAdvancedProperty("server.experience-cache", 200);
 		$this->aiEnabled = $this->getAdvancedProperty("ai.enable", false);
+		$zombieAI = (int) $this->getAdvancedProperty("ai.zombie", 1);
+		if($zombieAI === 2 and (!isset($this->experimentalFlags["advanced-zombie-ai"]) or $this->experimentalFlags["advanced-zombie-ai"] !== true)){
+			$zombieAI = 1;
+		}
 		$this->aiConfig = [
 			"cow" => $this->getAdvancedProperty("ai.cow", true),
 			"chicken" => $this->getAdvancedProperty("ai.chicken", true),
-			"zombie" => $this->getAdvancedProperty("ai.zombie", 1),
+			"zombie" => $zombieAI,
 			"skeleton" => $this->getAdvancedProperty("ai.skeleton", true),
 			"pig" => $this->getAdvancedProperty("ai.pig", true),
 			"sheep" => $this->getAdvancedProperty("ai.sheep", true),
@@ -1687,11 +1758,10 @@ class Server{
 			"retryTimes" => $this->getAdvancedProperty("dserver.retry-times", 3),
 			"serverList" => explode(";", $this->getAdvancedProperty("dserver.server-list", ""))
 		];
-		$this->redstoneEnabled = $this->getAdvancedProperty("redstone.enable", false);
+		$this->redstoneEnabled = (bool) $this->getAdvancedProperty("redstone.enable", false) and isset($this->experimentalFlags["redstone-system"]) and $this->experimentalFlags["redstone-system"] === true;
 		$this->allowFrequencyPulse = $this->getAdvancedProperty("redstone.allow-frequency-pulse", false);
 		$this->pulseFrequency = $this->getAdvancedProperty("redstone.pulse-frequency", 20);
 		$this->anviletEnabled = $this->getAdvancedProperty("server.allow-anvilandenchanttable", true);
-		$this->getLogger()->setWrite(!$this->getAdvancedProperty("server.disable-log", false));
 		$this->antiFly = $this->getAdvancedProperty("server.anti-fly", true);
 		$this->asyncChunkRequest = $this->getAdvancedProperty("server.async-chunk-request", true);
 		$this->recipesFromJson = $this->getAdvancedProperty("server.recipes-from-json", false);
@@ -1852,10 +1922,13 @@ $this->aboutstring = "\n
 			}
 			$internelConfig = new Config($file, Config::YAML, []);
 			$this->advancedConfig = new Config($this->dataPath . "genisys.yml", Config::YAML, []);
+			$this->loadExperimentalConfig();
 			$cfgVer = $this->getAdvancedProperty("config.version", 0, $internelConfig);
 			$advVer = $this->getAdvancedProperty("config.version", 0);
 
 			$this->loadAdvancedConfig();
+			$this->logExperimentalWarnings();
+			$this->getLogger()->setWrite(!$this->getAdvancedProperty("server.disable-log", false));
 
 			if($this->expWriteAhead > 0) $this->generateExpCache($this->expWriteAhead);
 
@@ -2450,7 +2523,9 @@ private function lookupAddress($address) {
 		$this->logger->info("正在重载 properties...");
 		$this->properties->reload();
 		$this->advancedConfig->reload();
+		$this->loadExperimentalConfig();
 		$this->loadAdvancedConfig();
+		$this->getLogger()->setWrite(!$this->getAdvancedProperty("server.disable-log", false));
 		$this->maxPlayers = $this->getConfigInt("max-players", 20);
 
 		if($this->getConfigBoolean("hardcore", false) === true and $this->getDifficulty() < 3){
