@@ -121,7 +121,7 @@ redstone:
  ##############################
  enable: false
  #是否允許頻率脈衝
- allow-frequency-pulse: false
+ frequency-pulse: false
  #設定脈衝頻率, 預設: 1s
  pulse-frequency: 1
 
