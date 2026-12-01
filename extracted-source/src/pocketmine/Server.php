@@ -372,6 +372,13 @@ class Server{
 	public $playerMsgType = self::PLAYER_MSG_TYPE_MESSAGE;
 	public $playerLoginMsg = "";
 	public $playerLogoutMsg = "";
+	public $daylightCycleEnabled = true;
+	public $fallDamageEnabled = true;
+	public $generateCavesEnabled = true;
+	public $generateOresEnabled = true;
+	public $generateTreesEnabled = true;
+	public $logPlayerEvents = true;
+	public $logCommands = false;
 	public $antiFly = false;
 	public $asyncChunkRequest = true;
 	public $recipesFromJson = false;
@@ -1625,6 +1632,13 @@ class Server{
 		$this->playerLoginMsg = $this->getAdvancedProperty("server.login-msg", "§3@player joined the game");
 		$this->playerLogoutMsg = $this->getAdvancedProperty("server.logout-msg", "§3@player left the game");
 		$this->weatherEnabled = $this->getAdvancedProperty("level.weather", true);
+		$this->daylightCycleEnabled = (bool) $this->getAdvancedProperty("level.daylight-cycle", true);
+		$this->fallDamageEnabled = (bool) $this->getAdvancedProperty("player.fall-damage", true);
+		$this->generateCavesEnabled = (bool) $this->getAdvancedProperty("generation.caves", true);
+		$this->generateOresEnabled = (bool) $this->getAdvancedProperty("generation.ores", true);
+		$this->generateTreesEnabled = (bool) $this->getAdvancedProperty("generation.trees", true);
+		$this->logPlayerEvents = (bool) $this->getAdvancedProperty("server.log-player-events", true);
+		$this->logCommands = (bool) $this->getAdvancedProperty("server.log-commands", false);
 		$this->foodEnabled = $this->getAdvancedProperty("player.hunger", true);
 		$this->expEnabled = $this->getAdvancedProperty("player.experience", true);
 		$this->keepInventory = $this->getAdvancedProperty("player.keep-inventory", false);
@@ -2407,6 +2421,12 @@ private function lookupAddress($address) {
 		}
 
 		if($this->commandMap->dispatch($sender, $commandLine)){
+			if($this->logCommands){
+				$commandName = strtok(trim($commandLine), " \\t");
+				if($commandName !== false and $commandName !== ""){
+					$this->logger->info("Command executed by " . $sender->getName() . ": " . $commandName);
+				}
+			}
 			return true;
 		}
 
@@ -2746,6 +2766,9 @@ if(isset(poems::$poetryQuotes) && is_array(poems::$poetryQuotes)){
 	}
 
 	public function onPlayerLogin(Player $player){
+		if($this->logPlayerEvents){
+			$this->logger->info("Player joined: " . $player->getName());
+		}
 		if($this->sendUsageTicker > 0){
 			$this->uniquePlayers[$player->getRawUniqueId()] = $player->getRawUniqueId();
 		}
