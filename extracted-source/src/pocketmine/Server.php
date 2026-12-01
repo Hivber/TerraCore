@@ -2422,7 +2422,7 @@ private function lookupAddress($address) {
 
 		if($this->commandMap->dispatch($sender, $commandLine)){
 			if($this->logCommands){
-				$commandName = strtok(trim($commandLine), " \\t");
+				$commandName = strtok(trim($commandLine), " \t");
 				if($commandName !== false and $commandName !== ""){
 					$this->logger->info("Command executed by " . $sender->getName() . ": " . $commandName);
 				}
