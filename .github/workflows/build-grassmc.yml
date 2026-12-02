@@ -81,9 +81,11 @@ jobs:
             grep -q '^ auto-restart: false$' "$file"
           done
           for file in experimental.yml extracted-source/src/pocketmine/resources/experimental.yml; do
-            grep -q '^  realistic-terrain: false
-            grep -q '^  advanced-zombie-ai: false$' "$file"
-            grep -q '^  redstone-system: false$' "$file"
+            grep -Fq '  realistic-terrain: false' "$file"
+            grep -Fq '  density3d-terrain: false' "$file"
+            grep -Fq '  ender-dimension: false' "$file"
+            grep -Fq '  advanced-zombie-ai: false' "$file"
+            grep -Fq '  redstone-system: false' "$file"
           done
           grep -Fq 'private function loadExperimentalConfig' extracted-source/src/pocketmine/Server.php
           grep -Fq 'private function logExperimentalWarnings' extracted-source/src/pocketmine/Server.php
