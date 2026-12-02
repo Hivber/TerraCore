@@ -70,6 +70,7 @@ class PlayerInventory extends BaseInventory{
 
 	public function setSize($size){
 		parent::setSize($size + 4);
+		$this->identityLedger->prune($this->size);
 		$this->sendContents($this->getViewers());
 	}
 
