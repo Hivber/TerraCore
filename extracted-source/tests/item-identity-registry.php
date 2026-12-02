@@ -4,11 +4,10 @@ namespace pocketmine\item {
     class Item{
         private $id;
         private $damage;
-        public function __construct($id, $damage = 0){ $this->id = $id; $this->damage = $damage; }
-        public function getId(){ return $this->id; }
         private $count;
         private $tags = "";
         public function __construct($id, $damage = 0, $count = 1){ $this->id = $id; $this->damage = $damage; $this->count = $count; }
+        public function getId(){ return $this->id; }
         public function getDamage(){ return $this->damage; }
         public function setDamage($damage){ $this->damage = $damage; return $this; }
         public function getCount(){ return $this->count; }
