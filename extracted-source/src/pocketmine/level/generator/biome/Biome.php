@@ -64,7 +64,35 @@ abstract class Biome{
 	const SMALL_MOUNTAINS = 20;
 
 
-	const BIRCH_FOREST = 27;\n\tconst FROZEN_OCEAN = 10;\n\tconst FROZEN_RIVER = 11;\n\tconst ICE_MOUNTAINS = 13;\n\tconst MUSHROOM_ISLAND = 14;\n\tconst MUSHROOM_SHORE = 15;\n\tconst BEACH = 16;\n\tconst DESERT_HILLS = 17;\n\tconst FOREST_HILLS = 18;\n\tconst TAIGA_HILLS = 19;\n\tconst EXTREME_HILLS_EDGE = 20;\n\tconst JUNGLE = 21;\n\tconst JUNGLE_HILLS = 22;\n\tconst JUNGLE_EDGE = 23;\n\tconst DEEP_OCEAN = 24;\n\tconst STONE_BEACH = 25;\n\tconst COLD_BEACH = 26;\n\tconst BIRCH_FOREST_HILLS = 28;\n\tconst ROOFED_FOREST = 29;\n\tconst COLD_TAIGA = 30;\n\tconst COLD_TAIGA_HILLS = 31;\n\tconst MEGA_TAIGA = 32;\n\tconst MEGA_TAIGA_HILLS = 33;\n\tconst EXTREME_HILLS_PLUS = 34;\n\tconst SAVANNA = 35;\n\tconst SAVANNA_PLATEAU = 36;\n\tconst MESA = 37;\n\tconst MESA_PLATEAU = 38;\n\tconst MESA_PLATEAU_F = 39;
+	const BIRCH_FOREST = 27;
+	const FROZEN_OCEAN = 10;
+	const FROZEN_RIVER = 11;
+	const ICE_MOUNTAINS = 13;
+	const MUSHROOM_ISLAND = 14;
+	const MUSHROOM_SHORE = 15;
+	const BEACH = 16;
+	const DESERT_HILLS = 17;
+	const FOREST_HILLS = 18;
+	const TAIGA_HILLS = 19;
+	const EXTREME_HILLS_EDGE = 40;
+	const JUNGLE = 21;
+	const JUNGLE_HILLS = 22;
+	const JUNGLE_EDGE = 23;
+	const DEEP_OCEAN = 24;
+	const STONE_BEACH = 25;
+	const COLD_BEACH = 26;
+	const BIRCH_FOREST_HILLS = 28;
+	const ROOFED_FOREST = 29;
+	const COLD_TAIGA = 30;
+	const COLD_TAIGA_HILLS = 31;
+	const MEGA_TAIGA = 32;
+	const MEGA_TAIGA_HILLS = 33;
+	const EXTREME_HILLS_PLUS = 34;
+	const SAVANNA = 35;
+	const SAVANNA_PLATEAU = 36;
+	const MESA = 37;
+	const MESA_PLATEAU = 38;
+	const MESA_PLATEAU_F = 39;
 
 
 	const MAX_BIOMES = 256;
