@@ -158,7 +158,8 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 
 | 开关 | 额外条件 | 已知限制与风险 |
 |---|---|---|
-| `experimental.realistic-terrain` | 无额外配置 | 海陆比例、山脉形态、河谷分布仍需实测 |\n| `experimental.density3d-terrain` | 无额外配置 | 第一阶段 3D 密度场原型；水文整合、洞穴、地表和性能仍需实测 |
+| `experimental.realistic-terrain` | 无额外配置 | 海陆比例、山脉形态、河谷分布仍需实测 |
+| `experimental.density3d-terrain` | 无额外配置 | 第一阶段 3D 密度场原型；水文整合、洞穴、地表和性能仍需实测 |
 | `experimental.ender-dimension` | 还需 `ender.allow-ender: true` | 末地内容和传送逻辑不完整 |
 | `experimental.advanced-zombie-ai` | 还需 `ai.enable: true` 且 `ai.zombie: 2` | 寻路/行为异常、卡顿或 CPU 开销增加 |
 | `experimental.redstone-system` | 还需 `redstone.enable: true` | 电路行为异常、区块 Tick 增加或性能下降 |
