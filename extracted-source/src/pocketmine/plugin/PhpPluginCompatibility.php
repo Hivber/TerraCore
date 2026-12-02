@@ -9,6 +9,7 @@ use PhpParser\\Node\\Expr;
 use PhpParser\\NodeTraverser;
 use PhpParser\\NodeVisitorAbstract;
 use PhpParser\\ParserFactory;
+use PhpParser\\PhpVersion;
 use PhpParser\\PrettyPrinter\\Standard;
 
 /**
@@ -50,7 +51,7 @@ class PhpPluginCompatibility{
 			$prefix = "phar://" . str_replace("\\\\", "/", $archive) . "/";
 			$iterator = new \\RecursiveIteratorIterator($phar, \\RecursiveIteratorIterator::SELF_FIRST);
 			$totalBytes = 0;
-			$parser = (new ParserFactory())->create(ParserFactory::PREFER_PHP7, new Emulative(["phpVersion" => "8.3"]));
+			$parser = (new ParserFactory())->create(ParserFactory::PREFER_PHP7, new Emulative(["phpVersion" => PhpVersion::fromString("8.3")]));
 			$printer = new Standard();
 			foreach($iterator as $entry){
 				$entryPath = str_replace("\\\\", "/", substr($entry->getPathname(), strlen($prefix)));
