@@ -231,7 +231,7 @@ class Realistic extends Generator{
      * Calculates a continuous terrain height from absolute world coordinates.
      * The same coordinates always produce the same result on every chunk edge.
      */
-    private function getTerrainColumn($worldX, $worldZ){
+    private function getRawTerrainColumn($worldX, $worldZ){
         $warpX = $this->warpXNoise->noise2D($worldX, $worldZ, true) * 105.0;
         $warpZ = $this->warpZNoise->noise2D($worldX, $worldZ, true) * 105.0;
         $x = $worldX + $warpX;
@@ -338,6 +338,42 @@ class Realistic extends Generator{
             "biome" => $biome,
             "beach" => $isBeach
         ];
+    }
+
+    /**
+     * Smooths the raw height field with an absolute-coordinate 3x3 Gaussian
+     * kernel. Sampling beyond chunk edges keeps the result identical on both
+     * sides of a chunk boundary and softens abrupt one-column escarpments.
+     */
+    private function getTerrainColumn($worldX, $worldZ){
+        $center = $this->getRawTerrainColumn($worldX, $worldZ);
+        $weightedHeight = $center["height"] * 4.0;
+        $totalWeight = 4.0;
+
+        for($dx = -1; $dx <= 1; ++$dx){
+            for($dz = -1; $dz <= 1; ++$dz){
+                if($dx === 0 and $dz === 0){
+                    continue;
+                }
+
+                $weight = ($dx === 0 or $dz === 0) ? 2.0 : 1.0;
+                $sample = $this->getRawTerrainColumn($worldX + $dx * 4, $worldZ + $dz * 4);
+                $weightedHeight += $sample["height"] * $weight;
+                $totalWeight += $weight;
+            }
+        }
+
+        $height = (int) round($weightedHeight / $totalWeight);
+        $center["height"] = (int) self::clamp($height, 6, 116);
+
+        // Re-evaluate the shallow beach marker after smoothing so sand follows
+        // the final surface instead of the unsmoothed source column.
+        $center["beach"] = ($center["height"] >= self::WATER_HEIGHT - 4
+            and $center["height"] <= self::WATER_HEIGHT + 4
+            and $center["biome"]->getId() !== Biome::OCEAN
+            and $center["biome"]->getId() !== Biome::RIVER);
+
+        return $center;
     }
 
     public function generateChunk($chunkX, $chunkZ){
