@@ -1,0 +1,49 @@
+<?php
+
+require __DIR__ . "/../vendor/autoload.php";
+require __DIR__ . "/../src/pocketmine/plugin/PhpPluginCompatibility.php";
+
+use pocketmine\\plugin\\PhpPluginCompatibility;
+
+$root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "terracore-php-compat-" . getmypid();
+$archive = $root . ".phar";
+$cache = $root . "-cache";
+@unlink($archive);
+$phar = new Phar($archive);
+$phar->startBuffering();
+$phar->addFromString("plugin.yml", "name: CompatFixture\nmain: Fixture\\Main\nversion: 1.0.0\napi: [1.0.0]\n");
+$phar->addFromString("src/Main.php", "<?php\nnamespace Fixture;\nclass Main { public function run(\\$value){ \\$value ??= 7; return \\$value; } }\n");
+$phar->stopBuffering();
+unset($phar);
+
+$originalHash = hash_file("sha256", $archive);
+$converted = PhpPluginCompatibility::prepare($archive, $cache);
+$source = file_get_contents($converted . DIRECTORY_SEPARATOR . "src" . DIRECTORY_SEPARATOR . "Main.php");
+if(strpos($source, "??=") !== false){
+    throw new RuntimeException("Null-coalescing assignment was not converted");
+}
+token_get_all($source, TOKEN_PARSE);
+if(hash_file("sha256", $archive) !== $originalHash){
+    throw new RuntimeException("Original plugin PHAR was modified");
+}
+if(PhpPluginCompatibility::prepare($archive, $cache) !== $converted){
+    throw new RuntimeException("Compatibility cache was not reused");
+}
+
+$badArchive = $root . "-unsupported.phar";
+$bad = new Phar($badArchive);
+$bad->startBuffering();
+$bad->addFromString("plugin.yml", "name: UnsupportedFixture\nmain: Fixture\\Bad\nversion: 1.0.0\napi: [1.0.0]\n");
+$bad->addFromString("src/Bad.php", "<?php namespace Fixture; class Bad { public function run(\\$x){ return match(\\$x){ 1 => 2, default => 3 }; } }");
+$bad->stopBuffering();
+unset($bad);
+$rejected = false;
+try{
+    PhpPluginCompatibility::prepare($badArchive, $cache);
+}catch(Throwable $e){
+    $rejected = strpos($e->getMessage(), "PHP compatibility rejected") !== false;
+}
+if(!$rejected){
+    throw new RuntimeException("Unsupported PHP syntax was not rejected");
+}
+echo "PHP plugin compatibility tests passed\n";
