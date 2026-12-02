@@ -30,8 +30,8 @@ class ItemIdentity{
         if($itemClass === "" or !class_exists($itemClass) or !is_a($itemClass, \pocketmine\item\Item::class, true)){
             throw new \InvalidArgumentException("Item class must exist and extend pocketmine\\item\\Item: " . $itemClass);
         }
-        if($fallbackId < 0 or $fallbackMeta < 0){
-            throw new \InvalidArgumentException("Fallback item ID and metadata must be non-negative");
+        if($fallbackId <= 0 or $fallbackId > 65535 or $fallbackMeta < 0 or $fallbackMeta > 65535){
+            throw new \InvalidArgumentException("Fallback item ID must be 1..65535 and metadata must be 0..65535");
         }
         $this->identifier = $identifier;
         $this->itemClass = $itemClass;

@@ -85,6 +85,10 @@ namespace {
     if(!$invalidRejected){
         throw new RuntimeException("Invalid namespaced identity was not rejected");
     }
+    $airFallbackRejected = false;
+    try{ new ItemIdentity("example:air_item", FixtureMagicSword::class, 0, 0); }
+    catch(InvalidArgumentException $e){ $airFallbackRejected = true; }
+    if(!$airFallbackRejected){ throw new RuntimeException("Air fallback ID was not rejected"); }
 
     echo "Item identity registry tests passed\\n";
 }

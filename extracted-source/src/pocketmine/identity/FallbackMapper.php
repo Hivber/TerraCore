@@ -21,7 +21,7 @@ class FallbackMapper{
      * @return void
      */
     public function register(string $profile, string $identifier, int $fallbackId, int $fallbackMeta = 0){
-        if($profile === "" or $fallbackId < 0 or $fallbackMeta < 0){
+        if(!preg_match('~^[a-z0-9_.-]+$~', $profile) or !preg_match('~^[a-z0-9_.-]+:[a-z0-9_./-]+$~', $identifier) or $fallbackId <= 0 or $fallbackId > 65535 or $fallbackMeta < 0 or $fallbackMeta > 65535){
             throw new \InvalidArgumentException("Invalid fallback mapping");
         }
         $key = $profile . "|" . $identifier;
