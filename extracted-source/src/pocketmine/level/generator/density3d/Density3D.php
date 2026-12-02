@@ -303,6 +303,9 @@ class Density3D extends Generator{
     }
 
     public function getSpawn(){
+        if($this->continentNoise === null){
+            return new Vector3(127.5, self::WATER_HEIGHT + 2, 127.5);
+        }
         $control = $this->getSurfaceControl(127, 127);
         $spawnY = max(self::WATER_HEIGHT + 2, min(124, $control["height"] + 4));
         return new Vector3(127.5, $spawnY, 127.5);
