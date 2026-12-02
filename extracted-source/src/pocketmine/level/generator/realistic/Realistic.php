@@ -360,7 +360,9 @@ class Realistic extends Generator{
             $isBeach = ($height >= self::WATER_HEIGHT - 4 and $height <= self::WATER_HEIGHT + 4
                 and $land > 0.20 and $land < 0.88);
             if($isBeach){
-                if($temperature < 0.22){
+                if($temperature > 0.72 and $this->lakeRegionNoise->noise2D($worldX, $worldZ, true) > 0.84){
+                    $biome = Biome::getBiome(Biome::MUSHROOM_SHORE);
+                }elseif($temperature < 0.22){
                     $biome = Biome::getBiome(Biome::COLD_BEACH);
                 }elseif($mountainRegion > 0.48){
                     $biome = Biome::getBiome(Biome::STONE_BEACH);
