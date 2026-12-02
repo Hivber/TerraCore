@@ -39,6 +39,21 @@ class IdentityRegistry{
         return isset($this->items[$identifier]) ? $this->items[$identifier] : null;
     }
 
+    /**
+     * Resolves a server-created Item object to its registered logical identity.
+     * This is based on the server-side PHP class and fallback tuple, never on
+     * a client-supplied NBT marker.
+     */
+    public function getItemForItem(\\pocketmine\\item\\Item $item){
+        foreach($this->items as $identity){
+            $class = $identity->getItemClass();
+            if(is_a($item, $class) and $item->getId() === $identity->getFallbackId() and (int) $item->getDamage() === $identity->getFallbackMeta()){
+                return $identity;
+            }
+        }
+        return null;
+    }
+
     public function getFallbackMapper() : FallbackMapper{
         return $this->fallbackMapper;
     }
