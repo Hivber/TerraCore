@@ -10,7 +10,11 @@ use pocketmine\level\format\Chunk;
 use pocketmine\level\format\FullChunk;
 use pocketmine\level\Level;
 use pocketmine\level\Position;
+use pocketmine\nbt\NBT;
 use pocketmine\nbt\tag\CompoundTag;
+use pocketmine\nbt\tag\ListTag;
+use pocketmine\nbt\tag\IntTag;
+use pocketmine\nbt\tag\StringTag;
 use pocketmine\nbt\tag\IntTag;
 use pocketmine\nbt\tag\StringTag;
 use pocketmine\utils\ChunkException;
@@ -121,6 +125,47 @@ abstract class Tile extends Position{
 
 	public function getId(){
 		return $this->id;
+	}
+
+	/** Restores the server-owned inventory identity ledger after the tile's items are loaded. */
+	protected function restoreInventoryIdentityLedger(){
+		if(!isset($this->inventory) or !($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory)){
+			return;
+		}
+		if(!isset($this->namedtag->TerraCoreInventoryIdentityLedger) or !($this->namedtag->TerraCoreInventoryIdentityLedger instanceof ListTag)){
+			return;
+		}
+		$entries = [];
+		foreach($this->namedtag->TerraCoreInventoryIdentityLedger as $entry){
+			if($entry instanceof CompoundTag and isset($entry->Slot) and isset($entry->Identifier) and isset($entry->FallbackId) and isset($entry->FallbackMeta) and isset($entry->Count)){
+				$entries[] = [
+					"slot" => (int) $entry["Slot"],
+					"identifier" => (string) $entry["Identifier"],
+					"fallback_id" => (int) $entry["FallbackId"],
+					"fallback_meta" => (int) $entry["FallbackMeta"],
+					"count" => (int) $entry["Count"]
+				];
+			}
+		}
+		$this->inventory->restoreIdentityLedger($entries);
+	}
+
+	/** Persists the logical identities separately from legacy item NBT. */
+	protected function saveInventoryIdentityLedger(){
+		if(!isset($this->inventory) or !($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory)){
+			return;
+		}
+		$this->namedtag->TerraCoreInventoryIdentityLedger = new ListTag("TerraCoreInventoryIdentityLedger", []);
+		$this->namedtag->TerraCoreInventoryIdentityLedger->setTagType(NBT::TAG_Compound);
+		foreach($this->inventory->getIdentityLedger()->toArray() as $entry){
+			$this->namedtag->TerraCoreInventoryIdentityLedger[] = new CompoundTag("", [
+				new IntTag("Slot", $entry["slot"]),
+				new StringTag("Identifier", $entry["identifier"]),
+				new IntTag("FallbackId", $entry["fallback_id"]),
+				new IntTag("FallbackMeta", $entry["fallback_meta"]),
+				new IntTag("Count", $entry["count"])
+			]);
+		}
 	}
 
 	public function saveNBT(){
