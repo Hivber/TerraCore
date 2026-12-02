@@ -197,7 +197,7 @@ class Item extends Entity{
 
 	public function setLogicalIdentity($identity){
 		$this->logicalIdentity = null;
-		if(!is_string($identity) or $identity === "" or !($this->item instanceof Item)){
+		if(!is_string($identity) or $identity === "" or !($this->item instanceof ItemItem)){
 			return;
 		}
 		$registered = $this->server->getIdentityRegistry()->getItem($identity);
