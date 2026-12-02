@@ -137,10 +137,26 @@ abstract class BaseInventory implements Inventory{
 	}
 
 	public function getItem($index){
-		return isset($this->slots[$index]) ? clone $this->slots[$index] : Item::get(Item::AIR, null, 0);
+		if(!isset($this->slots[$index])){
+			return Item::get(Item::AIR, null, 0);
+		}
+		$entry = $this->identityLedger->get((int) $index);
+		if($entry !== null){
+			$server = Server::getInstance();
+			if($server !== null){
+				$restored = $server->getIdentityRegistry()->restoreItem($this->slots[$index], $entry["identifier"]);
+				if($restored instanceof Item and $restored->getId() === $entry["fallback_id"] and (int) $restored->getDamage() === $entry["fallback_meta"] and $restored->getCount() === $entry["count"]){
+					$this->slots[$index] = clone $restored;
+				}
+			}
+		}
+		return clone $this->slots[$index];
 	}
 
 	public function getContents(){
+		foreach(array_keys($this->slots) as $slot){
+			$this->getItem($slot);
+		}
 		return $this->slots;
 	}
 
@@ -288,7 +304,14 @@ abstract class BaseInventory implements Inventory{
 				throw new \InvalidArgumentException("Expected Item[], got ".gettype($slot));
 			}
 			if($slot->getId() !== 0 and $slot->getCount() > 0){
-				$itemSlots[] = clone $slot;
+				$identity = Server::getInstance()->getIdentityRegistry()->getItemForItem($slot);
+				if($identity !== null){
+					if(!$this->addItemWithIdentity(clone $slot, $identity->getIdentifier())){
+						$itemSlots[] = clone $slot;
+					}
+				}else{
+					$itemSlots[] = clone $slot;
+				}
 			}
 		}
 

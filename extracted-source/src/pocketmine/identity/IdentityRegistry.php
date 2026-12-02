@@ -2,6 +2,8 @@
 
 namespace pocketmine\identity;
 
+use pocketmine\item\Item;
+
 /**
  * Server-authoritative registry for custom logical item identities.
  *
@@ -37,6 +39,16 @@ class IdentityRegistry{
 
     public function getItem(string $identifier){
         return isset($this->items[$identifier]) ? $this->items[$identifier] : null;
+    }
+
+    /** Rehydrates a validated fallback item into its registered server-side PHP item class. */
+    public function restoreItem(Item $fallbackItem, string $identifier) : Item{
+        $identity = $this->getItem($identifier);
+        if($identity === null or $fallbackItem->getId() !== $identity->getFallbackId() or (int) $fallbackItem->getDamage() !== $identity->getFallbackMeta()){
+            return $fallbackItem;
+        }
+        $item = $identity->createItem($fallbackItem);
+        return $item instanceof Item ? $item : $fallbackItem;
     }
 
     /**

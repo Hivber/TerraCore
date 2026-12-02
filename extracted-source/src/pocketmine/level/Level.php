@@ -1561,6 +1561,10 @@ class Level implements ChunkManager, Metadatable{
 	 * @param int     $delay
 	 */
 	public function dropItem(Vector3 $source, Item $item, Vector3 $motion = null, $delay = 10, $logicalIdentity = null){
+		if($logicalIdentity === null){
+			$identity = \\pocketmine\\Server::getInstance()->getIdentityRegistry()->getItemForItem($item);
+			$logicalIdentity = $identity === null ? null : $identity->getIdentifier();
+		}
 		$motion = $motion === null ? new Vector3(lcg_value() * 0.2 - 0.1, 0.2, lcg_value() * 0.2 - 0.1) : $motion;
 		$itemTag = NBT::putItemHelper($item);
 		$itemTag->setName("Item");

@@ -2,6 +2,8 @@
 
 namespace pocketmine\identity;
 
+use pocketmine\item\Item;
+
 /**
  * Immutable server-side identity for a custom item.
  *
@@ -56,5 +58,33 @@ class ItemIdentity{
 
     public function getProperties() : array{
         return $this->properties;
+    }
+
+    /** Reconstructs the registered PHP item class from its validated fallback representation. */
+    public function createItem(Item $fallbackItem){
+        if($fallbackItem->getId() !== $this->fallbackId or (int) $fallbackItem->getDamage() !== $this->fallbackMeta){
+            return null;
+        }
+        if(is_a($fallbackItem, $this->itemClass)){
+            return $fallbackItem;
+        }
+        try{
+            if(method_exists($this->itemClass, "fromFallback")){
+                $class = $this->itemClass;
+                $item = $class::fromFallback(clone $fallbackItem);
+            }else{
+                $class = $this->itemClass;
+                $item = new $class($fallbackItem->getDamage(), $fallbackItem->getCount());
+            }
+        }catch(\\Throwable $e){
+            return null;
+        }
+        if(!($item instanceof Item) or $item->getId() !== $this->fallbackId or (int) $item->getDamage() !== $this->fallbackMeta){
+            return null;
+        }
+        $item->setCount($fallbackItem->getCount());
+        $item->setDamage($fallbackItem->getDamage());
+        $item->setCompoundTag($fallbackItem->getCompoundTag());
+        return $item;
     }
 }

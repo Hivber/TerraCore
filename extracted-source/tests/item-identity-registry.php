@@ -6,9 +6,19 @@ namespace pocketmine\item {
         private $damage;
         public function __construct($id, $damage = 0){ $this->id = $id; $this->damage = $damage; }
         public function getId(){ return $this->id; }
+        private $count;
+        private $tags = "";
+        public function __construct($id, $damage = 0, $count = 1){ $this->id = $id; $this->damage = $damage; $this->count = $count; }
         public function getDamage(){ return $this->damage; }
+        public function setDamage($damage){ $this->damage = $damage; return $this; }
+        public function getCount(){ return $this->count; }
+        public function setCount($count){ $this->count = $count; return $this; }
+        public function getCompoundTag(){ return $this->tags; }
+        public function setCompoundTag($tags){ $this->tags = $tags; return $this; }
     }
-    class FixtureMagicSword extends Item{}
+    class FixtureMagicSword extends Item{
+        public function __construct($meta = 0, $count = 1){ parent::__construct(268, $meta, $count); }
+    }
 }
 
 namespace {
@@ -53,6 +63,10 @@ namespace {
     $resolved = $registry->getItemForItem(new FixtureMagicSword(268, 0));
     if($resolved !== $identity){
         throw new RuntimeException("Server-side item class identity resolution failed");
+    }
+    $rehydrated = $registry->restoreItem(new \\pocketmine\\item\\Item(268, 0, 2), "example:magic_sword");
+    if(!($rehydrated instanceof FixtureMagicSword) or $rehydrated->getCount() !== 2){
+        throw new RuntimeException("Logical identity did not restore the registered PHP item class");
     }
     $duplicateRejected = false;
     try{
