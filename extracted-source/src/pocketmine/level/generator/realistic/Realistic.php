@@ -215,7 +215,17 @@ class Realistic extends Generator{
         foreach([
             Biome::OCEAN, Biome::PLAINS, Biome::DESERT, Biome::MOUNTAINS,
             Biome::FOREST, Biome::TAIGA, Biome::SWAMP, Biome::RIVER,
-            Biome::ICE_PLAINS, Biome::SMALL_MOUNTAINS, Biome::BIRCH_FOREST
+            Biome::ICE_PLAINS, Biome::SMALL_MOUNTAINS, Biome::BIRCH_FOREST,
+            Biome::FROZEN_OCEAN, Biome::FROZEN_RIVER, Biome::ICE_MOUNTAINS,
+            Biome::MUSHROOM_ISLAND, Biome::MUSHROOM_SHORE, Biome::BEACH,
+            Biome::DESERT_HILLS, Biome::FOREST_HILLS, Biome::TAIGA_HILLS,
+            Biome::EXTREME_HILLS_EDGE, Biome::JUNGLE, Biome::JUNGLE_HILLS,
+            Biome::JUNGLE_EDGE, Biome::DEEP_OCEAN, Biome::STONE_BEACH,
+            Biome::COLD_BEACH, Biome::BIRCH_FOREST_HILLS, Biome::ROOFED_FOREST,
+            Biome::COLD_TAIGA, Biome::COLD_TAIGA_HILLS, Biome::MEGA_TAIGA,
+            Biome::MEGA_TAIGA_HILLS, Biome::EXTREME_HILLS_PLUS, Biome::SAVANNA,
+            Biome::SAVANNA_PLATEAU, Biome::MESA, Biome::MESA_PLATEAU,
+            Biome::MESA_PLATEAU_F
         ] as $biomeId){
             $this->selector->addBiome(Biome::getBiome($biomeId));
         }
