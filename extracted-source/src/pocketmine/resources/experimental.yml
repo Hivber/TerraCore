@@ -34,6 +34,9 @@ experimental:
   # 风险：语法转换不能补齐新版 PHP API、扩展或运行时行为差异；缓存首次生成会增加启动时间和磁盘占用。任何插件转换、加载或启用失败都会报告插件与原因，并立即中止服务器启动。
   # 默认关闭；只建议在独立测试服务器中逐个验证插件后启用。
 
+  # PHP 插件语法兼容层默认关闭；开启后按 PHP 7.2.8 运行时检查并转换受支持语法。
+  php-plugin-compatibility: false
+
   # Mods 预留开关：当前没有 Mod Loader；true/false 均不会加载 Mod。
   mods: true
 
