@@ -1601,6 +1601,15 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 								break;
 						}
 
+						$logicalIdentity = $entity->getLogicalIdentity();
+						if($logicalIdentity !== null){
+							if(!$this->inventory->addItemWithIdentity(clone $item, $logicalIdentity)){
+								continue;
+							}
+						}else{
+							$this->inventory->addItem(clone $item);
+						}
+
 						$pk = new TakeItemEntityPacket();
 						$pk->eid = $this->getId();
 						$pk->target = $entity->getId();
@@ -1610,15 +1619,6 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 						$pk->eid = 0;
 						$pk->target = $entity->getId();
 						$this->dataPacket($pk);
-
-						$logicalIdentity = $entity->getLogicalIdentity();
-						if($logicalIdentity !== null){
-							if(!$this->inventory->addItemWithIdentity(clone $item, $logicalIdentity)){
-								continue;
-							}
-						}else{
-							$this->inventory->addItem(clone $item);
-						}
 						$entity->kill();
 					}
 				}
