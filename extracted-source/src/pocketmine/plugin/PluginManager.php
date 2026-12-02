@@ -171,6 +171,24 @@ class PluginManager{
 	}
 
 	/**
+	 * Stops startup when an experimental PHP compatibility attempt cannot load a plugin.
+	 *
+	 * @param string $pluginName
+	 * @param string $file
+	 * @param string $reason
+	 * @param \\Throwable|null $exception
+	 * @throws \\RuntimeException
+	 */
+	private function abortCompatibilityStartup($pluginName, $file, $reason, \\Throwable $exception = null){
+		if(!$this->server->isExperimentalFeatureEnabled("php-plugin-compatibility")){
+			return;
+		}
+		$message = "[PHP插件兼容层] 插件加载失败，已阻止继续启动。插件: " . $pluginName . "；文件: " . $file . "；原因: " . $reason;
+		$this->server->getLogger()->critical($message);
+		throw new \\RuntimeException($message, 0, $exception);
+	}
+
+	/**
 	 * @param string $directory
 	 * @param array  $newLoaders
 	 *
@@ -290,6 +308,7 @@ class PluginManager{
 							}
 						}
 					}catch(\Throwable $e){
+						$this->abortCompatibilityStartup(basename($file), $file, $e->getMessage(), $e);
 						$this->server->getLogger()->error($this->server->getLanguage()->translateString("pocketmine.plugin.fileError", [$file, $directory, $e->getMessage()]));
 						$this->server->getLogger()->logException($e);
 					}
@@ -305,6 +324,7 @@ class PluginManager{
 							if(isset($loadedPlugins[$dependency]) or $this->getPlugin($dependency) instanceof Plugin){
 								unset($dependencies[$name][$key]);
 							}elseif(!isset($plugins[$dependency])){
+								$this->abortCompatibilityStartup($name, $file, "缺少必需依赖: " . $dependency);
 								$this->server->getLogger()->critical($this->server->getLanguage()->translateString("pocketmine.plugin.loadError", [$name, "%pocketmine.plugin.unknownDependency"]));
 								break;
 							}
@@ -330,9 +350,16 @@ class PluginManager{
 					if(!isset($dependencies[$name]) and !isset($softDependencies[$name])){
 						unset($plugins[$name]);
 						$missingDependency = false;
-						if($plugin = $this->loadPlugin($file, $loaders) and $plugin instanceof Plugin){
+						try{
+							$plugin = $this->loadPlugin($file, $loaders);
+						}catch(\Throwable $e){
+							$this->abortCompatibilityStartup($name, $file, $e->getMessage(), $e);
+							throw $e;
+						}
+						if($plugin instanceof Plugin){
 							$loadedPlugins[$name] = $plugin;
 						}else{
+							$this->abortCompatibilityStartup($name, $file, "加载器未能返回有效插件实例");
 							$this->server->getLogger()->critical($this->server->getLanguage()->translateString("pocketmine.plugin.genericLoadError", [$name]));
 						}
 					}
@@ -344,10 +371,17 @@ class PluginManager{
 							unset($softDependencies[$name]);
 							unset($plugins[$name]);
 							$missingDependency = false;
-							if($plugin = $this->loadPlugin($file, $loaders) and $plugin instanceof Plugin){
+							try{
+							$plugin = $this->loadPlugin($file, $loaders);
+						}catch(\Throwable $e){
+							$this->abortCompatibilityStartup($name, $file, $e->getMessage(), $e);
+							throw $e;
+						}
+						if($plugin instanceof Plugin){
 								$loadedPlugins[$name] = $plugin;
 							}else{
-								$this->server->getLogger()->critical($this->server->getLanguage()->translateString("pocketmine.plugin.genericLoadError", [$name]));
+								$this->abortCompatibilityStartup($name, $file, "加载器未能返回有效插件实例");
+							$this->server->getLogger()->critical($this->server->getLanguage()->translateString("pocketmine.plugin.genericLoadError", [$name]));
 							}
 						}
 					}
@@ -355,6 +389,7 @@ class PluginManager{
 					//No plugins loaded :(
 					if($missingDependency === true){
 						foreach($plugins as $name => $file){
+							$this->abortCompatibilityStartup($name, $file, "检测到循环依赖");
 							$this->server->getLogger()->critical($this->server->getLanguage()->translateString("pocketmine.plugin.loadError", [$name, "%pocketmine.plugin.circularDependency"]));
 						}
 						$plugins = [];
@@ -601,6 +636,7 @@ class PluginManager{
 				}
 				$plugin->getPluginLoader()->enablePlugin($plugin);
 			}catch(\Throwable $e){
+				$this->abortCompatibilityStartup($plugin->getDescription()->getName(), "插件启用阶段", $e->getMessage(), $e);
 				$this->server->getLogger()->logException($e);
 				$this->disablePlugin($plugin);
 			}
