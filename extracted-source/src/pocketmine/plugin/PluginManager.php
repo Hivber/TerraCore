@@ -223,6 +223,7 @@ class PluginManager{
 							$name = $description->getName();
 							if(stripos($name, "pocketmine") !== false or stripos($name, "minecraft") !== false or stripos($name, "mojang") !== false){
 								$this->server->getLogger()->error($this->server->getLanguage()->translateString("pocketmine.plugin.loadError", [$name, "%pocketmine.plugin.restrictedName"]));
+								$this->abortCompatibilityStartup($name, $file, "插件名称使用了受保护名称");
 								continue;
 							}elseif(strpos($name, " ") !== false){
 								$this->server->getLogger()->warning($this->server->getLanguage()->translateString("pocketmine.plugin.spacesDiscouraged", [$name]));
@@ -230,6 +231,7 @@ class PluginManager{
 
 							if(isset($plugins[$name]) or $this->getPlugin($name) instanceof Plugin){
 								$this->server->getLogger()->error($this->server->getLanguage()->translateString("pocketmine.plugin.duplicateError", [$name]));
+								$this->abortCompatibilityStartup($name, $file, "检测到重复插件名称");
 								continue;
 							}
 
@@ -286,11 +288,13 @@ class PluginManager{
 
 							if($compatible === false){
 								$this->server->getLogger()->error($this->server->getLanguage()->translateString("pocketmine.plugin.loadError", [$name, "%pocketmine.plugin.incompatibleAPI"]));
+								$this->abortCompatibilityStartup($name, $file, "插件声明的 PocketMine API 版本不兼容");
 								continue;
 							}
 
 							if($compatiblegeniapi === false){
 								$this->server->getLogger()->error("Could not load plugin '{$description->getName()}': Incompatible GeniAPI version");
+								$this->abortCompatibilityStartup($name, $file, "插件声明的 GeniAPI 版本不兼容");
 								continue;
 							}
 
