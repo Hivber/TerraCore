@@ -283,6 +283,22 @@ class Human extends Creature implements ProjectileSource, InventoryHolder{
 			}
 		}
 
+		if(isset($this->namedtag->TerraCoreItemIdentityLedger) and $this->namedtag->TerraCoreItemIdentityLedger instanceof ListTag){
+			$identityEntries = [];
+			foreach($this->namedtag->TerraCoreItemIdentityLedger as $entry){
+				if($entry instanceof CompoundTag and isset($entry->Slot) and isset($entry->Identifier) and isset($entry->FallbackId) and isset($entry->FallbackMeta) and isset($entry->Count)){
+					$identityEntries[] = [
+						"slot" => (int) $entry["Slot"],
+						"identifier" => (string) $entry["Identifier"],
+						"fallback_id" => (int) $entry["FallbackId"],
+						"fallback_meta" => (int) $entry["FallbackMeta"],
+						"count" => (int) $entry["Count"]
+					];
+				}
+			}
+			$this->inventory->restoreIdentityLedger($identityEntries);
+		}
+
 		parent::initEntity();
 
 		/*if(!isset($this->namedtag->foodLevel) or !($this->namedtag->foodLevel instanceof IntTag)){
@@ -439,6 +455,20 @@ class Human extends Creature implements ProjectileSource, InventoryHolder{
 				if($item instanceof ItemItem and $item->getId() !== ItemItem::AIR){
 					$this->namedtag->Inventory[$slot] = NBT::putItemHelper($item, $slot);
 				}
+			}
+		}
+
+		if($this->inventory !== null){
+			$this->namedtag->TerraCoreItemIdentityLedger = new ListTag("TerraCoreItemIdentityLedger", []);
+			$this->namedtag->TerraCoreItemIdentityLedger->setTagType(NBT::TAG_Compound);
+			foreach($this->inventory->getIdentityLedger()->toArray() as $entry){
+				$this->namedtag->TerraCoreItemIdentityLedger[] = new CompoundTag("", [
+					new IntTag("Slot", $entry["slot"]),
+					new StringTag("Identifier", $entry["identifier"]),
+					new IntTag("FallbackId", $entry["fallback_id"]),
+					new IntTag("FallbackMeta", $entry["fallback_meta"]),
+					new IntTag("Count", $entry["count"])
+				]);
 			}
 		}
 
