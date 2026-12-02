@@ -48,17 +48,24 @@ class PhpPluginCompatibility{
 
 		try{
 			$phar = new \Phar($archive);
-			if(isset($phar["composer.json"])){
-				$manifest = json_decode($phar["composer.json"]->getContent(), true);
-				if(is_array($manifest) and isset($manifest["require"]["php"]) and is_string($manifest["require"]["php"])){
+			if($phar->offsetExists("composer.json")){
+				$composerJson = $phar["composer.json"]->getContent();
+				$manifest = json_decode($composerJson, true);
+				if(json_last_error() !== JSON_ERROR_NONE or !is_array($manifest)){
+					throw new \\RuntimeException("Invalid composer.json in plugin PHAR: " . json_last_error_msg());
+				}
+				if(isset($manifest["require"]) and is_array($manifest["require"]) and array_key_exists("php", $manifest["require"])){
 					$constraint = $manifest["require"]["php"];
+					if(!is_string($constraint) or trim($constraint) === ""){
+						throw new \\RuntimeException("Invalid composer.json PHP requirement: expected a non-empty version constraint");
+					}
 					try{
 						$phpRequirementMet = Semver::satisfies(PHP_VERSION, $constraint);
-					}catch(\Throwable $e){
-						throw new \RuntimeException("Invalid composer.json PHP requirement: " . $constraint, 0, $e);
+					}catch(\\Throwable $e){
+						throw new \\RuntimeException("Invalid composer.json PHP requirement: " . $constraint, 0, $e);
 					}
 					if(!$phpRequirementMet){
-						throw new \RuntimeException("Plugin requires PHP " . $constraint . "; current server runtime is PHP " . PHP_VERSION);
+						throw new \\RuntimeException("Plugin requires PHP " . $constraint . "; current server runtime is PHP " . PHP_VERSION);
 					}
 				}
 			}
