@@ -2114,7 +2114,6 @@ $this->aboutstring = "\n
 
 			Generator::addGenerator(Flat::class, "flat");
 			Generator::addGenerator(Normal::class, "normal");
-			Generator::addGenerator(Realistic::class, "realistic");
 			Generator::addGenerator(Density3D::class, "density3d");
 			Generator::addGenerator(Normal::class, "default");
 			Generator::addGenerator(Nether::class, "hell");
