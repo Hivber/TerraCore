@@ -179,7 +179,7 @@ class Density3D extends Generator{
             $height = $height * (1.0 - $river) + 54.0 * $river;
         }
 
-        $height = self::clamp($height, 6.0, 116.0);
+        $height = self::clamp($height, 6.0, 108.0);
         $temperature = self::clamp(
             0.50 + $this->temperatureNoise->noise2D($worldX, $worldZ, true) * 0.32
             + (64.0 - $height) / 300.0, 0.0, 1.0
@@ -303,6 +303,8 @@ class Density3D extends Generator{
     }
 
     public function getSpawn(){
-        return new Vector3(127.5, 82, 127.5);
+        $control = $this->getSurfaceControl(127, 127);
+        $spawnY = max(self::WATER_HEIGHT + 2, min(124, $control["height"] + 4));
+        return new Vector3(127.5, $spawnY, 127.5);
     }
 }
