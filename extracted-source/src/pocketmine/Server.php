@@ -72,6 +72,7 @@ use pocketmine\level\generator\Flat;
 use pocketmine\level\generator\VoidGS;
 use pocketmine\level\generator\Generator;
 use pocketmine\level\generator\realistic\Realistic;
+use pocketmine\level\generator\density3d\Density3D;
 use pocketmine\level\generator\hell\Nether;
 use pocketmine\level\generator\ender\Ender;
 use pocketmine\level\generator\normal\Normal;
