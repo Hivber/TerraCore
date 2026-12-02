@@ -72,6 +72,7 @@ class BrewingStand extends Spawnable implements InventoryHolder, Container, Name
 		for($i = 0; $i < $this->getSize(); ++$i){
 			$this->inventory->setItem($i, $this->getItem($i));
 		}
+		$this->restoreInventoryIdentityLedger();
 
 		if(!isset($this->namedtag->CookedTime)){
 			$this->namedtag->CookedTime = new ShortTag("CookedTime", 0);
@@ -114,6 +115,7 @@ class BrewingStand extends Spawnable implements InventoryHolder, Container, Name
 		for($index = 0; $index < $this->getSize(); ++$index){
 			$this->setItem($index, $this->inventory->getItem($index));
 		}
+		$this->saveInventoryIdentityLedger();
 	}
 
 	/**
