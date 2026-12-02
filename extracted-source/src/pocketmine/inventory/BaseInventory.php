@@ -371,6 +371,10 @@ abstract class BaseInventory implements Inventory{
 		if($logicalIdentity === "" or $item->getId() === Item::AIR or $item->getCount() <= 0){
 			return false;
 		}
+		$registered = Server::getInstance()->getIdentityRegistry()->getItem($logicalIdentity);
+		if($registered === null or $item->getId() !== $registered->getFallbackId() or (int) $item->getDamage() !== $registered->getFallbackMeta()){
+			return false;
+		}
 		$limit = min($item->getMaxStackSize(), $this->getMaxStackSize());
 		if($limit <= 0){
 			return false;
