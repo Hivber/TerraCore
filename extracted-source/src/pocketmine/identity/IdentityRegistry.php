@@ -44,7 +44,7 @@ class IdentityRegistry{
      * This is based on the server-side PHP class and fallback tuple, never on
      * a client-supplied NBT marker.
      */
-    public function getItemForItem(\\pocketmine\\item\\Item $item){
+    public function getItemForItem(\pocketmine\item\Item $item){
         foreach($this->items as $identity){
             $class = $identity->getItemClass();
             if(is_a($item, $class) and $item->getId() === $identity->getFallbackId() and (int) $item->getDamage() === $identity->getFallbackMeta()){
