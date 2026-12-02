@@ -25,8 +25,8 @@ class ItemIdentity{
         if(!preg_match('/^[a-z0-9_.-]+:[a-z0-9_./-]+$/', $identifier)){
             throw new \InvalidArgumentException("Invalid namespaced item identifier: " . $identifier);
         }
-        if($itemClass === "" or !class_exists($itemClass)){
-            throw new \InvalidArgumentException("Item class does not exist: " . $itemClass);
+        if($itemClass === "" or !class_exists($itemClass) or !is_a($itemClass, \\pocketmine\\item\\Item::class, true)){
+            throw new \InvalidArgumentException("Item class must exist and extend pocketmine\\item\\Item: " . $itemClass);
         }
         if($fallbackId < 0 or $fallbackMeta < 0){
             throw new \InvalidArgumentException("Fallback item ID and metadata must be non-negative");
