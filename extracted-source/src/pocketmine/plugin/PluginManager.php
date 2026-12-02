@@ -183,7 +183,7 @@ class PluginManager{
 		if(!$this->server->isExperimentalFeatureEnabled("php-plugin-compatibility")){
 			return;
 		}
-		$message = "[PHP插件兼容层] 插件加载失败，已阻止继续启动。插件: " . $pluginName . "；文件: " . $file . "；原因: " . $reason;
+		$message = "[PHP插件兼容层] 插件加载失败，已阻止继续启动。插件: " . $pluginName . "；来源/阶段: " . $file . "；原因: " . $reason;
 		$this->server->getLogger()->critical($message);
 		throw new \RuntimeException($message, 0, $exception);
 	}
