@@ -1,9 +1,9 @@
 <?php
 
+use pocketmine\plugin\PhpPluginCompatibility;
+
 require __DIR__ . "/../vendor/autoload.php";
 require __DIR__ . "/../src/pocketmine/plugin/PhpPluginCompatibility.php";
-
-use pocketmine\plugin\PhpPluginCompatibility;
 
 $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "terracore-php-compat-" . getmypid();
 $archive = $root . ".phar";
