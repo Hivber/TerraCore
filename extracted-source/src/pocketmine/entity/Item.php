@@ -78,10 +78,7 @@ class Item extends Entity{
 		}
 		$this->item = NBT::getItemHelper($this->namedtag->Item);
 		if(isset($this->namedtag->TerraCoreIdentity) and $this->namedtag->TerraCoreIdentity instanceof StringTag){
-			$identity = (string) $this->namedtag->TerraCoreIdentity->getValue();
-			if($identity !== ""){
-				$this->logicalIdentity = $identity;
-			}
+			$this->setLogicalIdentity((string) $this->namedtag->TerraCoreIdentity->getValue());
 		}
 		if($this->item->getId() <= 0){
 			$this->close();
@@ -199,7 +196,14 @@ class Item extends Entity{
 	}
 
 	public function setLogicalIdentity($identity){
-		$this->logicalIdentity = is_string($identity) and $identity !== "" ? $identity : null;
+		$this->logicalIdentity = null;
+		if(!is_string($identity) or $identity === "" or !($this->item instanceof Item)){
+			return;
+		}
+		$registered = $this->server->getIdentityRegistry()->getItem($identity);
+		if($registered !== null and $this->item->getId() === $registered->getFallbackId() and (int) $this->item->getDamage() === $registered->getFallbackMeta()){
+			$this->logicalIdentity = $identity;
+		}
 	}
 
 	public function getItem(){
