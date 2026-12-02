@@ -154,7 +154,6 @@ class SimpleTransactionGroup implements TransactionGroup{
 		// authoritative; packet/NBT markers supplied by the client are ignored.
 		$identityPools = [];
 		$identityDestinations = [];
-		$customSourceFound = false;
 		foreach($this->transactions as $transaction){
 			$inventory = $transaction->getInventory();
 			$slot = $transaction->getSlot();
@@ -172,7 +171,6 @@ class SimpleTransactionGroup implements TransactionGroup{
 			$source = $transaction->getSourceItem();
 			$target = $transaction->getTargetItem();
 			if($entry !== null and $source->getId() === $entry["fallback_id"] and (int) $source->getDamage() === $entry["fallback_meta"]){
-				$customSourceFound = true;
 				$remaining = ($target->getId() === $entry["fallback_id"] and (int) $target->getDamage() === $entry["fallback_meta"]) ? $target->getCount() : 0;
 				$moved = max(0, $source->getCount() - $remaining);
 				if($moved > 0){
@@ -192,8 +190,7 @@ class SimpleTransactionGroup implements TransactionGroup{
 			}
 		}
 
-		// All ordinary BaseInventory containers now carry their own persisted ledger.
-		// Double chests remain fail-closed because they are a virtual view over two ledgers.
+		// DoubleChestInventory slots are normalized to their real left/right chest inventory before reconciliation.
 
 		// Validate that all custom stack counts can be transferred without
 		// confusing a custom stack with an ordinary vanilla fallback stack.
@@ -216,11 +213,11 @@ class SimpleTransactionGroup implements TransactionGroup{
 				if($item->getId() !== $entry["fallback_id"] or (int) $item->getDamage() !== $entry["fallback_meta"]){
 					continue;
 				}
-				if($sourceMatchesLedger){
+				if($sourceMatchesLedger and $item->getId() === $ledgerEntry["fallback_id"] and (int) $item->getDamage() === $ledgerEntry["fallback_meta"]){
 					if($ledgerEntry["identifier"] === $entry["identifier"] and $ledgerEntry["fallback_id"] === $entry["fallback_id"] and $ledgerEntry["fallback_meta"] === $entry["fallback_meta"]){
 						$matchingKeys[] = $key;
 					}
-				}elseif($sourceItem->getCount() > 0 and $sourceItem->getId() === $entry["fallback_id"] and (int) $sourceItem->getDamage() === $entry["fallback_meta"]){
+				}elseif(!$sourceMatchesLedger and $sourceItem->getCount() > 0 and $sourceItem->getId() === $entry["fallback_id"] and (int) $sourceItem->getDamage() === $entry["fallback_meta"]){
 					// Never merge a custom stack into an ordinary fallback stack.
 					foreach($this->inventories as $inventory){
 						if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
