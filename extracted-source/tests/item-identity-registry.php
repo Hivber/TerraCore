@@ -59,7 +59,7 @@ namespace {
     if($registeredFallback === null or $registeredFallback["id"] !== 268){
         throw new RuntimeException("Registry did not publish the fallback mapping");
     }
-    $resolved = $registry->getItemForItem(new FixtureMagicSword(268, 0));
+    $resolved = $registry->getItemForItem(new FixtureMagicSword(0, 1));
     if($resolved !== $identity){
         throw new RuntimeException("Server-side item class identity resolution failed");
     }
