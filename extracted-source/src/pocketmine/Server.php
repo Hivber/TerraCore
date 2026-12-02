@@ -1705,7 +1705,7 @@ class Server{
 			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置 genisys.yml 的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
 			"advanced-zombie-ai" => "未完成的僵尸 AI v2 已获准启用；可能出现寻路异常、行为错误或额外 CPU 开销。",
 			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置 genisys.yml 的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。",
-			"php-plugin-compatibility" => "实验性 PHP 插件兼容层已启用；任何插件在兼容、加载或启用阶段失败都会立即中止服务器启动，不会继续加载其他插件。"
+			"php-plugin-compatibility" => "实验性 PHP 插件兼容保护已启用；当前版本尚未接入语法转换引擎。任何插件加载或启用失败都会立即中止服务器启动，不会继续加载其他插件。"
 		];
 		foreach($warnings as $name => $message){
 			if(isset($this->experimentalFlags[$name]) and $this->experimentalFlags[$name] === true){
