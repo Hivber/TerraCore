@@ -60,7 +60,8 @@ class PhpPluginCompatibility{
 						throw new \RuntimeException("Invalid composer.json PHP requirement: expected a non-empty version constraint");
 					}
 					try{
-						$phpRequirementMet = Semver::satisfies(PHP_VERSION, $constraint);
+						$runtimePhpVersion = PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "." . PHP_RELEASE_VERSION;
+						$phpRequirementMet = Semver::satisfies($runtimePhpVersion, $constraint);
 					}catch(\Throwable $e){
 						throw new \RuntimeException("Invalid composer.json PHP requirement: " . $constraint, 0, $e);
 					}
