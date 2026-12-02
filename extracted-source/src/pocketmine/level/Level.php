@@ -27,6 +27,7 @@ namespace pocketmine\level;
 use pocketmine\block\Air;
 use pocketmine\block\Beetroot;
 use pocketmine\block\Block;
+use pocketmine\block\ItemFrame as ItemFrameBlock;
 use pocketmine\block\BrownMushroom;
 use pocketmine\block\Cactus;
 use pocketmine\block\Carrot;
@@ -106,6 +107,7 @@ use pocketmine\plugin\Plugin;
 use pocketmine\Server;
 use pocketmine\tile\Chest;
 use pocketmine\tile\Tile;
+use pocketmine\tile\ItemFrame as ItemFrameTile;
 use pocketmine\utils\LevelException;
 use pocketmine\utils\MainLogger;
 use pocketmine\utils\Random;
@@ -1611,6 +1613,12 @@ class Level implements ChunkManager, Metadatable{
 	 */
 	public function useBreakOn(Vector3 $vector, Item &$item = null, Player $player = null, $createParticles = false){
 		$target = $this->getBlock($vector);
+		$frameDropIdentity = null;
+		$frameDropItem = null;
+		if($target instanceof ItemFrameBlock){
+			$frameTile = $this->getTile($target);
+			if($frameTile instanceof ItemFrameTile){ $frameDropIdentity = $frameTile->getLogicalIdentity(); $frameDropItem = $frameTile->getItem(); }
+		}
 
 		if($item === null){
 			$item = Item::get(Item::AIR, 0, 0);
@@ -1729,6 +1737,14 @@ class Level implements ChunkManager, Metadatable{
 			$this->addParticle(new DestroyBlockParticle($target->add(0.5), $target), $players);
 		}
 
+		$frameDropIndex = null;
+		if($frameDropIdentity !== null and $frameDropItem instanceof Item and $frameDropItem->getId() !== Item::AIR){
+			$matchingFrameDrops = [];
+			foreach($drops as $dropIndex => $drop){
+				if($drop instanceof Item and $drop->getId() === $frameDropItem->getId() and (int) $drop->getDamage() === (int) $frameDropItem->getDamage() and $drop->getCount() === 1){ $matchingFrameDrops[] = $dropIndex; }
+			}
+			if(count($matchingFrameDrops) === 1){ $frameDropIndex = $matchingFrameDrops[0]; }
+		}
 		$target->onBreak($item);
 
 		$tile = $this->getTile($target);
@@ -1754,9 +1770,10 @@ class Level implements ChunkManager, Metadatable{
 		}
 
 		if($player === null or $player->isSurvival()){
-			foreach($drops as $drop){
+			foreach($drops as $dropIndex => $drop){
 				if($drop->getCount() > 0){
-					$this->dropItem($vector->add(0.5, 0.5, 0.5), $drop);
+					$logicalIdentity = $frameDropIndex !== null and $dropIndex === $frameDropIndex ? $frameDropIdentity : null;
+					$this->dropItem($vector->add(0.5, 0.5, 0.5), $drop, null, 10, $logicalIdentity);
 				}
 			}
 		}

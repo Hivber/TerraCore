@@ -30,6 +30,7 @@ use pocketmine\nbt\tag\StringTag;
 use pocketmine\tile\Tile;
 use pocketmine\tile\ItemFrame as ItemFrameTile;
 use pocketmine\Player;
+use pocketmine\Server;
 
 class ItemFrame extends Transparent{
 	protected $id = self::ITEM_FRAME_BLOCK;
@@ -57,11 +58,22 @@ class ItemFrame extends Transparent{
 				new ByteTag("ItemRotation", 0),
 				new FloatTag("ItemDropChance", 1.0)
 			]);
-			Tile::createTile(Tile::ITEM_FRAME, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
+			$tile = Tile::createTile(Tile::ITEM_FRAME, $this->getLevel()->getChunk($this->x >> 4, $this->z >> 4), $nbt);
 		}
-
+		if(!$tile instanceof ItemFrameTile){ return false; }
 		if($tile->getItem()->getId() === 0){
-			$tile->setItem(Item::get($item->getId(), $item->getDamage(), 1));
+			$logicalIdentity = null;
+			if($player instanceof Player){
+				$inventory = $player->getInventory();
+				$heldSlot = $inventory->getHeldItemSlot();
+				$entry = $heldSlot >= 0 ? $inventory->getIdentityLedger()->get($heldSlot) : null;
+				if($entry !== null and $item->getId() === $entry["fallback_id"] and (int) $item->getDamage() === $entry["fallback_meta"] and $item->getCount() === $entry["count"]){ $logicalIdentity = $entry["identifier"]; }
+			}
+			if($logicalIdentity === null){
+				$identity = Server::getInstance()->getIdentityRegistry()->getItemForItem($item);
+				$logicalIdentity = $identity === null ? null : $identity->getIdentifier();
+			}
+			$tile->setItem(Item::get($item->getId(), $item->getDamage(), 1), true, $logicalIdentity);
 			if($player instanceof Player){
 				if($player->isSurvival()) {
 					$count = $item->getCount();
