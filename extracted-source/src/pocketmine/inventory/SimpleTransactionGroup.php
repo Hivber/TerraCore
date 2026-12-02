@@ -201,6 +201,7 @@ class SimpleTransactionGroup implements TransactionGroup{
 			$sourceItem = $destination["source"];
 			$ledgerEntry = $destination["inventory"]->getIdentityLedger()->get($destination["slot"]);
 			$sourceMatchesLedger = $ledgerEntry !== null and $sourceItem->getId() === $ledgerEntry["fallback_id"] and (int) $sourceItem->getDamage() === $ledgerEntry["fallback_meta"] and $sourceItem->getCount() === $ledgerEntry["count"];
+			$targetMatchesLedger = $ledgerEntry !== null and $item->getId() === $ledgerEntry["fallback_id"] and (int) $item->getDamage() === $ledgerEntry["fallback_meta"];
 			if($ledgerEntry !== null and !$sourceMatchesLedger){
 				foreach($this->inventories as $inventory){
 					if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
@@ -227,7 +228,7 @@ class SimpleTransactionGroup implements TransactionGroup{
 					$matchingKeys[] = $key;
 				}
 			}
-			if(count($matchingKeys) > 1 or ($sourceMatchesLedger and $destination["added"] > 0 and count($matchingKeys) === 0)){
+			if(count($matchingKeys) > 1 or ($sourceMatchesLedger and $targetMatchesLedger and $destination["added"] > 0 and count($matchingKeys) === 0)){
 				foreach($this->inventories as $inventory){
 					if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
 				}

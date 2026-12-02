@@ -382,7 +382,7 @@ abstract class BaseInventory implements Inventory{
 		for($slot = 0; $slot < ($this->getSize() - $this->getHotbarSize()) and $remaining > 0; ++$slot){
 			$current = $this->getItem($slot);
 			$entry = $this->identityLedger->get($slot);
-			if($entry !== null and $entry["identifier"] === $logicalIdentity and $entry["fallback_id"] === $fallbackId and $entry["fallback_meta"] === $fallbackMeta and $current->getId() === $fallbackId and (int) $current->getDamage() === $fallbackMeta and $current->getCount() < $limit){
+			if($entry !== null and $entry["identifier"] === $logicalIdentity and $entry["fallback_id"] === $fallbackId and $entry["fallback_meta"] === $fallbackMeta and $current->getId() === $fallbackId and (int) $current->getDamage() === $fallbackMeta and $current->getCount() < $limit and $current->equals($item)){
 				$amount = min($remaining, $limit - $current->getCount());
 				$plan[$slot] = ["amount" => $amount, "existing" => true];
 				$remaining -= $amount;
