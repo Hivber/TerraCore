@@ -39,30 +39,12 @@ class PlayerInventory extends BaseInventory{
 	protected $itemInHandIndex = 0;
 	/** @var int[] */
 	protected $hotbar;
-	/** @var InventoryIdentityLedger */
-	protected $identityLedger;
 
 	public function __construct(Human $player){
 		$this->hotbar = array_fill(0, $this->getHotbarSize(), -1);
-		$this->identityLedger = new InventoryIdentityLedger();
 		parent::__construct($player, InventoryType::get(InventoryType::PLAYER));
 	}
 
-	public function getIdentityLedger() : InventoryIdentityLedger{
-		return $this->identityLedger;
-	}
-
-	/**
-	 * Restores persisted identities only where the loaded item still matches
-	 * the recorded fallback ID, metadata and count.
-	 */
-	public function restoreIdentityLedger(array $entries){
-		$contents = [];
-		for($slot = 0; $slot < $this->size; ++$slot){
-			$contents[$slot] = $this->getItem($slot);
-		}
-		$this->identityLedger->loadArray($entries, $contents);
-	}
 
 	public function getSize(){
 		return parent::getSize() - 4; //Remove armor slots
@@ -200,20 +182,6 @@ class PlayerInventory extends BaseInventory{
 	 * Updates the server-side identity index after an authoritative slot write.
 	 * Client NBT is deliberately not consulted here.
 	 */
-	protected function updateIdentityLedger($index, Item $item){
-		$identity = Server::getInstance()->getIdentityRegistry()->getItemForItem($item);
-		if($identity !== null){
-			$this->identityLedger->set(
-				(int) $index,
-				$identity->getIdentifier(),
-				$identity->getFallbackId(),
-				$identity->getFallbackMeta(),
-				$item->getCount()
-			);
-		}elseif(!$this->identityLedger->preserveForItem((int) $index, $item)){
-			$this->identityLedger->clear((int) $index);
-		}
-	}
 
 	public function getHotbarSize(){
 		return 9;
