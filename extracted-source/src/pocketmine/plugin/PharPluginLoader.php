@@ -56,17 +56,17 @@ class PharPluginLoader implements PluginLoader{
 			$sourceFile = $file;
 			$dataFolder = dirname($sourceFile) . DIRECTORY_SEPARATOR . $description->getName();
 			if(file_exists($dataFolder) and !is_dir($dataFolder)){
-				throw new \\InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
+				throw new \InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
 			}
 			if($this->server->isExperimentalFeatureEnabled("php-plugin-compatibility")){
 				$autoload = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . "vendor" . DIRECTORY_SEPARATOR . "autoload.php";
 				if(!is_file($autoload)){
-					throw new \\RuntimeException("PHP插件兼容层缺少 PHP-Parser 依赖文件: " . $autoload);
+					throw new \RuntimeException("PHP插件兼容层缺少 PHP-Parser 依赖文件: " . $autoload);
 				}
 				require_once $autoload;
 				$cacheRoot = $this->server->getDataPath() . "plugin-compat-cache";
 				$file = PhpPluginCompatibility::prepare($sourceFile, $cacheRoot);
-				$file = rtrim($file, "/\\\\") . DIRECTORY_SEPARATOR;
+				$file = rtrim($file, "/\\") . DIRECTORY_SEPARATOR;
 			}else{
 				$file = "phar://$sourceFile";
 			}
@@ -109,7 +109,7 @@ class PharPluginLoader implements PluginLoader{
 	 * @return array
 	 */
 	public function getPluginFilters(){
-		return "/\\.phar$/i";
+		return "/\.phar$/i";
 	}
 
 	/**
