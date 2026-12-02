@@ -111,43 +111,56 @@ class Realistic extends Generator{
         return $t * $t * (3.0 - 2.0 * $t);
     }
 
-    /** Selects a legacy PE 0.14 biome from the generated climate fields. */
-    private function getClimateBiome($temperature, $rainfall, $mountainRegion){
-        if($mountainRegion > 0.58){
-            return Biome::getBiome(Biome::MOUNTAINS);
-        }elseif($mountainRegion > 0.38){
-            return Biome::getBiome(Biome::SMALL_MOUNTAINS);
-        }
+    /**
+     * Selects a classic PE biome from independent climate, relief and
+     * geographic fields. All IDs are registered by Biome::init().
+     */
+    private function getClimateBiome($temperature, $rainfall, $mountainRegion, $height, $worldX, $worldZ){
+        $detail = $this->plainNoise->noise2D($worldX * 0.55, $worldZ * 0.55, true);
+        $wetland = $this->lakeRegionNoise->noise2D($worldX, $worldZ, true);
 
-        if($rainfall < 0.24){
-            if($temperature < 0.28){
-                return Biome::getBiome(Biome::ICE_PLAINS);
-            }elseif($temperature > 0.70){
-                return Biome::getBiome(Biome::DESERT);
-            }
-            return Biome::getBiome(Biome::PLAINS);
-        }elseif($rainfall < 0.44){
-            if($temperature < 0.28){
-                return Biome::getBiome(Biome::ICE_PLAINS);
-            }elseif($temperature > 0.73){
-                return Biome::getBiome(Biome::DESERT);
-            }
-            return Biome::getBiome(Biome::PLAINS);
-        }elseif($rainfall < 0.70){
-            if($temperature < 0.28){
-                return Biome::getBiome(Biome::TAIGA);
-            }elseif($temperature > 0.73){
-                return Biome::getBiome(Biome::BIRCH_FOREST);
-            }
-            return Biome::getBiome(Biome::FOREST);
+        if($temperature > 0.78 and $rainfall < 0.24){
+            return Biome::getBiome($detail > 0.25 ? Biome::MESA_PLATEAU : Biome::MESA);
         }
-
-        if($temperature < 0.30){
-            return Biome::getBiome(Biome::TAIGA);
-        }elseif($temperature > 0.78){
-            return Biome::getBiome(Biome::SWAMP);
+        if($temperature > 0.76 and $rainfall < 0.42){
+            return Biome::getBiome($detail > 0.38 ? Biome::SAVANNA_PLATEAU : Biome::SAVANNA);
         }
-        return Biome::getBiome(Biome::FOREST);
+        if($temperature > 0.72 and $rainfall > 0.72){
+            if($wetland > 0.78){
+                return Biome::getBiome(Biome::SWAMP);
+            }
+            return Biome::getBiome($detail > 0.35 ? Biome::JUNGLE_HILLS : ($detail < -0.35 ? Biome::JUNGLE_EDGE : Biome::JUNGLE));
+        }
+        if($temperature < 0.22){
+            if($mountainRegion > 0.58){
+                return Biome::getBiome(Biome::ICE_MOUNTAINS);
+            }
+            return Biome::getBiome($detail > 0.25 ? Biome::COLD_TAIGA : Biome::ICE_PLAINS);
+        }
+        if($mountainRegion > 0.68){
+            return Biome::getBiome($temperature < 0.42 ? Biome::EXTREME_HILLS_PLUS : Biome::MOUNTAINS);
+        }elseif($mountainRegion > 0.52){
+            return Biome::getBiome($detail > 0.25 ? Biome::FOREST_HILLS : Biome::SMALL_MOUNTAINS);
+        }
+        if($temperature < 0.38 and $rainfall > 0.48){
+            return Biome::getBiome($detail > 0.28 ? Biome::MEGA_TAIGA : Biome::TAIGA);
+        }
+        if($temperature > 0.38 and $temperature < 0.65 and $rainfall > 0.68){
+            return Biome::getBiome($detail > 0.38 ? Biome::ROOFED_FOREST : Biome::FOREST);
+        }
+        if($temperature > 0.42 and $temperature < 0.68 and $rainfall > 0.42){
+            return Biome::getBiome($detail > 0.48 ? Biome::BIRCH_FOREST_HILLS : Biome::BIRCH_FOREST);
+        }
+        if($height > 72 and $mountainRegion > 0.30){
+            return Biome::getBiome(Biome::EXTREME_HILLS_EDGE);
+        }
+        if($rainfall < 0.30){
+            return Biome::getBiome($temperature > 0.68 ? Biome::DESERT_HILLS : Biome::PLAINS);
+        }
+        if($wetland > 0.84 and $rainfall > 0.60){
+            return Biome::getBiome(Biome::MUSHROOM_ISLAND);
+        }
+        return Biome::getBiome($detail > 0.35 ? Biome::FOREST_HILLS : Biome::PLAINS);
     }
 
     public function init(ChunkManager $level, Random $random){
@@ -324,13 +337,29 @@ class Realistic extends Generator{
 
         $isBeach = false;
         if($height < self::WATER_HEIGHT - 3){
-            $biome = Biome::getBiome(Biome::OCEAN);
+            if($temperature < 0.22){
+                $biome = Biome::getBiome(Biome::FROZEN_OCEAN);
+            }elseif($height < 39.0){
+                $biome = Biome::getBiome(Biome::DEEP_OCEAN);
+            }else{
+                $biome = Biome::getBiome(Biome::OCEAN);
+            }
         }elseif($riverStrength > 0.72){
-            $biome = Biome::getBiome(Biome::RIVER);
+            $biome = Biome::getBiome($temperature < 0.22 ? Biome::FROZEN_RIVER : Biome::RIVER);
         }else{
             $isBeach = ($height >= self::WATER_HEIGHT - 4 and $height <= self::WATER_HEIGHT + 4
                 and $land > 0.20 and $land < 0.88);
-            $biome = $this->getClimateBiome($temperature, $rainfall, $mountainRegion);
+            if($isBeach){
+                if($temperature < 0.22){
+                    $biome = Biome::getBiome(Biome::COLD_BEACH);
+                }elseif($mountainRegion > 0.48){
+                    $biome = Biome::getBiome(Biome::STONE_BEACH);
+                }else{
+                    $biome = Biome::getBiome(Biome::BEACH);
+                }
+            }else{
+                $biome = $this->getClimateBiome($temperature, $rainfall, $mountainRegion, $height, $worldX, $worldZ);
+            }
         }
 
         return [
