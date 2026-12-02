@@ -26,7 +26,6 @@ use pocketmine\\block\\Dirt;
 use pocketmine\\block\\Gravel;
 use pocketmine\\block\\Stone;
 use pocketmine\\level\\Level;
-use pocketmine\\level\\populator\\Populator;
 use pocketmine\\math\\Vector3;
 use pocketmine\\utils\\Random;
 
@@ -229,20 +228,17 @@ class Density3D extends Generator{
             $this->caveNoise, 16, 128, 16, 4, 4, 4, $baseX, 0, $baseZ
         );
 
-        $surfaceHeights = [];
         for($x = 0; $x < 16; ++$x){
             for($z = 0; $z < 16; ++$z){
                 $worldX = $baseX + $x;
                 $worldZ = $baseZ + $z;
                 $control = $this->getSurfaceControl($worldX, $worldZ);
-                $surfaceHeights[$x][$z] = 0;
                 $biome = $control["biome"];
                 $chunk->setBiomeId($x, $z, $biome->getId());
                 $color = $biome->getColor();
                 $chunk->setBiomeColor($x, $z, ($color >> 16) & 0xff, ($color >> 8) & 0xff, $color & 0xff);
                 $chunk->setBlockId($x, 0, $z, Block::BEDROCK);
 
-                $foundSurface = false;
                 for($y = 1; $y <= 127; ++$y){
                     // Positive density means solid terrain. The vertical
                     // gradient anchors the volume to the 2D macro landform;
@@ -259,9 +255,7 @@ class Density3D extends Generator{
 
                     if($solid){
                         $chunk->setBlockId($x, $y, $z, Block::STONE);
-                        $surfaceHeights[$x][$z] = $y;
-                        $foundSurface = true;
-                    }elseif($y <= self::WATER_HEIGHT and !$foundSurface){
+                    }elseif($y <= self::WATER_HEIGHT){
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
                 }
