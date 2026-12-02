@@ -1560,7 +1560,7 @@ class Level implements ChunkManager, Metadatable{
 	 * @param Vector3 $motion
 	 * @param int     $delay
 	 */
-	public function dropItem(Vector3 $source, Item $item, Vector3 $motion = null, $delay = 10){
+	public function dropItem(Vector3 $source, Item $item, Vector3 $motion = null, $delay = 10, $logicalIdentity = null){
 		$motion = $motion === null ? new Vector3(lcg_value() * 0.2 - 0.1, 0.2, lcg_value() * 0.2 - 0.1) : $motion;
 		$itemTag = NBT::putItemHelper($item);
 		$itemTag->setName("Item");
@@ -1587,6 +1587,9 @@ class Level implements ChunkManager, Metadatable{
 				"PickupDelay" => new ShortTag("PickupDelay", $delay)
 			]));
 
+			if(is_string($logicalIdentity) and $logicalIdentity !== ""){
+				$itemEntity->setLogicalIdentity($logicalIdentity);
+			}
 			$itemEntity->spawnToAll();
 		}
 	}

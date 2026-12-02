@@ -42,6 +42,8 @@ class Item extends Entity{
 	protected $owner = null;
 	protected $thrower = null;
 	protected $pickupDelay = 0;
+	/** @var string|null Server-owned logical item identity; never sent in entity packets. */
+	protected $logicalIdentity = null;
 	/** @var ItemItem */
 	protected $item;
 
@@ -75,6 +77,12 @@ class Item extends Entity{
 			return;
 		}
 		$this->item = NBT::getItemHelper($this->namedtag->Item);
+		if(isset($this->namedtag->TerraCoreIdentity) and $this->namedtag->TerraCoreIdentity instanceof StringTag){
+			$identity = (string) $this->namedtag->TerraCoreIdentity->getValue();
+			if($identity !== ""){
+				$this->logicalIdentity = $identity;
+			}
+		}
 		if($this->item->getId() <= 0){
 			$this->close();
 			return;
@@ -167,6 +175,11 @@ class Item extends Entity{
 	public function saveNBT(){
 		parent::saveNBT();
 		$this->namedtag->Item = NBT::putItemHelper($this->item);
+		if($this->logicalIdentity !== null){
+			$this->namedtag->TerraCoreIdentity = new StringTag("TerraCoreIdentity", $this->logicalIdentity);
+		}else{
+			unset($this->namedtag->TerraCoreIdentity);
+		}
 		$this->namedtag->Health = new ShortTag("Health", $this->getHealth());
 		$this->namedtag->Age = new ShortTag("Age", $this->age);
 		$this->namedtag->PickupDelay = new ShortTag("PickupDelay", $this->pickupDelay);
@@ -181,6 +194,14 @@ class Item extends Entity{
 	/**
 	 * @return ItemItem
 	 */
+	public function getLogicalIdentity(){
+		return $this->logicalIdentity;
+	}
+
+	public function setLogicalIdentity($identity){
+		$this->logicalIdentity = is_string($identity) and $identity !== "" ? $identity : null;
+	}
+
 	public function getItem(){
 		return $this->item;
 	}

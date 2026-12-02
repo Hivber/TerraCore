@@ -1611,7 +1611,14 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 						$pk->target = $entity->getId();
 						$this->dataPacket($pk);
 
-						$this->inventory->addItem(clone $item);
+						$logicalIdentity = $entity->getLogicalIdentity();
+						if($logicalIdentity !== null){
+							if(!$this->inventory->addItemWithIdentity(clone $item, $logicalIdentity)){
+								continue;
+							}
+						}else{
+							$this->inventory->addItem(clone $item);
+						}
 						$entity->kill();
 					}
 				}
@@ -4225,7 +4232,20 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 
 		if(!$ev->getKeepInventory() and !$this->server->keepInventory){
 			foreach($ev->getDrops() as $item){
-				$this->level->dropItem($this, $item);
+				$logicalIdentity = null;
+				$identityCandidates = [];
+				if($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory){
+					foreach($this->inventory->getIdentityLedger()->toArray() as $entry){
+						$stored = $this->inventory->getItem($entry["slot"]);
+						if($stored->getId() === $item->getId() and (int) $stored->getDamage() === (int) $item->getDamage() and $stored->getCount() === $item->getCount() and $item->getId() === $entry["fallback_id"] and (int) $item->getDamage() === $entry["fallback_meta"]){
+							$identityCandidates[$entry["identifier"]] = true;
+						}
+					}
+				}
+				if(count($identityCandidates) === 1){
+					$logicalIdentity = key($identityCandidates);
+				}
+				$this->level->dropItem($this, $item, null, 10, $logicalIdentity);
 			}
 
 			if($this->inventory !== null){

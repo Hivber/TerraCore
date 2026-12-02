@@ -339,6 +339,82 @@ abstract class BaseInventory implements Inventory{
 		return $itemSlots;
 	}
 
+	/**
+	 * Inserts a dropped custom item without merging it into an ordinary fallback stack.
+	 * The operation is all-or-nothing; the server identity is written only after slot validation.
+	 */
+	public function addItemWithIdentity(Item $item, string $logicalIdentity) : bool{
+		if($logicalIdentity === "" or $item->getId() === Item::AIR or $item->getCount() <= 0){
+			return false;
+		}
+		$limit = min($item->getMaxStackSize(), $this->getMaxStackSize());
+		if($limit <= 0){
+			return false;
+		}
+		$fallbackId = $item->getId();
+		$fallbackMeta = (int) $item->getDamage();
+		$remaining = $item->getCount();
+		$plan = [];
+		for($slot = 0; $slot < ($this->getSize() - $this->getHotbarSize()) and $remaining > 0; ++$slot){
+			$current = $this->getItem($slot);
+			$entry = $this->identityLedger->get($slot);
+			if($entry !== null and $entry["identifier"] === $logicalIdentity and $entry["fallback_id"] === $fallbackId and $entry["fallback_meta"] === $fallbackMeta and $current->getId() === $fallbackId and (int) $current->getDamage() === $fallbackMeta and $current->getCount() < $limit){
+				$amount = min($remaining, $limit - $current->getCount());
+				$plan[$slot] = ["amount" => $amount, "existing" => true];
+				$remaining -= $amount;
+			}
+		}
+		for($slot = 0; $slot < ($this->getSize() - $this->getHotbarSize()) and $remaining > 0; ++$slot){
+			$current = $this->getItem($slot);
+			if($current->getId() === Item::AIR and !isset($plan[$slot])){
+				$amount = min($remaining, $limit);
+				$plan[$slot] = ["amount" => $amount, "existing" => false];
+				$remaining -= $amount;
+			}
+		}
+		if($remaining > 0){
+			return false;
+		}
+		$before = [];
+		foreach($plan as $slot => $change){
+			$before[$slot] = ["item" => $this->getItem($slot), "identity" => $this->identityLedger->get($slot)];
+		}
+		foreach($plan as $slot => $change){
+			$current = $this->getItem($slot);
+			$updated = clone $item;
+			$updated->setCount($change["existing"] ? $current->getCount() + $change["amount"] : $change["amount"]);
+			if(!$this->setItem($slot, $updated)){
+				foreach($before as $restoreSlot => $snapshot){
+					if($snapshot["item"]->getId() === Item::AIR){ unset($this->slots[$restoreSlot]); }
+					else{ $this->slots[$restoreSlot] = clone $snapshot["item"]; }
+					$this->identityLedger->clear($restoreSlot);
+					if($snapshot["identity"] !== null){
+						$old = $snapshot["identity"];
+						$this->identityLedger->set($restoreSlot, $old["identifier"], $old["fallback_id"], $old["fallback_meta"], $old["count"]);
+					}
+					$this->sendSlot($restoreSlot, $this->getViewers());
+				}
+				return false;
+			}
+			$actual = $this->getItem($slot);
+			if($actual->getId() !== $fallbackId or (int) $actual->getDamage() !== $fallbackMeta or $actual->getCount() !== $updated->getCount()){
+				foreach($before as $restoreSlot => $snapshot){
+					if($snapshot["item"]->getId() === Item::AIR){ unset($this->slots[$restoreSlot]); }
+					else{ $this->slots[$restoreSlot] = clone $snapshot["item"]; }
+					$this->identityLedger->clear($restoreSlot);
+					if($snapshot["identity"] !== null){
+						$old = $snapshot["identity"];
+						$this->identityLedger->set($restoreSlot, $old["identifier"], $old["fallback_id"], $old["fallback_meta"], $old["count"]);
+					}
+					$this->sendSlot($restoreSlot, $this->getViewers());
+				}
+				return false;
+			}
+			$this->identityLedger->set($slot, $logicalIdentity, $fallbackId, $fallbackMeta, $actual->getCount());
+		}
+		return true;
+	}
+
 	public function removeItem(...$slots){
 		/** @var Item[] $itemSlots */
 		/** @var Item[] $slots */
