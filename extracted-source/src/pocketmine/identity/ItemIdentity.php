@@ -22,7 +22,7 @@ class ItemIdentity{
     private $properties;
 
     public function __construct(string $identifier, string $itemClass, int $fallbackId, int $fallbackMeta = 0, array $properties = []){
-        if(!preg_match('/^[a-z0-9_.-]+:[a-z0-9_./-]+$/', $identifier)){
+        if(!preg_match('~^[a-z0-9_.-]+:[a-z0-9_./-]+$~', $identifier)){
             throw new \InvalidArgumentException("Invalid namespaced item identifier: " . $identifier);
         }
         if($itemClass === "" or !class_exists($itemClass) or !is_a($itemClass, \pocketmine\item\Item::class, true)){
