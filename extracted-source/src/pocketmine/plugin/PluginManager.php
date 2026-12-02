@@ -176,16 +176,16 @@ class PluginManager{
 	 * @param string $pluginName
 	 * @param string $file
 	 * @param string $reason
-	 * @param \\Throwable|null $exception
-	 * @throws \\RuntimeException
+	 * @param \Throwable|null $exception
+	 * @throws \RuntimeException
 	 */
-	private function abortCompatibilityStartup($pluginName, $file, $reason, \\Throwable $exception = null){
+	private function abortCompatibilityStartup($pluginName, $file, $reason, \Throwable $exception = null){
 		if(!$this->server->isExperimentalFeatureEnabled("php-plugin-compatibility")){
 			return;
 		}
 		$message = "[PHP插件兼容层] 插件加载失败，已阻止继续启动。插件: " . $pluginName . "；文件: " . $file . "；原因: " . $reason;
 		$this->server->getLogger()->critical($message);
-		throw new \\RuntimeException($message, 0, $exception);
+		throw new \RuntimeException($message, 0, $exception);
 	}
 
 	/**
