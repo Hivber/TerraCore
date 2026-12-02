@@ -3400,6 +3400,13 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 					break;
 				}
 				$dropItem = $this->inventory->getItem($slot);
+				$logicalIdentity = null;
+				if($this->inventory instanceof \pocketmine\inventory\BaseInventory){
+					$identityEntry = $this->inventory->getIdentityLedger()->get($slot);
+					if($identityEntry !== null and $dropItem->getId() === $identityEntry["fallback_id"] and (int) $dropItem->getDamage() === $identityEntry["fallback_meta"] and $dropItem->getCount() === $identityEntry["count"]){
+						$logicalIdentity = $identityEntry["identifier"];
+					}
+				}
 				$ev = new PlayerDropItemEvent($this, $dropItem);
 				$this->server->getPluginManager()->callEvent($ev);
 				if($ev->isCancelled()){
@@ -3411,7 +3418,10 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 				//$this->inventory->setItemInHand(Item::get(Item::AIR, 0, 1));
 				$motion = $this->getDirectionVector()->multiply(0.4);
 
-				$this->level->dropItem($this->add(0, 1.3, 0), $dropItem, $motion, 40);
+				if($logicalIdentity !== null and ($dropItem->getId() !== $identityEntry["fallback_id"] or (int) $dropItem->getDamage() !== $identityEntry["fallback_meta"] or $dropItem->getCount() !== $identityEntry["count"])){
+					$logicalIdentity = null;
+				}
+				$this->level->dropItem($this->add(0, 1.3, 0), $dropItem, $motion, 40, $logicalIdentity);
 
 				$this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_ACTION, false);
 				break;
@@ -3615,10 +3625,18 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 					$this->inventory->setItem($slot, $newItem);
 				}
 
-				$extraItem = $this->inventory->addItem($recipe->getResult());
-				if(count($extraItem) > 0){
-					foreach($extraItem as $item){
-						$this->level->dropItem($this, $item);
+				$recipeResult = $recipe->getResult();
+				$recipeIdentity = $this->server->getIdentityRegistry()->getItemForItem($recipeResult);
+				if($recipeIdentity !== null){
+					if(!$this->inventory->addItemWithIdentity($recipeResult, $recipeIdentity->getIdentifier())){
+						$this->level->dropItem($this, $recipeResult, null, 10, $recipeIdentity->getIdentifier());
+					}
+				}else{
+					$extraItem = $this->inventory->addItem($recipeResult);
+					if(count($extraItem) > 0){
+						foreach($extraItem as $item){
+							$this->level->dropItem($this, $item);
+						}
 					}
 				}
 
