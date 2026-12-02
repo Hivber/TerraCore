@@ -7,28 +7,28 @@
  * climate/biome classification only; it never determines terrain height.
  */
 
-namespace pocketmine\\level\\generator\\density3d;
+namespace pocketmine\level\generator\density3d;
 
-use pocketmine\\block\\Block;
-use pocketmine\\block\\CoalOre;
-use pocketmine\\block\\DiamondOre;
-use pocketmine\\block\\Dirt;
-use pocketmine\\block\\GoldOre;
-use pocketmine\\block\\Gravel;
-use pocketmine\\block\\IronOre;
-use pocketmine\\block\\LapisOre;
-use pocketmine\\block\\RedstoneOre;
-use pocketmine\\block\\Stone;
-use pocketmine\\level\\ChunkManager;
-use pocketmine\\level\\Level;
-use pocketmine\\level\\generator\\biome\\Biome;
-use pocketmine\\level\\generator\\Generator;
-use pocketmine\\level\\generator\\noise\\Perlin;
-use pocketmine\\level\\generator\\object\\OreType;
-use pocketmine\\level\\generator\\populator\\GroundCover;
-use pocketmine\\level\\generator\\populator\\Ore;
-use pocketmine\\math\\Vector3;
-use pocketmine\\utils\\Random;
+use pocketmine\block\Block;
+use pocketmine\block\CoalOre;
+use pocketmine\block\DiamondOre;
+use pocketmine\block\Dirt;
+use pocketmine\block\GoldOre;
+use pocketmine\block\Gravel;
+use pocketmine\block\IronOre;
+use pocketmine\block\LapisOre;
+use pocketmine\block\RedstoneOre;
+use pocketmine\block\Stone;
+use pocketmine\level\ChunkManager;
+use pocketmine\level\Level;
+use pocketmine\level\generator\biome\Biome;
+use pocketmine\level\generator\Generator;
+use pocketmine\level\generator\noise\Perlin;
+use pocketmine\level\generator\object\OreType;
+use pocketmine\level\generator\populator\GroundCover;
+use pocketmine\level\generator\populator\Ore;
+use pocketmine\math\Vector3;
+use pocketmine\utils\Random;
 
 class Density3D extends Generator{
 
