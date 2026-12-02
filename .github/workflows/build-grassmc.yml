@@ -57,6 +57,7 @@ jobs:
           composer update --working-dir=extracted-source --no-dev --prefer-dist --no-interaction --no-progress
           test -f extracted-source/vendor/autoload.php
           test -f extracted-source/vendor/nikic/php-parser/lib/PhpParser/ParserFactory.php
+          grep -q '"nikic/php-parser": "4.19.5"' extracted-source/composer.json
 
       - name: Validate PHP source syntax
         shell: bash
@@ -66,6 +67,7 @@ jobs:
           # as a reserved identifier. Keep it unchanged in the PHAR; exclude
           # only this known legacy file from the syntax-only gate.
           find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' -print0 | xargs -0 -P 2 -n1 php -l
+          php -d phar.readonly=0 extracted-source/tests/php-plugin-compatibility.php
 
       - name: Validate TerraCore YAML configuration templates
         shell: bash
@@ -99,6 +101,8 @@ jobs:
           done
           grep -Fq 'private function loadExperimentalConfig' extracted-source/src/pocketmine/Server.php
           grep -Fq 'private function logExperimentalWarnings' extracted-source/src/pocketmine/Server.php
+          grep -Fq 'class PhpPluginCompatibility' extracted-source/src/pocketmine/plugin/PhpPluginCompatibility.php
+          grep -Fq 'PhpPluginCompatibility::prepare' extracted-source/src/pocketmine/plugin/PharPluginLoader.php
           grep -Fq '[实验性功能]' extracted-source/src/pocketmine/Server.php
           grep -Fq 'experimentalFlags["realistic-terrain"]' extracted-source/src/pocketmine/Server.php
           grep -Fq 'class Realistic extends Generator' extracted-source/src/pocketmine/level/generator/realistic/Realistic.php
