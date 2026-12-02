@@ -150,8 +150,113 @@ class SimpleTransactionGroup implements TransactionGroup{
 			return false;
 		}
 
+		// Snapshot custom identities before any slot is mutated. The ledger is
+		// authoritative; packet/NBT markers supplied by the client are ignored.
+		$identityPools = [];
+		$identityDestinations = [];
+		$customSourceFound = false;
+		foreach($this->transactions as $transaction){
+			$inventory = $transaction->getInventory();
+			if(!($inventory instanceof PlayerInventory)){
+				continue;
+			}
+			$slot = $transaction->getSlot();
+			$entry = $inventory->getIdentityLedger()->get($slot);
+			$source = $transaction->getSourceItem();
+			$target = $transaction->getTargetItem();
+			if($entry !== null and $source->getId() === $entry["fallback_id"] and (int) $source->getDamage() === $entry["fallback_meta"]){
+				$customSourceFound = true;
+				$remaining = ($target->getId() === $entry["fallback_id"] and (int) $target->getDamage() === $entry["fallback_meta"]) ? $target->getCount() : 0;
+				$moved = max(0, $source->getCount() - $remaining);
+				if($moved > 0){
+					$key = $entry["identifier"] . "|" . $entry["fallback_id"] . ":" . $entry["fallback_meta"];
+					if(!isset($identityPools[$key])){
+						$identityPools[$key] = ["entry" => $entry, "count" => 0];
+					}
+					$identityPools[$key]["count"] += $moved;
+				}
+			}
+			if($target->getId() !== Item::AIR){
+				$sourceCount = ($source->getId() === $target->getId() and $source->getDamage() === $target->getDamage()) ? $source->getCount() : 0;
+				$added = max(0, $target->getCount() - $sourceCount);
+				if($added > 0){
+					$identityDestinations[] = ["inventory" => $inventory, "slot" => $slot, "item" => $target, "added" => $added, "source" => $source];
+				}
+			}
+		}
+
+		// This first ledger implementation deliberately fails closed for
+		// cross-container transfers. Container/tile persistence needs its own
+		// identity ledger before custom items can safely enter those inventories.
+		if($customSourceFound){
+			foreach($this->transactions as $transaction){
+				if(!($transaction->getInventory() instanceof PlayerInventory)){
+					$target = $transaction->getTargetItem();
+					if($target->getId() !== Item::AIR){
+						foreach($identityPools as $pool){
+							$entry = $pool["entry"];
+							if($target->getId() === $entry["fallback_id"] and (int) $target->getDamage() === $entry["fallback_meta"]){
+								foreach($this->inventories as $inventory){
+									if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
+									}
+								return false;
+							}
+						}
+					}
+				}
+			}
+		}
+
+		// Validate that all custom stack counts can be transferred without
+		// confusing a custom stack with an ordinary vanilla fallback stack.
+		$destinationTotals = [];
+		foreach($identityDestinations as $destination){
+			$item = $destination["item"];
+			foreach($identityPools as $key => $pool){
+				$entry = $pool["entry"];
+				if($item->getId() === $entry["fallback_id"] and (int) $item->getDamage() === $entry["fallback_meta"]){
+					$sourceItem = $destination["source"];
+					$ledgerEntry = $destination["inventory"]->getIdentityLedger()->get($destination["slot"]);
+					if($sourceItem->getCount() > 0 and $ledgerEntry === null and $sourceItem->getId() === $entry["fallback_id"] and (int) $sourceItem->getDamage() === $entry["fallback_meta"]){
+						foreach($this->inventories as $inventory){
+							if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
+						}
+						return false;
+					}
+					if(!isset($destinationTotals[$key])){ $destinationTotals[$key] = 0; }
+					$destinationTotals[$key] += $destination["added"];
+				}
+			}
+		}
+		foreach($identityPools as $key => $pool){
+			if($pool["count"] !== (isset($destinationTotals[$key]) ? $destinationTotals[$key] : 0)){
+				foreach($this->inventories as $inventory){
+					if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
+				}
+				return false;
+			}
+		}
+
 		foreach($this->transactions as $transaction){
 			$transaction->getInventory()->setItem($transaction->getSlot(), $transaction->getTargetItem());
+		}
+
+		// Rebuild destination slot entries from the pre-transaction ledger.
+		foreach($identityDestinations as $destination){
+			$item = $destination["item"];
+			foreach($identityPools as $key => $pool){
+				$entry = $pool["entry"];
+				if($item->getId() === $entry["fallback_id"] and (int) $item->getDamage() === $entry["fallback_meta"]){
+					$destination["inventory"]->getIdentityLedger()->set(
+						$destination["slot"],
+						$entry["identifier"],
+						$entry["fallback_id"],
+						$entry["fallback_meta"],
+						$item->getCount()
+					);
+					break;
+				}
+			}
 		}
 
 		$this->hasExecuted = true;
