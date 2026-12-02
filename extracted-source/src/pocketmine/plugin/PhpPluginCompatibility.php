@@ -2,6 +2,7 @@
 
 namespace pocketmine\plugin;
 
+use Composer\Semver\Semver;
 use PhpParser\Error;
 use PhpParser\Lexer\Emulative;
 use PhpParser\Node;
@@ -47,6 +48,20 @@ class PhpPluginCompatibility{
 
 		try{
 			$phar = new \Phar($archive);
+			if(isset($phar["composer.json"])){
+				$manifest = json_decode($phar["composer.json"]->getContent(), true);
+				if(is_array($manifest) and isset($manifest["require"]["php"]) and is_string($manifest["require"]["php"])){
+					$constraint = $manifest["require"]["php"];
+					try{
+						$phpRequirementMet = Semver::satisfies(PHP_VERSION, $constraint);
+					}catch(\Throwable $e){
+						throw new \RuntimeException("Invalid composer.json PHP requirement: " . $constraint, 0, $e);
+					}
+					if(!$phpRequirementMet){
+						throw new \RuntimeException("Plugin requires PHP " . $constraint . "; current server runtime is PHP " . PHP_VERSION);
+					}
+				}
+			}
 			$prefix = "phar://" . str_replace("\\", "/", $archive) . "/";
 			$iterator = new \RecursiveIteratorIterator($phar, \RecursiveIteratorIterator::SELF_FIRST);
 			$totalBytes = 0;
