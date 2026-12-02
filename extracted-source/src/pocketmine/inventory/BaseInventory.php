@@ -299,6 +299,7 @@ abstract class BaseInventory implements Inventory{
 		/** @var Item[] $itemSlots */
 		/** @var Item[] $slots */
 		$itemSlots = [];
+		$identityLeftovers = [];
 		foreach($slots as $slot){
 			if(!($slot instanceof Item)){
 				throw new \InvalidArgumentException("Expected Item[], got ".gettype($slot));
@@ -307,7 +308,7 @@ abstract class BaseInventory implements Inventory{
 				$identity = Server::getInstance()->getIdentityRegistry()->getItemForItem($slot);
 				if($identity !== null){
 					if(!$this->addItemWithIdentity(clone $slot, $identity->getIdentifier())){
-						$itemSlots[] = clone $slot;
+						$identityLeftovers[] = clone $slot;
 					}
 				}else{
 					$itemSlots[] = clone $slot;
@@ -359,7 +360,7 @@ abstract class BaseInventory implements Inventory{
 			}
 		}
 
-		return $itemSlots;
+		return array_merge($identityLeftovers, $itemSlots);
 	}
 
 	/**
