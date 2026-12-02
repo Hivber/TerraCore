@@ -37,8 +37,8 @@ experimental:
   # PHP 插件语法兼容层默认关闭；开启后按 PHP 7.2.8 运行时检查并转换受支持语法。
   php-plugin-compatibility: false
 
-  # Mods 预留开关：当前没有 Mod Loader；true/false 均不会加载 Mod。
-  mods: true
+  # Mods 预留开关：当前尚未实现 Server Mod Loader；开启也不会加载 Mod。默认关闭。
+  mods: false
 
   # 兼容性预留项：目前不控制地形生成器；true/false 均继续使用 Normal。
   newterrain: false

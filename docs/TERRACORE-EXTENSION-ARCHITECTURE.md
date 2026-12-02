@@ -1,6 +1,6 @@
 # TerraCore 0.14X Extension Architecture
 
-Status: architecture baseline; server-side logical item identity foundations and selected lifecycle paths are implemented. Client Mods, negotiated capabilities, packet projection, and complete custom item behavior remain unfinished.
+Status: architecture baseline; server-side logical item identity foundations and selected lifecycle paths are implemented. Client Mods, negotiated capabilities, packet projection, and complete custom item behavior remain unfinished. The Server Mod directory exists, but its loader is not implemented; the experimental `mods` switch is reserved and defaults off.
 
 ## 1. Three extension layers
 
@@ -49,7 +49,7 @@ Player inventories maintain a server-side slot identity ledger alongside the ord
 
 All authoritative PlayerInventory writes update the ledger. Existing identities are preserved for same-type stack reductions. Inventory transaction groups snapshot identity sources before applying a transaction, then transfer the identity to destination player slots only when the moved stack counts and fallback tuple reconcile exactly.
 
-The first implementation fails closed for ambiguous merges into an ordinary vanilla stack and for cross-container transfers involving custom items. This is intentional: chest, furnace, hopper, death-drop, pickup, crafting, and other inventory holders need equivalent identity persistence and transaction reconciliation before those routes can safely carry custom items. Do not bypass this guard or infer identity from a client-provided NBT marker.
+The server-side ledger now covers player inventories and the supported tile inventories (chest, furnace, brewing stand, dispenser, dropper, and hopper). Tile ledgers are persisted separately from legacy item NBT and restored only after the corresponding item slots have loaded and passed tuple/count validation. Inventory reads rehydrate registered custom PHP item classes from the ledger. Exact identity transfer is connected to regular inventory transactions (including double-chest side-slot normalization), hopper movement, player drops, death drops, dropped-item pickup, registered crafting outputs, and item-frame storage/removal/break drops. Ambiguous fallback merges and unresolvable transaction paths remain fail-closed. Do not bypass this guard or infer identity from a client-provided NBT marker.
 
 The ledger is authoritative; an item NBT marker is only a repairable serialization hint. Rewriting markers into network-visible item NBT is deferred until outbound packet projection can strip the marker for vanilla clients and inbound transaction matching can normalize it without weakening other NBT checks.
 
@@ -86,7 +86,7 @@ class MagicSwordPlugin extends PluginBase{
 }
 ```
 
-This API currently provides registration, collision-checked fallback mapping, and server-side class-to-identity lookup. Inventory reads also rehydrate a persisted logical identity into the registered PHP item class after validating its fallback ID, metadata, and stack count; custom classes may provide a static `fromFallback(Item $item)` factory when their constructor is non-standard. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a client-specific outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
+This API currently provides registration, collision-checked fallback mapping, server-side class-to-identity lookup, and lazy rehydration of the registered PHP item class from a validated inventory ledger. Inventory reads also rehydrate a persisted logical identity into the registered PHP item class after validating its fallback ID, metadata, and stack count; custom classes may provide a static `fromFallback(Item $item)` factory when their constructor is non-standard. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a client-specific outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
 
 ## 6. Shared APIs (target contracts)
 
