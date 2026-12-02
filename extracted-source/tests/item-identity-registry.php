@@ -12,14 +12,14 @@ namespace pocketmine\item {
 }
 
 namespace {
-    require __DIR__ . "/../src/pocketmine/identity/FallbackMapper.php";
-    require __DIR__ . "/../src/pocketmine/identity/ItemIdentity.php";
-    require __DIR__ . "/../src/pocketmine/identity/IdentityRegistry.php";
-
     use pocketmine\identity\FallbackMapper;
     use pocketmine\identity\IdentityRegistry;
     use pocketmine\identity\ItemIdentity;
     use pocketmine\item\FixtureMagicSword;
+
+    require __DIR__ . "/../src/pocketmine/identity/FallbackMapper.php";
+    require __DIR__ . "/../src/pocketmine/identity/ItemIdentity.php";
+    require __DIR__ . "/../src/pocketmine/identity/IdentityRegistry.php";
 
     $mapper = new FallbackMapper();
     $mapper->register("pe014-vanilla", "example:magic_sword", 268, 0);
