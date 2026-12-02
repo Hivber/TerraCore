@@ -312,6 +312,9 @@ class PluginManager{
 							}
 						}
 					}catch(\Throwable $e){
+						if($this->server->isExperimentalFeatureEnabled("php-plugin-compatibility") and strpos($e->getMessage(), "[PHP插件兼容层]") === 0){
+							throw $e;
+						}
 						$this->abortCompatibilityStartup(basename($file), $file, $e->getMessage(), $e);
 						$this->server->getLogger()->error($this->server->getLanguage()->translateString("pocketmine.plugin.fileError", [$file, $directory, $e->getMessage()]));
 						$this->server->getLogger()->logException($e);
