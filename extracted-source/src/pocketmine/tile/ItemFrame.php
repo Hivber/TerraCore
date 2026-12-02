@@ -67,20 +67,31 @@ class ItemFrame extends Spawnable{
 		return NBT::getItemHelper($this->namedtag->Item);
 	}
 
-	/** Returns the server-owned logical identity without exposing it in spawn NBT. */
+	/** Returns a validated server-owned logical identity without exposing it in spawn NBT. */
 	public function getLogicalIdentity(){
-		return isset($this->namedtag->TerraCoreIdentity) and $this->namedtag->TerraCoreIdentity instanceof StringTag ? (string) $this->namedtag->TerraCoreIdentity->getValue() : null;
+		if(!isset($this->namedtag->TerraCoreIdentity) or !($this->namedtag->TerraCoreIdentity instanceof StringTag)){
+			return null;
+		}
+		$identifier = (string) $this->namedtag->TerraCoreIdentity->getValue();
+		$item = $this->getItem();
+		$identity = Server::getInstance()->getIdentityRegistry()->getItem($identifier);
+		if($identity === null or $item->getId() !== $identity->getFallbackId() or (int) $item->getDamage() !== $identity->getFallbackMeta()){
+			return null;
+		}
+		return $identifier;
 	}
 
 	public function setItem(Item $item, bool $setChanged = true, $logicalIdentity = null){
 		$nbtItem = NBT::putItemHelper($item);
 		$nbtItem->setName("Item");
 		$this->namedtag->Item = $nbtItem;
+		$registry = Server::getInstance()->getIdentityRegistry();
 		if($logicalIdentity === null){
-			$identity = Server::getInstance()->getIdentityRegistry()->getItemForItem($item);
+			$identity = $registry->getItemForItem($item);
 			$logicalIdentity = $identity === null ? null : $identity->getIdentifier();
 		}
-		if(is_string($logicalIdentity) and $logicalIdentity !== ""){
+		$identity = is_string($logicalIdentity) and $logicalIdentity !== "" ? $registry->getItem($logicalIdentity) : null;
+		if($identity !== null and $item->getId() === $identity->getFallbackId() and (int) $item->getDamage() === $identity->getFallbackMeta()){
 			$this->namedtag->TerraCoreIdentity = new StringTag("TerraCoreIdentity", $logicalIdentity);
 		}else{
 			unset($this->namedtag->TerraCoreIdentity);
