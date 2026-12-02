@@ -51,7 +51,7 @@ All authoritative PlayerInventory writes update the ledger. Existing identities 
 
 The server-side ledger now covers player inventories and the supported tile inventories (chest, furnace, brewing stand, dispenser, dropper, and hopper). Tile ledgers are persisted separately from legacy item NBT and restored only after the corresponding item slots have loaded and passed tuple/count validation. Inventory reads rehydrate registered custom PHP item classes from the ledger. Exact identity transfer is connected to regular inventory transactions (including double-chest side-slot normalization), hopper movement, player drops, death drops, dropped-item pickup, registered crafting outputs, and item-frame storage/removal/break drops. Ambiguous fallback merges and unresolvable transaction paths remain fail-closed. Do not bypass this guard or infer identity from a client-provided NBT marker.
 
-The ledger is authoritative; an item NBT marker is only a repairable serialization hint. Rewriting markers into network-visible item NBT is deferred until outbound packet projection can strip the marker for vanilla clients and inbound transaction matching can normalize it without weakening other NBT checks.
+The ledger is authoritative. Player and container item stacks do not depend on a client-visible marker; dropped-item entities and item frames persist their logical identity in separate server-side root tags, which are not included in their PE 0.14 spawn representations. Client-specific item markers and packet projection remain deferred until a compatible capability handshake and outbound/inbound packet normalization are implemented.
 
 ## 5. Block identity and persistence
 
@@ -61,7 +61,7 @@ The world storage layer must preserve logical block identity and required state.
 
 Do not implement custom blocks by globally aliasing a vanilla block ID or by storing identity only in transient memory.
 
-## 6.1 Current PHP plugin registration API
+## 6. Current PHP plugin registration API
 
 The current server exposes the registry through `Server::getIdentityRegistry()`. A plugin can register a namespaced identity during `onEnable()` and instantiate its own Item subclass:
 
@@ -88,7 +88,7 @@ class MagicSwordPlugin extends PluginBase{
 
 This API currently provides registration, collision-checked fallback mapping, server-side class-to-identity lookup, and lazy rehydration of the registered PHP item class from a validated inventory ledger. Inventory reads also rehydrate a persisted logical identity into the registered PHP item class after validating its fallback ID, metadata, and stack count; custom classes may provide a static `fromFallback(Item $item)` factory when their constructor is non-standard. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a client-specific outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
 
-## 6. Shared APIs (target contracts)
+## 7. Shared APIs (target contracts)
 
 - `IdentityRegistry`: register and resolve namespaced logical identities.
 - `FallbackMapper`: reserve and resolve per-client-profile fallback tuples.
@@ -99,7 +99,7 @@ This API currently provides registration, collision-checked fallback mapping, se
 
 These are target API names, not a claim that the current repository already implements them.
 
-## 7. Initial implementation order
+## 8. Initial implementation order
 
 1. Inspect the existing item, block, inventory, NBT, packet, chunk, and save/load paths.
 2. Implement a server-side logical item identity registry and collision-safe fallback mapper without changing vanilla behavior.
@@ -110,7 +110,7 @@ These are target API names, not a claim that the current repository already impl
 7. Design custom block identity storage separately; do not reuse item NBT assumptions.
 8. Add entity identity and client projection after item/block foundations are stable.
 
-## 8. Compatibility and release constraints
+## 9. Compatibility and release constraints
 
 - Target the bundled PHP 7.2.8 ZTS runtime; avoid syntax or APIs unavailable there.
 - Preserve existing Genisys/PocketMine plugin API and PHAR naming.
