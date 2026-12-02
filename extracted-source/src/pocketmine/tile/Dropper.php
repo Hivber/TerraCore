@@ -59,6 +59,7 @@ class Dropper extends Spawnable implements InventoryHolder, Container, Nameable{
 		for($i = 0; $i < $this->getSize(); ++$i){
 			$this->inventory->setItem($i, $this->getItem($i));
 		}
+		$this->restoreInventoryIdentityLedger();
 
 		$this->scheduleUpdate();
 	}
@@ -82,6 +83,7 @@ class Dropper extends Spawnable implements InventoryHolder, Container, Nameable{
 		for($index = 0; $index < $this->getSize(); ++$index){
 			$this->setItem($index, $this->inventory->getItem($index));
 		}
+		$this->saveInventoryIdentityLedger();
 	}
 
 	/**
