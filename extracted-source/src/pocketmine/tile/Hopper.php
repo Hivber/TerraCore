@@ -136,12 +136,12 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 				$item = clone $inventory->getItem($sourceSlot);
 				$item->setCount(1);
 				$identity = null;
-				if($inventory instanceof \\pocketmine\\inventory\\BaseInventory and !($inventory instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+				if($inventory instanceof \pocketmine\inventory\BaseInventory and !($inventory instanceof \pocketmine\inventory\DoubleChestInventory)){
 					$identity = $inventory->getIdentityLedger()->get($sourceSlot);
 				}
 				$added = false;
 				if($identity !== null){
-					if($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory and !($this->inventory instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+					if($this->inventory instanceof \pocketmine\inventory\BaseInventory and !($this->inventory instanceof \pocketmine\inventory\DoubleChestInventory)){
 						$added = $this->inventory->addItemWithIdentity($item, $identity["identifier"]);
 					}
 				}else{
@@ -175,12 +175,12 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 					$targetItem = clone $item;
 					$targetItem->setCount(1);
 					$identity = null;
-					if($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory and !($this->inventory instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+					if($this->inventory instanceof \pocketmine\inventory\BaseInventory and !($this->inventory instanceof \pocketmine\inventory\DoubleChestInventory)){
 						$identity = $this->inventory->getIdentityLedger()->get($sourceSlot);
 					}
 					$added = false;
 					if($identity !== null){
-						if($inv instanceof \\pocketmine\\inventory\\BaseInventory and !($inv instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+						if($inv instanceof \pocketmine\inventory\BaseInventory and !($inv instanceof \pocketmine\inventory\DoubleChestInventory)){
 							$added = $inv->addItemWithIdentity($targetItem, $identity["identifier"]);
 						}
 					}else{
