@@ -131,14 +131,33 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 		$source = $this->getLevel()->getTile($this->getBlock()->getSide(Vector3::SIDE_UP));
 		if($source instanceof Tile and $source instanceof InventoryHolder){
 			$inventory = $source->getInventory();
-			$item = clone $inventory->getItem($inventory->firstOccupied());
-			$item->setCount(1);
-			if($this->inventory->canAddItem($item)){
-				$this->inventory->addItem($item);
-				$inventory->removeItem($item);
-				$this->resetCooldownTicks();
-				if($source instanceof Hopper){
-					$source->resetCooldownTicks();
+			$sourceSlot = $inventory->firstOccupied();
+			if($sourceSlot >= 0){
+				$item = clone $inventory->getItem($sourceSlot);
+				$item->setCount(1);
+				$identity = null;
+				if($inventory instanceof \\pocketmine\\inventory\\BaseInventory and !($inventory instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+					$identity = $inventory->getIdentityLedger()->get($sourceSlot);
+				}
+				$added = false;
+				if($identity !== null){
+					if($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory and !($this->inventory instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+						$added = $this->inventory->addItemWithIdentity($item, $identity["identifier"]);
+					}
+				}else{
+					if($this->inventory->canAddItem($item)){
+						$this->inventory->addItem($item);
+						$added = true;
+					}
+				}
+				if($added){
+					$remaining = clone $inventory->getItem($sourceSlot);
+					$remaining->setCount($remaining->getCount() - 1);
+					$inventory->setItem($sourceSlot, $remaining->getCount() > 0 ? $remaining : Item::get(Item::AIR, null, 0));
+					$this->resetCooldownTicks();
+					if($source instanceof Hopper){
+						$source->resetCooldownTicks();
+					}
 				}
 			}
 		}
@@ -149,23 +168,37 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 			$target = $this->getLevel()->getTile($this->getBlock()->getSide($this->getBlock()->getDamage()));
 			if($target instanceof Tile and $target instanceof InventoryHolder){
 				$inv = $target->getInventory();
-				foreach($this->inventory->getContents() as $item){
+				foreach($this->inventory->getContents() as $sourceSlot => $item){
 					if($item->getId() === Item::AIR or $item->getCount() < 1){
 						continue;
 					}
 					$targetItem = clone $item;
 					$targetItem->setCount(1);
-
-					if($inv->canAddItem($targetItem)){
-						$inv->addItem($targetItem);
-						$this->inventory->removeItem($targetItem);
+					$identity = null;
+					if($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory and !($this->inventory instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+						$identity = $this->inventory->getIdentityLedger()->get($sourceSlot);
+					}
+					$added = false;
+					if($identity !== null){
+						if($inv instanceof \\pocketmine\\inventory\\BaseInventory and !($inv instanceof \\pocketmine\\inventory\\DoubleChestInventory)){
+							$added = $inv->addItemWithIdentity($targetItem, $identity["identifier"]);
+						}
+					}else{
+						if($inv->canAddItem($targetItem)){
+							$inv->addItem($targetItem);
+							$added = true;
+						}
+					}
+					if($added){
+						$remaining = clone $this->inventory->getItem($sourceSlot);
+					$remaining->setCount($remaining->getCount() - 1);
+						$this->inventory->setItem($sourceSlot, $remaining->getCount() > 0 ? $remaining : Item::get(Item::AIR, null, 0));
 						$this->resetCooldownTicks();
 						if($target instanceof Hopper){
 							$target->resetCooldownTicks();
 						}
 						break;
 					}
-
 				}
 			}
 		}
