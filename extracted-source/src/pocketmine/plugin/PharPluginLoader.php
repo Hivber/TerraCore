@@ -53,24 +53,34 @@ class PharPluginLoader implements PluginLoader{
 	public function loadPlugin($file){
 		if(($description = $this->getPluginDescription($file)) instanceof PluginDescription){
 			$this->server->getLogger()->info($this->server->getLanguage()->translateString("pocketmine.plugin.load", [$description->getFullName()]));
-			$dataFolder = dirname($file) . DIRECTORY_SEPARATOR . $description->getName();
+			$sourceFile = $file;
+			$dataFolder = dirname($sourceFile) . DIRECTORY_SEPARATOR . $description->getName();
 			if(file_exists($dataFolder) and !is_dir($dataFolder)){
-				throw new \InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
+				throw new \\InvalidStateException("Projected dataFolder '" . $dataFolder . "' for " . $description->getName() . " exists and is not a directory");
 			}
-			$file = "phar://$file";
+			if($this->server->isExperimentalFeatureEnabled("php-plugin-compatibility")){
+				$autoload = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . "vendor" . DIRECTORY_SEPARATOR . "autoload.php";
+				if(!is_file($autoload)){
+					throw new \\RuntimeException("PHP插件兼容层缺少 PHP-Parser 依赖文件: " . $autoload);
+				}
+				require_once $autoload;
+				$cacheRoot = $this->server->getDataPath() . "plugin-compat-cache";
+				$file = PhpPluginCompatibility::prepare($sourceFile, $cacheRoot);
+				$file = rtrim($file, "/\\\\") . DIRECTORY_SEPARATOR;
+			}else{
+				$file = "phar://$sourceFile";
+			}
 			$className = $description->getMain();
 			$this->server->getLoader()->addPath("$file/src");
 
 			if(class_exists($className, true)){
 				$plugin = new $className();
 				$this->initPlugin($plugin, $description, $dataFolder, $file);
-
 				return $plugin;
 			}else{
 				throw new PluginException("Couldn't load plugin " . $description->getName() . ": main class not found");
 			}
 		}
-
 		return null;
 	}
 
