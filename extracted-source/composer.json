@@ -1,0 +1,15 @@
+{
+  "name": "terracore/plugin-compatibility",
+  "description": "Runtime parser dependency for TerraCore PHP 7.2 plugin compatibility",
+  "type": "project",
+  "require": {
+    "php": ">=7.2.8",
+    "nikic/php-parser": "4.19.5"
+  },
+  "config": {
+    "platform": {
+      "php": "7.2.8"
+    },
+    "sort-packages": true
+  }
+}
