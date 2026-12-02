@@ -8,6 +8,7 @@ namespace pocketmine\item {
         private $count;
         private $tags = "";
         public function __construct($id, $damage = 0, $count = 1){ $this->id = $id; $this->damage = $damage; $this->count = $count; }
+        public static function get($id, $damage = 0, $count = 1){ return new self($id, $damage, $count); }
         public function getId(){ return $this->id; }
         public function getDamage(){ return $this->damage; }
         public function setDamage($damage){ $this->damage = $damage; return $this; }
@@ -68,6 +69,10 @@ namespace {
     $rehydrated = $registry->restoreItem(new \pocketmine\item\Item(268, 0, 2), "example:magic_sword");
     if(!($rehydrated instanceof FixtureMagicSword) or $rehydrated->getCount() !== 2){
         throw new RuntimeException("Logical identity did not restore the registered PHP item class");
+    }
+    $created = $registry->createItem("example:magic_sword", 3);
+    if(!($created instanceof FixtureMagicSword) or $created->getCount() !== 3){
+        throw new RuntimeException("Registry factory did not create the registered custom item class");
     }
     $duplicateRejected = false;
     try{

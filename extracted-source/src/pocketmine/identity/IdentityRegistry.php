@@ -51,6 +51,16 @@ class IdentityRegistry{
         return $item instanceof Item ? $item : $fallbackItem;
     }
 
+    /** Creates a registered custom item using its declared PE 0.14 fallback representation. */
+    public function createItem(string $identifier, int $count = 1){
+        $identity = $this->getItem($identifier);
+        if($identity === null or $count <= 0){
+            return null;
+        }
+        $fallback = Item::get($identity->getFallbackId(), $identity->getFallbackMeta(), $count);
+        return $identity->createItem($fallback);
+    }
+
     /**
      * Resolves a server-created Item object to its registered logical identity.
      * This is based on the server-side PHP class and fallback tuple, never on

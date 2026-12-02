@@ -81,12 +81,12 @@ class MagicSwordPlugin extends PluginBase{
     }
 
     public function createMagicSword(){
-        return new MagicSword(0, 1);
+        return $this->getServer()->getIdentityRegistry()->createItem("example:magic_sword", 1);
     }
 }
 ```
 
-This API currently provides registration, collision-checked fallback mapping, server-side class-to-identity lookup, and lazy rehydration of the registered PHP item class from a validated inventory ledger. Inventory reads also rehydrate a persisted logical identity into the registered PHP item class after validating its fallback ID, metadata, and stack count; custom classes may provide a static `fromFallback(Item $item)` factory when their constructor is non-standard. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a client-specific outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
+This API currently provides registration, collision-checked fallback mapping, server-side class-to-identity lookup, a registry factory, and lazy rehydration of the registered PHP item class from a validated inventory ledger. Custom classes may provide a static `fromFallback(Item $item)` factory when their constructor is non-standard. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a client-specific outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
 
 ## 7. Shared APIs (target contracts)
 
