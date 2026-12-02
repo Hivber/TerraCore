@@ -49,6 +49,7 @@ if(!$rejected){
 $versionArchive = $root . "-version.phar";
 $version = new Phar($versionArchive);
 $version->startBuffering();
+$version->addFromString("plugin.yml", "name: VersionedFixture\nmain: Fixture\\Versioned\nversion: 1.0.0\napi: [1.0.0]\n");
 $version->addFromString("composer.json", '{"require":{"php":"^8.0"}}');
 $version->addFromString("src/Versioned.php", "<?php namespace Fixture; class Versioned {}");
 $version->stopBuffering();
