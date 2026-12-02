@@ -68,6 +68,8 @@ class Realistic extends Generator{
     /** @var Perlin */
     private $riverNoise;
     /** @var Perlin */
+    private $riverWarpNoise;
+    /** @var Perlin */
     private $lakeNoise;
     /** @var Perlin */
     private $lakeRegionNoise;
@@ -168,6 +170,7 @@ class Realistic extends Generator{
         $this->plainNoise = new Perlin($random, 4, 0.50, 1 / 190);
         $this->erosionNoise = new Perlin($random, 3, 0.50, 1 / 360);
         $this->riverNoise = new Perlin($random, 2, 0.50, 1 / 310);
+        $this->riverWarpNoise = new Perlin($random, 2, 0.50, 1 / 880);
         $this->lakeNoise = new Perlin($random, 2, 0.50, 1 / 430);
         $this->lakeRegionNoise = new Perlin($random, 2, 0.50, 1 / 690);
         $this->temperatureNoise = new Perlin($random, 2, 0.50, 1 / 1900);
@@ -273,27 +276,37 @@ class Realistic extends Generator{
         $height += $this->plainNoise->noise2D($worldX, $worldZ, true) * (5.0 + 8.0 * $land);
         $height += $this->erosionNoise->noise2D($worldX, $worldZ, true) * (5.0 + 7.0 * $mountainRegion);
 
-        // A continuous warped river field carves channels into land.
-        $riverValue = abs($this->riverNoise->noise2D($x, $z, true));
-        $riverStrength = 1.0 - self::smoothStep(0.012, 0.052, $riverValue);
-        $riverStrength *= $land;
-        if($riverStrength > 0.0){
-            $riverBed = 54.0 + $this->plainNoise->noise2D($worldX, $worldZ, true) * 2.0;
-            $height = $height * (1.0 - $riverStrength) + $riverBed * $riverStrength;
-        }
+        // A second low-frequency warp bends river channels over long distances.
+        // Both offsets use absolute coordinates, so river paths remain seamless
+        // across chunk borders and reproducible for the same world seed.
+        $riverWarpX = $this->riverWarpNoise->noise2D($x, $z, true) * 92.0;
+        $riverWarpZ = $this->riverWarpNoise->noise2D($x + 731.0, $z - 419.0, true) * 92.0;
+        $riverX = $x + $riverWarpX;
+        $riverZ = $z + $riverWarpZ;
+        $riverValue = abs($this->riverNoise->noise2D($riverX, $riverZ, true));
+        $riverStrength = (1.0 - self::smoothStep(0.012, 0.052, $riverValue)) * $land;
 
-        // Enclosed lowland basins form lakes, while the river mask is kept separate.
+        // Enclosed lowland basins form lakes. River channels are allowed to
+        // cross the basins and are carved afterwards, creating visible outlets
+        // and a more natural connection between rivers and lakes.
         $lakeValue = abs($this->lakeNoise->noise2D($x, $z, true));
         $lakeRegion = self::smoothStep(-0.18, 0.24,
             $this->lakeRegionNoise->noise2D($worldX, $worldZ, true));
         $lakeStrength = (1.0 - self::smoothStep(0.025, 0.085, $lakeValue)) * $lakeRegion;
-        $lakeStrength *= $land * (1.0 - $riverStrength);
+        $lakeStrength *= $land;
         if($height > 67.0 and $height < 94.0 and $mountainRegion < 0.58){
             $lakeStrength *= self::smoothStep(0.40, 0.70, $land);
             $lakeBed = 58.0 + $this->plainNoise->noise2D($worldX, $worldZ, true) * 1.5;
             $height = $height * (1.0 - $lakeStrength) + $lakeBed * $lakeStrength;
         }else{
             $lakeStrength = 0.0;
+        }
+
+        // Carve the river after lake shaping so a channel can connect a lake
+        // basin to the surrounding drainage field instead of ending at its rim.
+        if($riverStrength > 0.0){
+            $riverBed = 54.0 + $this->plainNoise->noise2D($worldX, $worldZ, true) * 2.0;
+            $height = $height * (1.0 - $riverStrength) + $riverBed * $riverStrength;
         }
 
         $height = self::clamp($height, 6.0, 116.0);
