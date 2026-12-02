@@ -22,7 +22,6 @@
 namespace pocketmine\inventory;
 
 use pocketmine\entity\Human;
-use pocketmine\identity\InventoryIdentityLedger;
 use pocketmine\event\entity\EntityArmorChangeEvent;
 use pocketmine\event\entity\EntityInventoryChangeEvent;
 use pocketmine\event\player\PlayerItemHeldEvent;
