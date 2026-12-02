@@ -1284,7 +1284,9 @@ class Server{
 		}
 
 		if($generator === null and strtoupper($this->getLevelType()) === "DEFAULT"){
-			if(isset($this->experimentalFlags["realistic-terrain"]) and $this->experimentalFlags["realistic-terrain"] === true){
+			if(isset($this->experimentalFlags["density3d-terrain"]) and $this->experimentalFlags["density3d-terrain"] === true){
+				$generator = Generator::getGenerator("density3d");
+			}elseif(isset($this->experimentalFlags["realistic-terrain"]) and $this->experimentalFlags["realistic-terrain"] === true){
 				$generator = Generator::getGenerator("realistic");
 			}
 		}
@@ -1656,6 +1658,7 @@ class Server{
 			$this->experimentalConfig = new Config($path, Config::YAML, [
 				"experimental" => [
 					"realistic-terrain" => false,
+					"density3d-terrain" => false,
 					"ender-dimension" => false,
 					"advanced-zombie-ai" => false,
 					"redstone-system" => false
@@ -1671,6 +1674,7 @@ class Server{
 		}
 		$this->experimentalFlags = [
 			"realistic-terrain" => isset($flags["realistic-terrain"]) ? (bool) $flags["realistic-terrain"] : false,
+			"density3d-terrain" => isset($flags["density3d-terrain"]) ? (bool) $flags["density3d-terrain"] : false,
 			"ender-dimension" => isset($flags["ender-dimension"]) ? (bool) $flags["ender-dimension"] : false,
 			"advanced-zombie-ai" => isset($flags["advanced-zombie-ai"]) ? (bool) $flags["advanced-zombie-ai"] : false,
 			"redstone-system" => isset($flags["redstone-system"]) ? (bool) $flags["redstone-system"] : false
@@ -1682,7 +1686,8 @@ class Server{
 	 */
 	private function logExperimentalWarnings(){
 		$warnings = [
-			"realistic-terrain" => "重写版连续高度图地形生成器已启用；按绝对世界坐标生成大陆、海洋陆架、丘陵、山脉和河谷，仅影响新建默认世界，仍需验证地貌比例与区块连续性。",
+			"realistic-terrain" => "重写版连续高度图地形生成器已启用；仅影响新建默认世界，仍需验证地貌比例与区块连续性。",
+			"density3d-terrain" => "实验性 3D 密度地形已启用；使用三维噪声场决定实体空间，属于早期原型，可能增加区块生成 CPU/内存开销，并出现洞穴、水体或地表异常；仅用于新建测试世界。",
 			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置 genisys.yml 的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
 			"advanced-zombie-ai" => "未完成的僵尸 AI v2 已获准启用；可能出现寻路异常、行为错误或额外 CPU 开销。",
 			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置 genisys.yml 的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。"
@@ -2106,6 +2111,7 @@ $this->aboutstring = "\n
 			Generator::addGenerator(Flat::class, "flat");
 			Generator::addGenerator(Normal::class, "normal");
 			Generator::addGenerator(Realistic::class, "realistic");
+			Generator::addGenerator(Density3D::class, "density3d");
 			Generator::addGenerator(Normal::class, "default");
 			Generator::addGenerator(Nether::class, "hell");
 			Generator::addGenerator(Nether::class, "nether");
