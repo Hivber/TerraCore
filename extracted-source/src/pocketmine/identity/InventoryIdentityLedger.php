@@ -16,7 +16,7 @@ class InventoryIdentityLedger{
     private $slots = [];
 
     public function set(int $slot, string $identifier, int $fallbackId, int $fallbackMeta, int $count){
-        if($slot < 0 or $identifier === "" or $fallbackId < 0 or $fallbackMeta < 0 or $count <= 0){
+        if($slot < 0 or !preg_match('~^[a-z0-9_.-]+:[a-z0-9_./-]+$~', $identifier) or $fallbackId <= 0 or $fallbackId > 65535 or $fallbackMeta < 0 or $fallbackMeta > 65535 or $count <= 0){
             throw new \InvalidArgumentException("Invalid inventory identity ledger entry");
         }
         $this->slots[$slot] = [
@@ -68,6 +68,9 @@ class InventoryIdentityLedger{
                 continue;
             }
             $slot = (int) $entry["slot"];
+            if(!preg_match('~^[a-z0-9_.-]+:[a-z0-9_./-]+$~', (string) $entry["identifier"]) or (int) $entry["fallback_id"] <= 0 or (int) $entry["fallback_id"] > 65535 or (int) $entry["fallback_meta"] < 0 or (int) $entry["fallback_meta"] > 65535 or (int) $entry["count"] <= 0){
+                continue;
+            }
             if(!isset($contents[$slot]) or !($contents[$slot] instanceof Item)){
                 continue;
             }

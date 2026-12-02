@@ -2,6 +2,7 @@
 
 namespace pocketmine\item {
     class Item{
+        const AIR = 0;
         private $id;
         private $damage;
         private $count;
@@ -29,6 +30,7 @@ namespace {
     require __DIR__ . "/../src/pocketmine/identity/FallbackMapper.php";
     require __DIR__ . "/../src/pocketmine/identity/ItemIdentity.php";
     require __DIR__ . "/../src/pocketmine/identity/IdentityRegistry.php";
+    require __DIR__ . "/../src/pocketmine/identity/InventoryIdentityLedger.php";
 
     $mapper = new FallbackMapper();
     $mapper->register("pe014-vanilla", "example:magic_sword", 268, 0);
@@ -89,6 +91,23 @@ namespace {
     try{ new ItemIdentity("example:air_item", FixtureMagicSword::class, 0, 0); }
     catch(InvalidArgumentException $e){ $airFallbackRejected = true; }
     if(!$airFallbackRejected){ throw new RuntimeException("Air fallback ID was not rejected"); }
+
+    $ledger = new \\pocketmine\\identity\\InventoryIdentityLedger();
+    $ledger->set(1, "example:magic_sword", 268, 0, 2);
+    if(!$ledger->preserveForItem(1, new FixtureMagicSword(0, 1)) or $ledger->get(1)["count"] !== 1){
+        throw new RuntimeException("Identity ledger did not preserve a valid stack reduction");
+    }
+    if($ledger->preserveForItem(1, new FixtureMagicSword(0, 2))){
+        throw new RuntimeException("Identity ledger accepted an unverified stack increase");
+    }
+    $restoredLedger = new \\pocketmine\\identity\\InventoryIdentityLedger();
+    $restoredLedger->loadArray([
+        ["slot" => 1, "identifier" => "example:magic_sword", "fallback_id" => 268, "fallback_meta" => 0, "count" => 1],
+        ["slot" => 2, "identifier" => "example:bad", "fallback_id" => 0, "fallback_meta" => 0, "count" => 1]
+    ], [1 => new \\pocketmine\\item\\Item(268, 0, 1), 2 => new \\pocketmine\\item\\Item(0, 0, 1)]);
+    if($restoredLedger->getIdentifier(1) !== "example:magic_sword" or $restoredLedger->get(2) !== null){
+        throw new RuntimeException("Identity ledger restore did not reject invalid persisted entries");
+    }
 
     echo "Item identity registry tests passed\\n";
 }
