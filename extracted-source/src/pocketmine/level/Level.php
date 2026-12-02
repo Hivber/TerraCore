@@ -1563,9 +1563,15 @@ class Level implements ChunkManager, Metadatable{
 	 * @param int     $delay
 	 */
 	public function dropItem(Vector3 $source, Item $item, Vector3 $motion = null, $delay = 10, $logicalIdentity = null){
+		$registry = Server::getInstance()->getIdentityRegistry();
 		if($logicalIdentity === null){
-			$identity = Server::getInstance()->getIdentityRegistry()->getItemForItem($item);
+			$identity = $registry->getItemForItem($item);
 			$logicalIdentity = $identity === null ? null : $identity->getIdentifier();
+		}else{
+			$identity = $registry->getItem($logicalIdentity);
+			if($identity === null or $item->getId() !== $identity->getFallbackId() or (int) $item->getDamage() !== $identity->getFallbackMeta()){
+				$logicalIdentity = null;
+			}
 		}
 		$motion = $motion === null ? new Vector3(lcg_value() * 0.2 - 0.1, 0.2, lcg_value() * 0.2 - 0.1) : $motion;
 		$itemTag = NBT::putItemHelper($item);
