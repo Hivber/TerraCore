@@ -129,7 +129,7 @@ abstract class Tile extends Position{
 
 	/** Restores the server-owned inventory identity ledger after the tile's items are loaded. */
 	protected function restoreInventoryIdentityLedger(){
-		if(!isset($this->inventory) or !($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory)){
+		if(!isset($this->inventory) or !($this->inventory instanceof \pocketmine\inventory\BaseInventory)){
 			return;
 		}
 		if(!isset($this->namedtag->TerraCoreInventoryIdentityLedger) or !($this->namedtag->TerraCoreInventoryIdentityLedger instanceof ListTag)){
@@ -152,7 +152,7 @@ abstract class Tile extends Position{
 
 	/** Persists the logical identities separately from legacy item NBT. */
 	protected function saveInventoryIdentityLedger(){
-		if(!isset($this->inventory) or !($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory)){
+		if(!isset($this->inventory) or !($this->inventory instanceof \pocketmine\inventory\BaseInventory)){
 			return;
 		}
 		$this->namedtag->TerraCoreInventoryIdentityLedger = new ListTag("TerraCoreInventoryIdentityLedger", []);
