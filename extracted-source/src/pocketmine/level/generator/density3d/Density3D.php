@@ -235,7 +235,7 @@ class Density3D extends Generator{
         $detail = Generator::getFastNoise3D(
             $this->detailNoise, 16, 128, 16, 2, 4, 2, $baseX, 0, $baseZ
         );
-        $generateCaves = $this->level instanceof Level and $this->level->getServer()->generateCavesEnabled;
+        $generateCaves = ($this->level instanceof Level) && $this->level->getServer()->generateCavesEnabled;
         $caves = null;
         $caveDetail = null;
         if($generateCaves){
