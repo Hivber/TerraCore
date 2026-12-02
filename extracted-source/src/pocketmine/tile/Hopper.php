@@ -56,6 +56,7 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 		for($i = 0; $i < $this->getSize(); ++$i){
 			$this->inventory->setItem($i, $this->getItem($i));
 		}
+		$this->restoreInventoryIdentityLedger();
 		$this->namedtag->TransferCooldown = new IntTag("TransferCooldown", 0);
 
 		$this->scheduleUpdate();
@@ -254,6 +255,7 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 		for($index = 0; $index < $this->getSize(); ++$index){
 			$this->setItem($index, $this->inventory->getItem($index));
 		}
+		$this->saveInventoryIdentityLedger();
 	}
 
 	public function getName() : string{
