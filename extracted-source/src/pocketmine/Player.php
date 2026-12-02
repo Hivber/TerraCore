@@ -4234,7 +4234,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 			foreach($ev->getDrops() as $item){
 				$logicalIdentity = null;
 				$identityCandidates = [];
-				if($this->inventory instanceof \\pocketmine\\inventory\\BaseInventory){
+				if($this->inventory instanceof \pocketmine\inventory\BaseInventory){
 					foreach($this->inventory->getIdentityLedger()->toArray() as $entry){
 						$stored = $this->inventory->getItem($entry["slot"]);
 						if($stored->getId() === $item->getId() and (int) $stored->getDamage() === (int) $item->getDamage() and $stored->getCount() === $item->getCount() and $item->getId() === $entry["fallback_id"] and (int) $item->getDamage() === $entry["fallback_meta"]){
