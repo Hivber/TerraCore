@@ -35,6 +35,8 @@ use pocketmine\level\generator\normal\biome\PlainBiome;
 use pocketmine\level\generator\normal\biome\RiverBiome;
 use pocketmine\level\generator\normal\biome\SmallMountainsBiome;
 use pocketmine\level\generator\normal\biome\TaigaBiome;
+use pocketmine\level\generator\normal\biome\RealisticBiome;
+use pocketmine\block\Sapling;
 use pocketmine\level\generator\hell\HellBiome;
 use pocketmine\level\generator\ender\EnderBiome;
 use pocketmine\level\generator\populator\Populator;
