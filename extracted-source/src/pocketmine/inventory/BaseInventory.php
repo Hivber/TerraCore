@@ -25,6 +25,7 @@ use pocketmine\entity\Entity;
 use pocketmine\event\entity\EntityInventoryChangeEvent;
 use pocketmine\event\inventory\InventoryOpenEvent;
 use pocketmine\item\Item;
+use pocketmine\identity\InventoryIdentityLedger;
 use pocketmine\network\Network;
 use pocketmine\network\protocol\ContainerSetContentPacket;
 use pocketmine\network\protocol\ContainerSetSlotPacket;
@@ -49,6 +50,8 @@ abstract class BaseInventory implements Inventory{
 	protected $viewers = [];
 	/** @var InventoryHolder */
 	protected $holder;
+	/** @var InventoryIdentityLedger */
+	protected $identityLedger;
 
 	/**
 	 * @param InventoryHolder $holder
@@ -59,6 +62,7 @@ abstract class BaseInventory implements Inventory{
 	 */
 	public function __construct(InventoryHolder $holder, InventoryType $type, array $items = [], $overrideSize = null, $overrideTitle = null){
 		$this->holder = $holder;
+		$this->identityLedger = new InventoryIdentityLedger();
 
 		$this->type = $type;
 		if($overrideSize !== null){
@@ -87,12 +91,37 @@ abstract class BaseInventory implements Inventory{
 		return $this->size;
 	}
 
+	/** Returns the server-authoritative logical identity index for this inventory. */
+	public function getIdentityLedger() : InventoryIdentityLedger{
+		return $this->identityLedger;
+	}
+
+	/** Restores only entries whose persisted fallback tuple and count match the loaded slot. */
+	public function restoreIdentityLedger(array $entries){
+		$contents = [];
+		for($slot = 0; $slot < $this->size; ++$slot){
+			$contents[$slot] = $this->getItem($slot);
+		}
+		$this->identityLedger->loadArray($entries, $contents);
+	}
+
+	protected function updateIdentityLedger($index, Item $item){
+		$registry = Server::getInstance()->getIdentityRegistry();
+		$identity = $registry->getItemForItem($item);
+		if($identity !== null){
+			$this->identityLedger->set((int) $index, $identity->getIdentifier(), $identity->getFallbackId(), $identity->getFallbackMeta(), $item->getCount());
+		}elseif(!$this->identityLedger->preserveForItem((int) $index, $item)){
+			$this->identityLedger->clear((int) $index);
+		}
+	}
+
 	public function getHotbarSize(){
 		return 0;
 	}
 
 	public function setSize($size){
 		$this->size = (int) $size;
+		$this->identityLedger->prune($this->size);
 	}
 
 	public function getMaxStackSize(){
@@ -156,6 +185,7 @@ abstract class BaseInventory implements Inventory{
 
 		$old = $this->getItem($index);
 		$this->slots[$index] = clone $item;
+		$this->updateIdentityLedger($index, $item);
 		$this->onSlotChange($index, $old);
 
 		return true;
@@ -363,8 +393,10 @@ abstract class BaseInventory implements Inventory{
 			}
 			if($item->getId() !== Item::AIR){
 				$this->slots[$index] = clone $item;
+				$this->updateIdentityLedger($index, $item);
 			}else{
 				unset($this->slots[$index]);
+				$this->identityLedger->clear((int) $index);
 			}
 
 			$this->onSlotChange($index, $old);
