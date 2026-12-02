@@ -59,6 +59,8 @@ class Density3D extends Generator{
     /** @var Perlin */
     private $caveNoise;
     /** @var Perlin */
+    private $caveDetailNoise;
+    /** @var Perlin */
     private $riverNoise;
     /** @var Perlin */
     private $riverWarpNoise;
@@ -70,6 +72,8 @@ class Density3D extends Generator{
     private $groundCover;
     /** @var Ore */
     private $orePopulator;
+    /** @var Ore */
+    private $undergroundPopulator;
 
     public function __construct(array $options = []){
     }
@@ -118,6 +122,7 @@ class Density3D extends Generator{
         $this->volumeNoise = new Perlin($random, 3, 0.50, 1 / 92);
         $this->detailNoise = new Perlin($random, 2, 0.50, 1 / 34);
         $this->caveNoise = new Perlin($random, 2, 0.50, 1 / 58);
+        $this->caveDetailNoise = new Perlin($random, 1, 0.50, 1 / 31);
 
         $this->groundCover = new GroundCover();
         $this->orePopulator = new Ore();
@@ -127,7 +132,10 @@ class Density3D extends Generator{
             new OreType(new RedstoneOre(), 8, 7, 0, 16),
             new OreType(new LapisOre(), 1, 6, 0, 32),
             new OreType(new GoldOre(), 2, 8, 0, 32),
-            new OreType(new DiamondOre(), 1, 7, 0, 16),
+            new OreType(new DiamondOre(), 1, 7, 0, 16)
+        ]);
+        $this->undergroundPopulator = new Ore();
+        $this->undergroundPopulator->setOreTypes([
             new OreType(new Dirt(), 20, 32, 0, 128),
             new OreType(new Stone(Stone::GRANITE), 20, 32, 0, 128),
             new OreType(new Stone(Stone::DIORITE), 20, 32, 0, 128),
@@ -207,6 +215,7 @@ class Density3D extends Generator{
             "height" => $height,
             "biome" => Biome::getBiome($biomeId),
             "land" => $land,
+            "mountain" => $mountain,
             "river" => $river,
             "lake" => $lake
         ];
@@ -218,15 +227,25 @@ class Density3D extends Generator{
         $baseX = $chunkX << 4;
         $baseZ = $chunkZ << 4;
 
+        // A 2x4x2 lattice gives the mountain surface more horizontal detail
+        // while retaining bounded memory and deterministic shared chunk edges.
         $volume = Generator::getFastNoise3D(
-            $this->volumeNoise, 16, 128, 16, 4, 4, 4, $baseX, 0, $baseZ
+            $this->volumeNoise, 16, 128, 16, 2, 4, 2, $baseX, 0, $baseZ
         );
         $detail = Generator::getFastNoise3D(
-            $this->detailNoise, 16, 128, 16, 4, 4, 4, $baseX, 0, $baseZ
+            $this->detailNoise, 16, 128, 16, 2, 4, 2, $baseX, 0, $baseZ
         );
-        $caves = Generator::getFastNoise3D(
-            $this->caveNoise, 16, 128, 16, 4, 4, 4, $baseX, 0, $baseZ
-        );
+        $generateCaves = $this->level instanceof Level and $this->level->getServer()->generateCavesEnabled;
+        $caves = null;
+        $caveDetail = null;
+        if($generateCaves){
+            $caves = Generator::getFastNoise3D(
+                $this->caveNoise, 16, 128, 16, 2, 4, 2, $baseX, 0, $baseZ
+            );
+            $caveDetail = Generator::getFastNoise3D(
+                $this->caveDetailNoise, 16, 128, 16, 2, 4, 2, $baseX, 0, $baseZ
+            );
+        }
 
         for($x = 0; $x < 16; ++$x){
             for($z = 0; $z < 16; ++$z){
@@ -243,13 +262,18 @@ class Density3D extends Generator{
                     // Positive density means solid terrain. The vertical
                     // gradient anchors the volume to the 2D macro landform;
                     // 3D noise perturbs the whole rock mass, not just its top.
+                    $mountainStrength = $control["mountain"];
+                    $volumeAmplitude = 4.0 + $control["land"] * 2.0 + $mountainStrength * 10.0;
+                    $detailAmplitude = 1.2 + $mountainStrength * 3.2;
                     $density = $control["height"] - $y
-                        + $volume[$x][$z][$y] * 7.0
-                        + $detail[$x][$z][$y] * 2.4;
+                        + $volume[$x][$z][$y] * $volumeAmplitude
+                        + $detail[$x][$z][$y] * $detailAmplitude;
 
                     $solid = $density > 0.0;
-                    if($solid and $y < $control["height"] - 5
-                        and abs($caves[$x][$z][$y]) < 0.035){
+                    if($solid and $generateCaves and $y > 7
+                        and $y < $control["height"] - 6
+                        and abs($caves[$x][$z][$y]) < 0.075
+                        and abs($caveDetail[$x][$z][$y]) < 0.20){
                         $solid = false;
                     }
 
@@ -267,9 +291,10 @@ class Density3D extends Generator{
 
     public function populateChunk($chunkX, $chunkZ){
         $this->random->setSeed(0x3d71a9b5 ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
-        if($this->level instanceof Level and !$this->level->getServer()->generateOresEnabled){
-            // Keep the terrain generator usable when ore generation is disabled.
-        }else{
+        // Underground stone variants and filler remain independent from the
+        // ore-generation toggle, matching the legacy Normal generator.
+        $this->undergroundPopulator->populate($this->level, $chunkX, $chunkZ, $this->random);
+        if(!($this->level instanceof Level) or $this->level->getServer()->generateOresEnabled){
             $this->orePopulator->populate($this->level, $chunkX, $chunkZ, $this->random);
         }
         $chunk = $this->level->getChunk($chunkX, $chunkZ);
