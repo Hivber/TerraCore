@@ -4,7 +4,8 @@
   "type": "project",
   "require": {
     "php": ">=7.2.8",
-    "nikic/php-parser": "4.19.5"
+    "nikic/php-parser": "4.19.5",
+    "composer/semver": "3.4.3"
   },
   "config": {
     "platform": {
