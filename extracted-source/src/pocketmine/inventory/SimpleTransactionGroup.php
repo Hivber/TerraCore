@@ -160,23 +160,10 @@ class SimpleTransactionGroup implements TransactionGroup{
 			$slot = $transaction->getSlot();
 			if($inventory instanceof DoubleChestInventory){
 				$left = $inventory->getLeftSide();
-				$right = $inventory->getRightSide();
-				$side = $slot < $left->getSize() ? $left : $right;
+				$side = $slot < $left->getSize() ? $left : $inventory->getRightSide();
 				$sideSlot = $slot < $left->getSize() ? $slot : $slot - $left->getSize();
-				$entry = $side->getIdentityLedger()->get($sideSlot);
-				$source = $transaction->getSourceItem();
-				$target = $transaction->getTargetItem();
-				if($entry !== null and $source->getId() === $entry["fallback_id"] and (int) $source->getDamage() === $entry["fallback_meta"]){
-					$customSourceFound = true;
-					$remaining = ($target->getId() === $entry["fallback_id"] and (int) $target->getDamage() === $entry["fallback_meta"]) ? $target->getCount() : 0;
-					$moved = max(0, $source->getCount() - $remaining);
-					if($moved > 0){
-						$key = $entry["identifier"] . "|" . $entry["fallback_id"] . ":" . $entry["fallback_meta"];
-						if(!isset($identityPools[$key])){ $identityPools[$key] = ["entry" => $entry, "count" => 0]; }
-						$identityPools[$key]["count"] += $moved;
-					}
-				}
-				continue;
+				$inventory = $side;
+				$slot = $sideSlot;
 			}
 			if(!($inventory instanceof BaseInventory)){
 				continue;
@@ -211,24 +198,52 @@ class SimpleTransactionGroup implements TransactionGroup{
 		// Validate that all custom stack counts can be transferred without
 		// confusing a custom stack with an ordinary vanilla fallback stack.
 		$destinationTotals = [];
+		$resolvedIdentityDestinations = [];
 		foreach($identityDestinations as $destination){
 			$item = $destination["item"];
+			$sourceItem = $destination["source"];
+			$ledgerEntry = $destination["inventory"]->getIdentityLedger()->get($destination["slot"]);
+			$sourceMatchesLedger = $ledgerEntry !== null and $sourceItem->getId() === $ledgerEntry["fallback_id"] and (int) $sourceItem->getDamage() === $ledgerEntry["fallback_meta"] and $sourceItem->getCount() === $ledgerEntry["count"];
+			if($ledgerEntry !== null and !$sourceMatchesLedger){
+				foreach($this->inventories as $inventory){
+					if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
+				}
+				return false;
+			}
+			$matchingKeys = [];
 			foreach($identityPools as $key => $pool){
 				$entry = $pool["entry"];
-				if($item->getId() === $entry["fallback_id"] and (int) $item->getDamage() === $entry["fallback_meta"]){
-					$sourceItem = $destination["source"];
-					$ledgerEntry = $destination["inventory"]->getIdentityLedger()->get($destination["slot"]);
-					if($sourceItem->getCount() > 0 and $ledgerEntry === null and $sourceItem->getId() === $entry["fallback_id"] and (int) $sourceItem->getDamage() === $entry["fallback_meta"]){
-						foreach($this->inventories as $inventory){
-							if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
-						}
-						return false;
+				if($item->getId() !== $entry["fallback_id"] or (int) $item->getDamage() !== $entry["fallback_meta"]){
+					continue;
+				}
+				if($sourceMatchesLedger){
+					if($ledgerEntry["identifier"] === $entry["identifier"] and $ledgerEntry["fallback_id"] === $entry["fallback_id"] and $ledgerEntry["fallback_meta"] === $entry["fallback_meta"]){
+						$matchingKeys[] = $key;
 					}
-					if(!isset($destinationTotals[$key])){ $destinationTotals[$key] = 0; }
-					$destinationTotals[$key] += $destination["added"];
+				}elseif($sourceItem->getCount() > 0 and $sourceItem->getId() === $entry["fallback_id"] and (int) $sourceItem->getDamage() === $entry["fallback_meta"]){
+					// Never merge a custom stack into an ordinary fallback stack.
+					foreach($this->inventories as $inventory){
+						if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
+					}
+					return false;
+				}else{
+					$matchingKeys[] = $key;
 				}
 			}
+			if(count($matchingKeys) > 1 or ($sourceMatchesLedger and $destination["added"] > 0 and count($matchingKeys) === 0)){
+				foreach($this->inventories as $inventory){
+					if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
+				}
+				return false;
+			}
+			if(count($matchingKeys) === 1){
+				$key = $matchingKeys[0];
+				if(!isset($destinationTotals[$key])){ $destinationTotals[$key] = 0; }
+				$destinationTotals[$key] += $destination["added"];
+				$resolvedIdentityDestinations[] = ["destination" => $destination, "key" => $key];
+			}
 		}
+
 		foreach($identityPools as $key => $pool){
 			if($pool["count"] !== (isset($destinationTotals[$key]) ? $destinationTotals[$key] : 0)){
 				foreach($this->inventories as $inventory){
@@ -242,22 +257,18 @@ class SimpleTransactionGroup implements TransactionGroup{
 			$transaction->getInventory()->setItem($transaction->getSlot(), $transaction->getTargetItem());
 		}
 
-		// Rebuild destination slot entries from the pre-transaction ledger.
-		foreach($identityDestinations as $destination){
+		// Rebuild destination slot entries using the unambiguous pre-transaction source identity.
+		foreach($resolvedIdentityDestinations as $resolved){
+			$destination = $resolved["destination"];
+			$entry = $identityPools[$resolved["key"]]["entry"];
 			$item = $destination["item"];
-			foreach($identityPools as $key => $pool){
-				$entry = $pool["entry"];
-				if($item->getId() === $entry["fallback_id"] and (int) $item->getDamage() === $entry["fallback_meta"]){
-					$destination["inventory"]->getIdentityLedger()->set(
-						$destination["slot"],
-						$entry["identifier"],
-						$entry["fallback_id"],
-						$entry["fallback_meta"],
-						$item->getCount()
-					);
-					break;
-				}
-			}
+			$destination["inventory"]->getIdentityLedger()->set(
+				$destination["slot"],
+				$entry["identifier"],
+				$entry["fallback_id"],
+				$entry["fallback_meta"],
+				$item->getCount()
+			);
 		}
 
 		$this->hasExecuted = true;
