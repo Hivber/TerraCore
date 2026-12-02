@@ -37,7 +37,7 @@ TerraCore 是基于上游项目进行维护和修改的衍生项目；品牌名�
 
 ### 地形生成
 
-- 新增独立 `Density3D` 实验生成器：以 2D 大尺度地貌/气候场控制大陆、山脉、水系和群系，再以 3D Perlin 密度场决定三维空间中的实体岩体，并使用独立 3D 噪声形成地下空洞。实现采用旧版 PHP 7.2 可用语法与 PocketMine 风格的分段采样/插值。
+- 新增独立 `Density3D` 实验生成器：以 2D 大尺度地貌/气候场控制大陆、山脉、水系和群系，再以 3D Perlin 密度场决定三维空间中的实体岩体。三维噪声使用跨区块一致的 2×4×2 分段采样；山地密度扰动随山地强度增加，洞穴由两个三维噪声场共同裁切，并遵循 `generation.caves` 开关。矿物生成与地下填充材料分开控制。实现采用旧版 PHP 7.2 可用语法与 PocketMine 风格的分段采样/插值。
 - 通过 `experimental.density3d-terrain: true` 可让新建默认世界优先使用 `density3d`；默认关闭，不影响已有世界、Normal 或 Realistic。仅建议在独立测试世界验证。
 - 当前为第一阶段原型：河湖控制仍是 2D 宏观地貌雕刻，尚未实现完整 3D 水文；洞穴、地表细节、性能和区块连续性仍需实际测试。CI 成功不代表游戏内地形已经验收。
 
@@ -158,7 +158,7 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 
 | 开关 | 额外条件 | 已知限制与风险 |
 |---|---|---|
-| `experimental.realistic-terrain` | 无额外配置 | 海陆比例、山脉形态、河谷分布仍需实测 |
+| `experimental.realistic-terrain` | 无额外配置 | 海陆比例、山脉形态、河谷分布仍需实测 |\n| `experimental.density3d-terrain` | 无额外配置 | 第一阶段 3D 密度场原型；水文整合、洞穴、地表和性能仍需实测 |
 | `experimental.ender-dimension` | 还需 `ender.allow-ender: true` | 末地内容和传送逻辑不完整 |
 | `experimental.advanced-zombie-ai` | 还需 `ai.enable: true` 且 `ai.zombie: 2` | 寻路/行为异常、卡顿或 CPU 开销增加 |
 | `experimental.redstone-system` | 还需 `redstone.enable: true` | 电路行为异常、区块 Tick 增加或性能下降 |
