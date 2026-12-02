@@ -2526,7 +2526,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 						if(!$ev->isCancelled()){
 							if($item->getId() !== Item::AIR){
 								if((mt_rand(0, 10) / 10) < $tile->getItemDropChance()){
-									$this->level->dropItem($tile, $item);
+									$this->level->dropItem($tile, $item, null, 10, $tile->getLogicalIdentity());
 								}
 								$tile->setItem(Item::get(Item::AIR));
 								$tile->setItemRotation(0);

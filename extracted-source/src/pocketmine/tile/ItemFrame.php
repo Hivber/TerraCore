@@ -29,6 +29,7 @@ use pocketmine\nbt\tag\FloatTag;
 use pocketmine\nbt\tag\IntTag;
 use pocketmine\nbt\tag\StringTag;
 use pocketmine\nbt\NBT;
+use pocketmine\Server;
 
 class ItemFrame extends Spawnable{
 
@@ -66,10 +67,24 @@ class ItemFrame extends Spawnable{
 		return NBT::getItemHelper($this->namedtag->Item);
 	}
 
-	public function setItem(Item $item, bool $setChanged = true){
+	/** Returns the server-owned logical identity without exposing it in spawn NBT. */
+	public function getLogicalIdentity(){
+		return isset($this->namedtag->TerraCoreIdentity) and $this->namedtag->TerraCoreIdentity instanceof StringTag ? (string) $this->namedtag->TerraCoreIdentity->getValue() : null;
+	}
+
+	public function setItem(Item $item, bool $setChanged = true, $logicalIdentity = null){
 		$nbtItem = NBT::putItemHelper($item);
 		$nbtItem->setName("Item");
 		$this->namedtag->Item = $nbtItem;
+		if($logicalIdentity === null){
+			$identity = Server::getInstance()->getIdentityRegistry()->getItemForItem($item);
+			$logicalIdentity = $identity === null ? null : $identity->getIdentifier();
+		}
+		if(is_string($logicalIdentity) and $logicalIdentity !== ""){
+			$this->namedtag->TerraCoreIdentity = new StringTag("TerraCoreIdentity", $logicalIdentity);
+		}else{
+			unset($this->namedtag->TerraCoreIdentity);
+		}
 		if($setChanged) $this->setChanged();
 	}
 

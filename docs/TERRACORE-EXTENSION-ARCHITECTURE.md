@@ -1,6 +1,6 @@
 # TerraCore 0.14X Extension Architecture
 
-Status: architecture baseline; implementation is staged and must not be treated as complete.
+Status: architecture baseline; server-side logical item identity foundations and selected lifecycle paths are implemented. Client Mods, negotiated capabilities, packet projection, and complete custom item behavior remain unfinished.
 
 ## 1. Three extension layers
 
@@ -60,6 +60,33 @@ Custom blocks require a separate world-state representation. A network-only ID s
 The world storage layer must preserve logical block identity and required state. The network projection may display a vanilla fallback to unmodified clients and a custom visual to compatible clients. Every mutation path (place, break, update, explosions, pistons if supported, chunk load/unload, and save) must keep the identity ledger consistent.
 
 Do not implement custom blocks by globally aliasing a vanilla block ID or by storing identity only in transient memory.
+
+## 6.1 Current PHP plugin registration API
+
+The current server exposes the registry through `Server::getIdentityRegistry()`. A plugin can register a namespaced identity during `onEnable()` and instantiate its own Item subclass:
+
+```php
+use pocketmine\identity\ItemIdentity;
+use pocketmine\item\Item;
+use pocketmine\item\WoodenSword;
+use pocketmine\plugin\PluginBase;
+
+class MagicSword extends WoodenSword{}
+
+class MagicSwordPlugin extends PluginBase{
+    public function onEnable(){
+        $this->getServer()->getIdentityRegistry()->registerItem(
+            new ItemIdentity("example:magic_sword", MagicSword::class, Item::WOODEN_SWORD, 0)
+        );
+    }
+
+    public function createMagicSword(){
+        return new MagicSword(0, 1);
+    }
+}
+```
+
+This API currently provides registration, collision-checked fallback mapping, and server-side class-to-identity lookup. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a client-specific outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
 
 ## 6. Shared APIs (target contracts)
 

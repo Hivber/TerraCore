@@ -72,6 +72,7 @@ jobs:
           test "$PHP_FILES" -gt 1000
           find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' -print0 | sort -z | xargs -0 -P 2 -n1 php -l
           php -d phar.readonly=0 extracted-source/tests/php-plugin-compatibility.php
+          php extracted-source/tests/item-identity-registry.php
 
       - name: Validate TerraCore YAML configuration templates
         shell: bash
