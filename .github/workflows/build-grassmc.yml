@@ -96,7 +96,7 @@ jobs:
           done
           for file in experimental.yml extracted-source/src/pocketmine/resources/experimental.yml; do
             grep -q '^  php-plugin-compatibility: false$' "$file"
-            grep -q '^  mods: false "$file"
+            grep -q "^  mods: false$" "$file"
             grep -q '^  newterrain: false$' "$file"
             grep -q '^  ender-dimension: false$' "$file"
             grep -q '^  advanced-zombie-ai: false$' "$file"
