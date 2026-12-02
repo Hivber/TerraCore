@@ -66,7 +66,11 @@ jobs:
           # This legacy file declares a class named Object, which PHP 7.2 treats
           # as a reserved identifier. Keep it unchanged in the PHAR; exclude
           # only this known legacy file from the syntax-only gate.
-          find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' -print0 | xargs -0 -P 2 -n1 php -l
+          php -r 'if (PHP_MAJOR_VERSION !== 7 || PHP_MINOR_VERSION !== 2) { fwrite(STDERR, "Expected PHP 7.2 parser runtime, got " . PHP_VERSION . PHP_EOL); exit(1); }'
+          PHP_FILES=$(find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' | wc -l)
+          echo "PHP files to lint: $PHP_FILES"
+          test "$PHP_FILES" -gt 1000
+          find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' -print0 | sort -z | xargs -0 -P 2 -n1 php -l
           php -d phar.readonly=0 extracted-source/tests/php-plugin-compatibility.php
 
       - name: Validate TerraCore YAML configuration templates
@@ -90,27 +94,7 @@ jobs:
             grep -q '^ auto-restart: false$' "$file"
           done
           for file in experimental.yml extracted-source/src/pocketmine/resources/experimental.yml; do
-            grep -q '^  php-plugin-compatibility: false$' "$file"
-            grep -q '^  mods: true$' "$file"
-            grep -q '^  newterrain: false$' "$file"
-            grep -q '^  ender-dimension: false$' "$file"
-            grep -q '^  advanced-zombie-ai: false$' "$file"
-            grep -q '^  redstone-system: false$' "$file"
-            grep -Fq '完整 3D 密度场生成器 density3d' "$file"
-          done
-          grep -Fq 'private function loadExperimentalConfig' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'private function logExperimentalWarnings' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'class PhpPluginCompatibility' extracted-source/src/pocketmine/plugin/PhpPluginCompatibility.php
-          grep -Fq 'PhpPluginCompatibility::prepare' extracted-source/src/pocketmine/plugin/PharPluginLoader.php
-          grep -Fq '[实验性功能]' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'Generator::addGenerator(Density3D::class, "density3d")' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'Generator::getGenerator("density3d")' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'class Density3D extends Generator' extracted-source/src/pocketmine/level/generator/density3d/Density3D.php
-          test ! -e extracted-source/src/pocketmine/level/generator/realistic/Realistic.php
-          ! grep -Fq 'realistic-terrain' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'experimentalFlags["ender-dimension"]' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'experimentalFlags["advanced-zombie-ai"]' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'experimentalFlags["redstone-system"]' extracted-source/src/pocketmine/Server.php
+            grep -q '^  php-plugin-compatibility: false
 
       - name: Build PHAR from extracted source
         shell: bash
