@@ -43,6 +43,16 @@ If the protocol cannot carry a reliable marker, the implementation must use a se
 
 Fallback mapping allocation must be centralized and collision-checked. Two logical identities must not occupy the same fallback tuple within a client profile unless an explicit, safe contextual multiplexing rule exists.
 
+## 5.1 Player inventory identity ledger
+
+Player inventories maintain a server-side slot identity ledger alongside the ordinary item list. Each entry records the slot index, logical identifier, fallback item ID/metadata, and authoritative stack count. The ledger is serialized into the player's existing NBT save data under a TerraCore-owned tag and restored only when the loaded slot still matches the recorded fallback tuple and count.
+
+All authoritative PlayerInventory writes update the ledger. Existing identities are preserved for same-type stack reductions. Inventory transaction groups snapshot identity sources before applying a transaction, then transfer the identity to destination player slots only when the moved stack counts and fallback tuple reconcile exactly.
+
+The first implementation fails closed for ambiguous merges into an ordinary vanilla stack and for cross-container transfers involving custom items. This is intentional: chest, furnace, hopper, death-drop, pickup, crafting, and other inventory holders need equivalent identity persistence and transaction reconciliation before those routes can safely carry custom items. Do not bypass this guard or infer identity from a client-provided NBT marker.
+
+The ledger is authoritative; an item NBT marker is only a repairable serialization hint. Rewriting markers into network-visible item NBT is deferred until outbound packet projection can strip the marker for vanilla clients and inbound transaction matching can normalize it without weakening other NBT checks.
+
 ## 5. Block identity and persistence
 
 Custom blocks require a separate world-state representation. A network-only ID substitution is insufficient because block behavior, collision, lighting, updates, drops, and chunk persistence must remain authoritative.
