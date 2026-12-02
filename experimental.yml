@@ -35,6 +35,12 @@ experimental:
   # 风险：红石实现尚未完成全面兼容性验证，可能出现电路行为异常、区块 Tick 增加或服务器性能下降。
   redstone-system: false
 
+  # PHP 插件兼容层：尝试处理部分较新 PHP 语法与 PHP 7.2.8 的差异。
+  # 默认关闭；语法转换不能保证 API、扩展或运行时行为兼容。
+  # 安全机制：启用后，只要任意插件在兼容、加载或启用阶段失败，立即中止启动并报告插件名称，不再继续加载其他插件。
+  # 风险：兼容转换可能改变插件行为；请先在独立测试环境验证。
+  php-plugin-compatibility: false
+
   # Mods 预留开关：当前没有 Mod Loader；true/false 均不会加载 Mod。
   mods: true
 
