@@ -76,6 +76,7 @@ use pocketmine\level\generator\hell\Nether;
 use pocketmine\level\generator\ender\Ender;
 use pocketmine\level\generator\normal\Normal;
 use pocketmine\level\Level;
+use pocketmine\identity\IdentityRegistry;
 use pocketmine\metadata\EntityMetadataStore;
 use pocketmine\metadata\LevelMetadataStore;
 use pocketmine\metadata\PlayerMetadataStore;
@@ -212,6 +213,9 @@ class Server{
 
 	/** @var PluginManager */
 	private $pluginManager = null;
+
+	/** @var IdentityRegistry */
+	private $identityRegistry = null;
 
 	private $profilingTickRate = 20;
 
@@ -749,6 +753,15 @@ class Server{
 	 */
 	public function getPluginManager(){
 		return $this->pluginManager;
+	}
+
+	/**
+	 * Returns the server-authoritative custom content identity registry.
+	 *
+	 * @return IdentityRegistry
+	 */
+	public function getIdentityRegistry() : IdentityRegistry{
+		return $this->identityRegistry;
 	}
 
 	/**
@@ -1847,6 +1860,7 @@ class Server{
 	 */
 	public function __construct(\ClassLoader $autoloader, \ThreadedLogger $logger, $filePath, $dataPath, $pluginPath, $defaultLang = "unknown"){
 		self::$instance = $this;
+		$this->identityRegistry = new IdentityRegistry();
 		self::$sleeper = new \Threaded;
 		$this->autoloader = $autoloader;
 		$this->logger = $logger;
