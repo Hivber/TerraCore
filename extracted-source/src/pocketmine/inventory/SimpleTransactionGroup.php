@@ -157,10 +157,30 @@ class SimpleTransactionGroup implements TransactionGroup{
 		$customSourceFound = false;
 		foreach($this->transactions as $transaction){
 			$inventory = $transaction->getInventory();
-			if(!($inventory instanceof BaseInventory) or $inventory instanceof DoubleChestInventory){
+			$slot = $transaction->getSlot();
+			if($inventory instanceof DoubleChestInventory){
+				$left = $inventory->getLeftSide();
+				$right = $inventory->getRightSide();
+				$side = $slot < $left->getSize() ? $left : $right;
+				$sideSlot = $slot < $left->getSize() ? $slot : $slot - $left->getSize();
+				$entry = $side->getIdentityLedger()->get($sideSlot);
+				$source = $transaction->getSourceItem();
+				$target = $transaction->getTargetItem();
+				if($entry !== null and $source->getId() === $entry["fallback_id"] and (int) $source->getDamage() === $entry["fallback_meta"]){
+					$customSourceFound = true;
+					$remaining = ($target->getId() === $entry["fallback_id"] and (int) $target->getDamage() === $entry["fallback_meta"]) ? $target->getCount() : 0;
+					$moved = max(0, $source->getCount() - $remaining);
+					if($moved > 0){
+						$key = $entry["identifier"] . "|" . $entry["fallback_id"] . ":" . $entry["fallback_meta"];
+						if(!isset($identityPools[$key])){ $identityPools[$key] = ["entry" => $entry, "count" => 0]; }
+						$identityPools[$key]["count"] += $moved;
+					}
+				}
 				continue;
 			}
-			$slot = $transaction->getSlot();
+			if(!($inventory instanceof BaseInventory)){
+				continue;
+			}
 			$entry = $inventory->getIdentityLedger()->get($slot);
 			$source = $transaction->getSourceItem();
 			$target = $transaction->getTargetItem();
