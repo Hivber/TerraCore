@@ -192,6 +192,14 @@ class Item extends Entity{
 	 * @return ItemItem
 	 */
 	public function getLogicalIdentity(){
+		if($this->logicalIdentity === null or !($this->item instanceof ItemItem)){
+			return null;
+		}
+		$registered = $this->server->getIdentityRegistry()->getItem($this->logicalIdentity);
+		if($registered === null or $this->item->getId() !== $registered->getFallbackId() or (int) $this->item->getDamage() !== $registered->getFallbackMeta()){
+			$this->logicalIdentity = null;
+			return null;
+		}
 		return $this->logicalIdentity;
 	}
 
