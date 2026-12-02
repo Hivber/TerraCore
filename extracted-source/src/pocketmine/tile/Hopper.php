@@ -136,12 +136,20 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 				$item = clone $inventory->getItem($sourceSlot);
 				$item->setCount(1);
 				$identity = null;
-				if($inventory instanceof \pocketmine\inventory\BaseInventory and !($inventory instanceof \pocketmine\inventory\DoubleChestInventory)){
+				if($inventory instanceof \pocketmine\inventory\DoubleChestInventory){
+					$left = $inventory->getLeftSide();
+					$side = $sourceSlot < $left->getSize() ? $left : $inventory->getRightSide();
+					$sideSlot = $sourceSlot < $left->getSize() ? $sourceSlot : $sourceSlot - $left->getSize();
+					$identity = $side->getIdentityLedger()->get($sideSlot);
+				}elseif($inventory instanceof \pocketmine\inventory\BaseInventory){
 					$identity = $inventory->getIdentityLedger()->get($sourceSlot);
 				}
 				$added = false;
 				if($identity !== null){
-					if($this->inventory instanceof \pocketmine\inventory\BaseInventory and !($this->inventory instanceof \pocketmine\inventory\DoubleChestInventory)){
+					if($this->inventory instanceof \pocketmine\inventory\DoubleChestInventory){
+						$added = $this->inventory->getLeftSide()->addItemWithIdentity($item, $identity["identifier"]);
+						if(!$added){ $added = $this->inventory->getRightSide()->addItemWithIdentity($item, $identity["identifier"]); }
+					}elseif($this->inventory instanceof \pocketmine\inventory\BaseInventory){
 						$added = $this->inventory->addItemWithIdentity($item, $identity["identifier"]);
 					}
 				}else{
@@ -175,12 +183,20 @@ class Hopper extends Spawnable implements InventoryHolder, Container, Nameable{
 					$targetItem = clone $item;
 					$targetItem->setCount(1);
 					$identity = null;
-					if($this->inventory instanceof \pocketmine\inventory\BaseInventory and !($this->inventory instanceof \pocketmine\inventory\DoubleChestInventory)){
+					if($this->inventory instanceof \pocketmine\inventory\DoubleChestInventory){
+						$left = $this->inventory->getLeftSide();
+						$side = $sourceSlot < $left->getSize() ? $left : $this->inventory->getRightSide();
+						$sideSlot = $sourceSlot < $left->getSize() ? $sourceSlot : $sourceSlot - $left->getSize();
+						$identity = $side->getIdentityLedger()->get($sideSlot);
+					}elseif($this->inventory instanceof \pocketmine\inventory\BaseInventory){
 						$identity = $this->inventory->getIdentityLedger()->get($sourceSlot);
 					}
 					$added = false;
 					if($identity !== null){
-						if($inv instanceof \pocketmine\inventory\BaseInventory and !($inv instanceof \pocketmine\inventory\DoubleChestInventory)){
+						if($inv instanceof \pocketmine\inventory\DoubleChestInventory){
+							$added = $inv->getLeftSide()->addItemWithIdentity($targetItem, $identity["identifier"]);
+							if(!$added){ $added = $inv->getRightSide()->addItemWithIdentity($targetItem, $identity["identifier"]); }
+						}elseif($inv instanceof \pocketmine\inventory\BaseInventory){
 							$added = $inv->addItemWithIdentity($targetItem, $identity["identifier"]);
 						}
 					}else{
