@@ -1,18 +1,20 @@
 <?php
 
-namespace pocketmine\\level\\generator\\normal\\biome;
+namespace pocketmine\level\generator\normal\biome;
 
-use pocketmine\\block\\Block;
-use pocketmine\\level\\generator\\populator\\TallGrass;
-use pocketmine\\level\\generator\\populator\\Tree;
-use pocketmine\\block\\Sapling;
+use pocketmine\block\Block;
+use pocketmine\block\Sapling;
+use pocketmine\level\generator\populator\TallGrass;
+use pocketmine\level\generator\populator\Tree;
 
 /**
  * Lightweight biome profiles used by the experimental Realistic generator.
- * They reuse the PE 0.14 block and populator implementations and do not
- * change the legacy Normal generator's biome selection.
+ * They reuse PE 0.14 block and populator implementations and do not change
+ * the legacy Normal generator's biome selection.
  */
 class RealisticBiome extends NormalBiome{
+
+    private $name;
 
     public function __construct($name, $temperature, $rainfall, $surfaceBlock = Block::GRASS, $fillerBlock = Block::DIRT, $treeType = null, $treeAmount = 0, $grassAmount = 0){
         $this->name = $name;
@@ -36,8 +38,6 @@ class RealisticBiome extends NormalBiome{
             $this->addPopulator($grass);
         }
     }
-
-    private $name;
 
     public function getName() : string{
         return $this->name;
