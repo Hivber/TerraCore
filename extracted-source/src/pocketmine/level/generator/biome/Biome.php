@@ -129,7 +129,7 @@ abstract class Biome{
         self::register(self::FROZEN_OCEAN, new RealisticBiome("Frozen Ocean", 0.0, 0.5, Block::ICE, Block::GRAVEL));
         self::register(self::FROZEN_RIVER, new RealisticBiome("Frozen River", 0.05, 0.4, Block::ICE, Block::GRAVEL));
         self::register(self::ICE_MOUNTAINS, new RealisticBiome("Ice Mountains", 0.05, 0.45, Block::SNOW_LAYER, Block::DIRT, Sapling::SPRUCE, 1, 1));
-        self::register(self::MUSHROOM_ISLAND, new RealisticBiome("Mushroom Island", 0.9, 1.0, Block::GRASS, Block::DIRT));
+        self::register(self::MUSHROOM_ISLAND, new RealisticBiome("Mushroom Island", 0.9, 1.0, Block::MYCELIUM, Block::DIRT));
         self::register(self::MUSHROOM_SHORE, new RealisticBiome("Mushroom Shore", 0.9, 1.0, Block::GRAVEL, Block::DIRT));
         self::register(self::BEACH, new RealisticBiome("Beach", 0.8, 0.4, Block::SAND, Block::SANDSTONE));
         self::register(self::DESERT_HILLS, new RealisticBiome("Desert Hills", 1.0, 0.0, Block::SAND, Block::SANDSTONE));
