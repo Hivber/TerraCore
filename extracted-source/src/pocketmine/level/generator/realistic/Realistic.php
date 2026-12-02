@@ -375,7 +375,9 @@ class Realistic extends Generator{
         }
 
         return [
-            "height" => (int) round($height),
+            // Keep sub-block precision through the smoothing pass. Rounding
+            // every raw column first creates quantized terraces on long slopes.
+            "height" => self::clamp($height, 6.0, 116.0),
             "biome" => $biome,
             "beach" => $isBeach
         ];
@@ -383,8 +385,9 @@ class Realistic extends Generator{
 
     /**
      * Smooths the raw height field with an absolute-coordinate 3x3 Gaussian
-     * kernel. Sampling beyond chunk edges keeps the result identical on both
-     * sides of a chunk boundary and softens abrupt one-column escarpments.
+     * kernel using immediately adjacent world columns. Keeping raw heights
+     * fractional until after filtering avoids quantized, terrace-like slopes.
+     * Absolute-coordinate sampling keeps the result identical across chunks.
      */
     private function getTerrainColumn($worldX, $worldZ){
         $center = $this->getRawTerrainColumn($worldX, $worldZ);
@@ -398,7 +401,9 @@ class Realistic extends Generator{
                 }
 
                 $weight = ($dx === 0 or $dz === 0) ? 2.0 : 1.0;
-                $sample = $this->getRawTerrainColumn($worldX + $dx * 4, $worldZ + $dz * 4);
+                // One-block spacing prevents the filter from skipping over
+                // intermediate slope changes and producing broad stair steps.
+                $sample = $this->getRawTerrainColumn($worldX + $dx, $worldZ + $dz);
                 $weightedHeight += $sample["height"] * $weight;
                 $totalWeight += $weight;
             }
