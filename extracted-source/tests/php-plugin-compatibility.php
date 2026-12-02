@@ -58,7 +58,7 @@ $versionProbe = new Phar($versionArchive);
 if(!$versionProbe->offsetExists("composer.json")){
     throw new RuntimeException("Regression fixture does not expose composer.json through Phar::offsetExists");
 }
-if(\\Composer\\Semver\\Semver::satisfies(PHP_VERSION, "^8.0")){
+if(\Composer\Semver\Semver::satisfies(PHP_VERSION, "^8.0")){
     throw new RuntimeException("CI runtime unexpectedly satisfies the PHP ^8.0 fixture requirement: " . PHP_VERSION);
 }
 unset($versionProbe);
