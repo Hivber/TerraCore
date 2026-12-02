@@ -93,6 +93,14 @@ class InventoryIdentityLedger{
         return $result;
     }
 
+    public function prune(int $maxSlots){
+        foreach(array_keys($this->slots) as $slot){
+            if($slot < 0 or $slot >= $maxSlots){
+                unset($this->slots[$slot]);
+            }
+        }
+    }
+
     public function getAll() : array{
         return $this->slots;
     }
