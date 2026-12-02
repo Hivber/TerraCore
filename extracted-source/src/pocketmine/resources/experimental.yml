@@ -34,3 +34,9 @@ experimental:
   # 开启条件：还必须设置 redstone.enable: true。
   # 风险：红石实现尚未完成全面兼容性验证，可能出现电路行为异常、区块 Tick 增加或服务器性能下降。
   redstone-system: false
+
+  # Mods 预留开关：当前没有 Mod Loader；true/false 均不会加载 Mod。
+  mods: true
+
+  # 兼容性预留项：目前不控制地形生成器；true/false 均继续使用 Normal。
+  newterrain: false
