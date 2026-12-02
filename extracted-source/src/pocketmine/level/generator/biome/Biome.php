@@ -62,7 +62,7 @@ abstract class Biome{
 	const SMALL_MOUNTAINS = 20;
 
 
-	const BIRCH_FOREST = 27;
+	const BIRCH_FOREST = 27;\n\tconst FROZEN_OCEAN = 10;\n\tconst FROZEN_RIVER = 11;\n\tconst ICE_MOUNTAINS = 13;\n\tconst MUSHROOM_ISLAND = 14;\n\tconst MUSHROOM_SHORE = 15;\n\tconst BEACH = 16;\n\tconst DESERT_HILLS = 17;\n\tconst FOREST_HILLS = 18;\n\tconst TAIGA_HILLS = 19;\n\tconst EXTREME_HILLS_EDGE = 20;\n\tconst JUNGLE = 21;\n\tconst JUNGLE_HILLS = 22;\n\tconst JUNGLE_EDGE = 23;\n\tconst DEEP_OCEAN = 24;\n\tconst STONE_BEACH = 25;\n\tconst COLD_BEACH = 26;\n\tconst BIRCH_FOREST_HILLS = 28;\n\tconst ROOFED_FOREST = 29;\n\tconst COLD_TAIGA = 30;\n\tconst COLD_TAIGA_HILLS = 31;\n\tconst MEGA_TAIGA = 32;\n\tconst MEGA_TAIGA_HILLS = 33;\n\tconst EXTREME_HILLS_PLUS = 34;\n\tconst SAVANNA = 35;\n\tconst SAVANNA_PLATEAU = 36;\n\tconst MESA = 37;\n\tconst MESA_PLATEAU = 38;\n\tconst MESA_PLATEAU_F = 39;
 
 
 	const MAX_BIOMES = 256;
@@ -122,6 +122,38 @@ abstract class Biome{
 
 		self::register(self::BIRCH_FOREST, new ForestBiome(ForestBiome::TYPE_BIRCH));
 		self::register(self::END, new EnderBiome());
+
+        // Legacy PE/Bedrock biome IDs used by the experimental Realistic
+        // climate map. These profiles add distinct surface/population behavior
+        // while leaving the Normal generator's selection list unchanged.
+        self::register(self::FROZEN_OCEAN, new RealisticBiome("Frozen Ocean", 0.0, 0.5, Block::ICE, Block::GRAVEL));
+        self::register(self::FROZEN_RIVER, new RealisticBiome("Frozen River", 0.05, 0.4, Block::ICE, Block::GRAVEL));
+        self::register(self::ICE_MOUNTAINS, new RealisticBiome("Ice Mountains", 0.05, 0.45, Block::SNOW_LAYER, Block::DIRT, Sapling::SPRUCE, 1, 1));
+        self::register(self::MUSHROOM_ISLAND, new RealisticBiome("Mushroom Island", 0.9, 1.0, Block::GRASS, Block::DIRT));
+        self::register(self::MUSHROOM_SHORE, new RealisticBiome("Mushroom Shore", 0.9, 1.0, Block::GRAVEL, Block::DIRT));
+        self::register(self::BEACH, new RealisticBiome("Beach", 0.8, 0.4, Block::SAND, Block::SANDSTONE));
+        self::register(self::DESERT_HILLS, new RealisticBiome("Desert Hills", 1.0, 0.0, Block::SAND, Block::SANDSTONE));
+        self::register(self::FOREST_HILLS, new RealisticBiome("Forest Hills", 0.7, 0.8, Block::GRASS, Block::DIRT, Sapling::OAK, 4, 3));
+        self::register(self::TAIGA_HILLS, new RealisticBiome("Taiga Hills", 0.15, 0.8, Block::PODZOL, Block::DIRT, Sapling::SPRUCE, 6, 2));
+        self::register(self::EXTREME_HILLS_EDGE, new RealisticBiome("Extreme Hills Edge", 0.35, 0.5, Block::GRASS, Block::DIRT, Sapling::OAK, 1, 3));
+        self::register(self::JUNGLE, new RealisticBiome("Jungle", 0.95, 0.9, Block::GRASS, Block::DIRT, Sapling::OAK, 9, 7));
+        self::register(self::JUNGLE_HILLS, new RealisticBiome("Jungle Hills", 0.95, 0.9, Block::GRASS, Block::DIRT, Sapling::OAK, 7, 6));
+        self::register(self::JUNGLE_EDGE, new RealisticBiome("Jungle Edge", 0.9, 0.75, Block::GRASS, Block::DIRT, Sapling::OAK, 3, 4));
+        self::register(self::DEEP_OCEAN, new RealisticBiome("Deep Ocean", 0.5, 0.5, Block::GRAVEL, Block::STONE));
+        self::register(self::STONE_BEACH, new RealisticBiome("Stone Beach", 0.5, 0.4, Block::STONE, Block::STONE));
+        self::register(self::COLD_BEACH, new RealisticBiome("Cold Beach", 0.05, 0.4, Block::GRAVEL, Block::STONE));
+        self::register(self::BIRCH_FOREST_HILLS, new RealisticBiome("Birch Forest Hills", 0.5, 0.5, Block::GRASS, Block::DIRT, Sapling::BIRCH, 5, 3));
+        self::register(self::ROOFED_FOREST, new RealisticBiome("Roofed Forest", 0.7, 0.8, Block::PODZOL, Block::DIRT, Sapling::OAK, 10, 2));
+        self::register(self::COLD_TAIGA, new RealisticBiome("Cold Taiga", 0.0, 0.8, Block::PODZOL, Block::DIRT, Sapling::SPRUCE, 8, 1));
+        self::register(self::COLD_TAIGA_HILLS, new RealisticBiome("Cold Taiga Hills", 0.0, 0.8, Block::PODZOL, Block::DIRT, Sapling::SPRUCE, 7, 1));
+        self::register(self::MEGA_TAIGA, new RealisticBiome("Mega Taiga", 0.25, 0.8, Block::PODZOL, Block::DIRT, Sapling::SPRUCE, 5, 1));
+        self::register(self::MEGA_TAIGA_HILLS, new RealisticBiome("Mega Taiga Hills", 0.25, 0.8, Block::PODZOL, Block::DIRT, Sapling::SPRUCE, 5, 1));
+        self::register(self::EXTREME_HILLS_PLUS, new RealisticBiome("Extreme Hills+", 0.35, 0.5, Block::STONE, Block::STONE, Sapling::OAK, 1, 2));
+        self::register(self::SAVANNA, new RealisticBiome("Savanna", 1.0, 0.2, Block::GRASS, Block::DIRT, Sapling::OAK, 1, 2));
+        self::register(self::SAVANNA_PLATEAU, new RealisticBiome("Savanna Plateau", 1.0, 0.2, Block::GRASS, Block::DIRT, Sapling::OAK, 1, 1));
+        self::register(self::MESA, new RealisticBiome("Mesa", 1.0, 0.0, Block::HARDENED_CLAY, Block::HARDENED_CLAY));
+        self::register(self::MESA_PLATEAU, new RealisticBiome("Mesa Plateau", 1.0, 0.0, Block::HARDENED_CLAY, Block::HARDENED_CLAY));
+        self::register(self::MESA_PLATEAU_F, new RealisticBiome("Mesa Plateau F", 1.0, 0.0, Block::HARDENED_CLAY, Block::HARDENED_CLAY));
 	}
 
 	/**
