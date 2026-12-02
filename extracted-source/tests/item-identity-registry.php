@@ -63,7 +63,7 @@ namespace {
     if($resolved !== $identity){
         throw new RuntimeException("Server-side item class identity resolution failed");
     }
-    $rehydrated = $registry->restoreItem(new \\pocketmine\\item\\Item(268, 0, 2), "example:magic_sword");
+    $rehydrated = $registry->restoreItem(new \pocketmine\item\Item(268, 0, 2), "example:magic_sword");
     if(!($rehydrated instanceof FixtureMagicSword) or $rehydrated->getCount() !== 2){
         throw new RuntimeException("Logical identity did not restore the registered PHP item class");
     }

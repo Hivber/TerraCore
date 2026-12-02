@@ -76,7 +76,7 @@ class ItemIdentity{
                 $class = $this->itemClass;
                 $item = new $class($fallbackItem->getDamage(), $fallbackItem->getCount());
             }
-        }catch(\\Throwable $e){
+        }catch(\Throwable $e){
             return null;
         }
         if(!($item instanceof Item) or $item->getId() !== $this->fallbackId or (int) $item->getDamage() !== $this->fallbackMeta){
