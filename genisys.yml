@@ -6,15 +6,10 @@ config:
  version: 16
  
 
-# 兼容性预留项：目前不控制地形生成器；true/false 均继续使用 Normal。
-# 如需启用 GrassMC，请使用 experimental.yml 中的 experimental.grassmc-terrain。
-newterrain: false
 
 # 插件加载开关：true 按原有机制加载 plugins/；false 跳过加载但不会删除插件文件。
 plugins: true
 
-# Mods 预留开关：当前没有 Mod Loader；true/false 均不会加载 Mod。
-mods: true
 
 level:
  #设置是否变换天气
