@@ -157,7 +157,7 @@ class SimpleTransactionGroup implements TransactionGroup{
 		$customSourceFound = false;
 		foreach($this->transactions as $transaction){
 			$inventory = $transaction->getInventory();
-			if(!($inventory instanceof PlayerInventory)){
+			if(!($inventory instanceof BaseInventory) or $inventory instanceof DoubleChestInventory){
 				continue;
 			}
 			$slot = $transaction->getSlot();
@@ -185,27 +185,8 @@ class SimpleTransactionGroup implements TransactionGroup{
 			}
 		}
 
-		// This first ledger implementation deliberately fails closed for
-		// cross-container transfers. Container/tile persistence needs its own
-		// identity ledger before custom items can safely enter those inventories.
-		if($customSourceFound){
-			foreach($this->transactions as $transaction){
-				if(!($transaction->getInventory() instanceof PlayerInventory)){
-					$target = $transaction->getTargetItem();
-					if($target->getId() !== Item::AIR){
-						foreach($identityPools as $pool){
-							$entry = $pool["entry"];
-							if($target->getId() === $entry["fallback_id"] and (int) $target->getDamage() === $entry["fallback_meta"]){
-								foreach($this->inventories as $inventory){
-									if($inventory instanceof PlayerInventory){ $inventory->sendContents($this->source); }
-									}
-								return false;
-							}
-						}
-					}
-				}
-			}
-		}
+		// All ordinary BaseInventory containers now carry their own persisted ledger.
+		// Double chests remain fail-closed because they are a virtual view over two ledgers.
 
 		// Validate that all custom stack counts can be transferred without
 		// confusing a custom stack with an ordinary vanilla fallback stack.
