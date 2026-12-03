@@ -101,24 +101,50 @@ class FixtureBetaMod implements \pocketmine\mod\ServerMod{
 PHP
 	);
 
+	$gammaArchive = $mods . DIRECTORY_SEPARATOR . "gamma.phar";
+	$gammaManifest = [
+		"id" => "example:gamma",
+		"name" => "Gamma PHAR",
+		"version" => "1.0.0",
+		"api" => "1.0.0",
+		"main" => "FixtureGammaMod",
+		"entry" => "src/Main.php",
+		"depend" => [],
+		"softdepend" => []
+	];
+	$gammaPhar = new \\Phar($gammaArchive);
+	$gammaPhar->startBuffering();
+	$gammaPhar->addFromString("mod.json", json_encode($gammaManifest));
+	$gammaPhar->addFromString("src/Main.php", <<<'PHP'
+<?php
+class FixtureGammaMod implements \\pocketmine\\mod\\ServerMod{
+	public function onLoad(\\pocketmine\\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:load"; }
+	public function onEnable(\\pocketmine\\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:enable"; }
+	public function onDisable(\\pocketmine\\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:disable"; }
+}
+PHP
+	);
+	$gammaPhar->stopBuffering();
+	unset($gammaPhar);
+
 	$logger = new ServerModFixtureLogger();
 	$server = new \pocketmine\Server($root . DIRECTORY_SEPARATOR, $logger);
 	$manager = new \pocketmine\mod\ServerModManager($server);
 	$GLOBALS["server_mod_manager"] = $manager;
 	$manager->loadAll();
 
-	$expected = ["alpha:load", "beta:load", "alpha:enable", "beta:enable"];
+	$expected = ["alpha:load", "beta:load", "gamma:load", "alpha:enable", "beta:enable", "gamma:enable"];
 	if($GLOBALS["server_mod_events"] !== $expected){
 		throw new \RuntimeException("Server Mod dependency/lifecycle order mismatch: " . json_encode($GLOBALS["server_mod_events"]));
 	}
-	if(count($manager->getLoadedMods()) !== 2){
+	if(count($manager->getLoadedMods()) !== 3){
 		throw new \RuntimeException("Server Mod manager did not report both enabled Mods");
 	}
 	if($manager->getModDataFolder("example:alpha") === null or !is_dir($manager->getModDataFolder("example:alpha"))){
 		throw new \RuntimeException("Server Mod data folder was not created outside the package directory");
 	}
 	$manager->disableAll();
-	$expected = ["alpha:load", "beta:load", "alpha:enable", "beta:enable", "beta:disable", "alpha:disable"];
+	$expected = ["alpha:load", "beta:load", "gamma:load", "alpha:enable", "beta:enable", "gamma:enable", "gamma:disable", "beta:disable", "alpha:disable"];
 	if($GLOBALS["server_mod_events"] !== $expected){
 		throw new \RuntimeException("Server Mod shutdown order mismatch: " . json_encode($GLOBALS["server_mod_events"]));
 	}
