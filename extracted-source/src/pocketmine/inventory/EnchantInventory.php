@@ -84,9 +84,10 @@ class EnchantInventory extends ContainerInventory{
 
 		if($index == 0){
 			$item = $this->getItem(0);
-			if($item->getId() == Item::AIR){
+			if($item->getId() === Item::AIR or $item->hasEnchantments()){
 				$this->entries = null;
-			}elseif($before->getId() == Item::AIR and !$item->hasEnchantments()){
+			}elseif(!$before->deepEquals($item, true, true, true)){
+				$this->entries = null;
 				//before enchant
 				if($this->entries == null){
 					$enchantAbility = Enchantment::getEnchantAbility($item);
@@ -110,7 +111,8 @@ class EnchantInventory extends ContainerInventory{
 							$total += $weight;
 						}
 
-						$v = mt_rand(1, $total + 1);
+						if($total <= 0){ break; }
+						$v = mt_rand(1, $total);
 
 						$sum = 0;
 						for($key = 0; $key < count($weights); ++$key){
@@ -145,7 +147,8 @@ class EnchantInventory extends ContainerInventory{
 									$total += $weight;
 								}
 
-								$v = mt_rand(1, $total + 1);
+								if($total <= 0){ break; }
+								$v = mt_rand(1, $total);
 								$sum = 0;
 								for($key = 0; $key < count($weights); ++$key){
 									$sum += $weights[$key];
@@ -300,39 +303,14 @@ class EnchantInventory extends ContainerInventory{
 	 * @return Enchantment[]
 	 */
 	public function removeConflictEnchantment(Enchantment $enchantment, array $enchantments){
-		if(count($enchantments) > 0){
-			foreach($enchantments as $e){
-				$id = $e->getId();
-				if($id == $enchantment->getId()){
-					unset($enchantments[$id]);
-					continue;
-				}
-
-				if($id >= 0 and $id <= 4 and $enchantment->getId() >= 0 and $enchantment->getId() <= 4){
-					//Protection
-					unset($enchantments[$id]);
-					continue;
-				}
-
-				if($id >= 9 and $id <= 14 and $enchantment->getId() >= 9 and $enchantment->getId() <= 14){
-					//Weapon
-					unset($enchantments[$id]);
-					continue;
-				}
-
-				if(($id == Enchantment::TYPE_MINING_SILK_TOUCH and $enchantment->getId() == Enchantment::TYPE_MINING_FORTUNE) or ($id == Enchantment::TYPE_MINING_FORTUNE and $enchantment->getId() == Enchantment::TYPE_MINING_SILK_TOUCH)){
-					//Protection
-					unset($enchantments[$id]);
-					continue;
-				}
-			}
+		foreach($enchantments as $key => $existing){
+			$id = $existing->getId();
+			$newId = $enchantment->getId();
+			$conflict = $id === $newId;
+			if($id >= 0 and $id <= 4 and $newId >= 0 and $newId <= 4){ $conflict = true; }
+			if($id >= 9 and $id <= 11 and $newId >= 9 and $newId <= 11){ $conflict = true; }
+			if(($id === Enchantment::TYPE_MINING_SILK_TOUCH and $newId === Enchantment::TYPE_MINING_FORTUNE) or ($id === Enchantment::TYPE_MINING_FORTUNE and $newId === Enchantment::TYPE_MINING_SILK_TOUCH)){ $conflict = true; }
+			if($conflict){ unset($enchantments[$key]); }
 		}
-		$result = [];
-		if(count($enchantments) > 0){
-			foreach($enchantments as $enchantment){
-				$result[] = $enchantment;
-			}
-		}
-		return $result;
-	}
-}
+		return array_values($enchantments);
+	}}
