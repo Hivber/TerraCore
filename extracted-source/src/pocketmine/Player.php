@@ -3327,6 +3327,13 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 					$baseDamage = isset($damageTable[$item->getId()]) ? $damageTable[$item->getId()] : 1;
 					if($item->isSword()){
 						$baseDamage += 1.25 * $item->getEnchantmentLevel(Enchantment::TYPE_WEAPON_SHARPNESS);
+						$targetClass = strtolower(get_class($target));
+						if(strpos($targetClass, 'zombie') !== false or strpos($targetClass, 'skeleton') !== false or strpos($targetClass, 'wither') !== false){
+							$baseDamage += 2.5 * $item->getEnchantmentLevel(Enchantment::TYPE_WEAPON_SMITE);
+						}
+						if(strpos($targetClass, 'spider') !== false or strpos($targetClass, 'silverfish') !== false or strpos($targetClass, 'endermite') !== false){
+							$baseDamage += 2.5 * $item->getEnchantmentLevel(Enchantment::TYPE_WEAPON_ARTHROPODS);
+						}
 					}
 					$damage = [EntityDamageEvent::MODIFIER_BASE => $baseDamage];
 
