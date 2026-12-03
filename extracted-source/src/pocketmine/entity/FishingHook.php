@@ -184,7 +184,9 @@ class FishingHook extends Projectile{
 			$item = $this->getFishingLoot();
 			$this->getLevel()->getServer()->getPluginManager()->callEvent($ev = new PlayerFishEvent($this->shootingEntity, $item, $this));
 			if(!$ev->isCancelled()){
-				$this->shootingEntity->getInventory()->addItem($item);
+				foreach($this->shootingEntity->getInventory()->addItem($item) as $leftover){
+					$this->getLevel()->dropItem($this->shootingEntity->add(0, 1, 0), $leftover);
+				}
 				$this->shootingEntity->addExperience(mt_rand(1, 6));
 				$this->damageRod = true;
 			}
