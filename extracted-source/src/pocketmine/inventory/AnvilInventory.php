@@ -70,7 +70,7 @@ class AnvilInventory extends ContainerInventory{
 	private function getEnchantmentSlot(Item $item){
 		if($item->isHelmet()){ return Enchantment::SLOT_HEAD; }
 		if($item->isChestplate()){ return Enchantment::SLOT_TORSO; }
-		if($item->isLegging()){ return Enchantment::SLOT_LEGS; }
+		if($item->isLeggings()){ return Enchantment::SLOT_LEGS; }
 		if($item->isBoots()){ return Enchantment::SLOT_FEET; }
 		if($item->isSword()){ return Enchantment::SLOT_SWORD; }
 		if($item->getId() === Item::BOW){ return Enchantment::SLOT_BOW; }
