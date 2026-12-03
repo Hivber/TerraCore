@@ -1067,6 +1067,7 @@ class Item{
 			self::addCreativeItem(Item::get(Item::SUGAR, 0));
 			self::addCreativeItem(Item::get(Item::QUARTZ, 0));
 			self::addCreativeItem(Item::get(Item::PAPER, 0));
+			self::addCreativeItem(Item::get(Item::ENCHANTED_BOOK, 0));
 			self::addCreativeItem(Item::get(Item::MELON, 0));
 			self::addCreativeItem(Item::get(Item::ARROW, 0));
 			self::addCreativeItem(Item::get(Item::BONE, 0));
