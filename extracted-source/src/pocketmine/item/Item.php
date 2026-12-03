@@ -1382,7 +1382,7 @@ class Item{
 		if(isset($tag->ench)){
 			$tag = $tag->ench;
 			if($tag instanceof ListTag){
-				return true;
+				return $tag->getCount() > 0;
 			}
 		}
 
@@ -1472,6 +1472,12 @@ class Item{
 			$tag->ench->setTagType(NBT::TAG_Compound);
 		}
 
+		$normalized = [];
+		foreach($tag->ench as $entry){
+			if($entry instanceof CompoundTag){ $normalized[] = $entry; }
+		}
+		$tag->ench = new ListTag("ench", $normalized);
+		$tag->ench->setTagType(NBT::TAG_Compound);
 		$this->setNamedTag($tag);
 	}
 
