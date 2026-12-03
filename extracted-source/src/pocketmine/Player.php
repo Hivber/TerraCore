@@ -3708,7 +3708,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 					$inv = $this->windowIndex[$packet->windowid];
 
 					/** @var $packet \pocketmine\network\protocol\ContainerSetSlotPacket */
-					if($inv instanceof EnchantInventory and $packet->item->hasEnchantments()){
+					if($inv instanceof EnchantInventory and $packet->slot === 0 and $packet->item->hasEnchantments()){
 						$inv->onEnchant($this, $inv->getItem($packet->slot), $packet->item);
 					}
 
