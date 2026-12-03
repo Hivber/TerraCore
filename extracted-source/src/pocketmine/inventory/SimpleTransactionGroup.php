@@ -256,7 +256,10 @@ class SimpleTransactionGroup implements TransactionGroup{
 			$inventory = $transaction->getInventory();
 			if($inventory instanceof AnvilInventory and $transaction->getSlot() === 2 and $transaction->getTargetItem()->getId() === Item::AIR){
 				if(!($this->source instanceof Player) or !$inventory->canTakeResult($this->source, $transaction->getSourceItem(), $this->transactions) or !$inventory->chargeResult($this->source)){
-					foreach($this->inventories as $syncInventory){ if($syncInventory instanceof PlayerInventory){ $syncInventory->sendContents($this->source); } }
+					foreach($this->inventories as $syncInventory){
+						if($syncInventory instanceof PlayerInventory){ $syncInventory->sendArmorContents($this->source); }
+						$syncInventory->sendContents($this->source);
+					}
 					return false;
 				}
 				$anvilResultTakes[spl_object_hash($inventory)] = $inventory;
