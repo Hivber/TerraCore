@@ -230,16 +230,16 @@ class EnchantmentLevelTable{
 			$enchantmentIds[] = Enchantment::TYPE_FISHING_FORTUNE;
 			$enchantmentIds[] = Enchantment::TYPE_FISHING_LURE;
 
-		}elseif($item->isTool()){
-			$enchantmentIds[] = Enchantment::TYPE_MINING_EFFICIENCY;
-			$enchantmentIds[] = Enchantment::TYPE_MINING_SILK_TOUCH;
-			$enchantmentIds[] = Enchantment::TYPE_MINING_FORTUNE;
-
 		}elseif($item->getId() == Item::BOW){
 			$enchantmentIds[] = Enchantment::TYPE_BOW_POWER; 
 			$enchantmentIds[] = Enchantment::TYPE_BOW_KNOCKBACK; 
 			$enchantmentIds[] = Enchantment::TYPE_BOW_FLAME; 
 			$enchantmentIds[] = Enchantment::TYPE_BOW_INFINITY; 
+		}elseif($item->isTool()){
+			$enchantmentIds[] = Enchantment::TYPE_MINING_EFFICIENCY;
+			$enchantmentIds[] = Enchantment::TYPE_MINING_SILK_TOUCH;
+			$enchantmentIds[] = Enchantment::TYPE_MINING_FORTUNE;
+
 
 		}
 
