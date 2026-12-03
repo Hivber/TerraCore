@@ -39,7 +39,7 @@ for($id = 0; $id <= 24; ++$id){
 }
 $maxLevels = [];
 $pendingTypes = [];
-foreach(explode("\\n", $maxMethod) as $line){
+foreach(explode("\n", $maxMethod) as $line){
 	if(preg_match('/case self::(TYPE_[A-Z0-9_]+):/', $line, $caseMatch)){ $pendingTypes[] = $caseMatch[1]; }
 	if(preg_match('/return ([0-9]+);/', $line, $returnMatch)){
 		foreach($pendingTypes as $type){ $maxLevels[$type] = (int) $returnMatch[1]; }
