@@ -145,7 +145,7 @@ class ServerModManager{
 		}
 
 		if($manifest["client_compatibility"] !== "vanilla-pe-0.14"){
-			throw new \\RuntimeException("Mod " . $manifest["id"] . " is not declared compatible with the unmodified PE 0.14 client");
+			throw new \RuntimeException("Mod " . $manifest["id"] . " is not declared compatible with the unmodified PE 0.14 client");
 		}
 
 		$id = strtolower($manifest["id"]);
