@@ -22,6 +22,8 @@
 namespace pocketmine\inventory;
 
 use pocketmine\level\Position;
+use pocketmine\item\Item;
+use pocketmine\item\enchantment\Enchantment;
 use pocketmine\Player;
 
 class AnvilInventory extends ContainerInventory{
