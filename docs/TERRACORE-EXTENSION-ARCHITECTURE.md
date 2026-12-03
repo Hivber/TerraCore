@@ -75,13 +75,13 @@ All authoritative PlayerInventory writes update the ledger. Existing identities 
 
 The server-side ledger now covers player inventories and the supported tile inventories (chest, furnace, brewing stand, dispenser, dropper, and hopper). Tile ledgers are persisted separately from legacy item NBT and restored only after the corresponding item slots have loaded and passed tuple/count validation. Inventory reads rehydrate registered custom PHP item classes from the ledger. Exact identity transfer is connected to regular inventory transactions (including double-chest side-slot normalization), hopper movement, player drops, death drops, dropped-item pickup, registered crafting outputs, and item-frame storage/removal/break drops. Ambiguous fallback merges and unresolvable transaction paths remain fail-closed. Do not bypass this guard or infer identity from a client-provided NBT marker.
 
-The ledger is authoritative. Player and container item stacks do not depend on a client-visible marker; dropped-item entities and item frames persist their logical identity in separate server-side root tags, which are not included in their PE 0.14 spawn representations. Client-specific item markers and packet projection remain deferred until a compatible capability handshake and outbound/inbound packet normalization are implemented.
+The ledger is authoritative. Player and container item stacks do not depend on a client-visible marker; dropped-item entities and item frames persist their logical identity in separate server-side root tags, which are not included in their PE 0.14 spawn representations. Client-specific markers and capability handshakes are out of scope. Server-side outbound projection and inbound normalization for the stock PE 0.14 protocol remain future work.
 
 ## 5. Block identity and persistence
 
 Custom blocks require a separate world-state representation. A network-only ID substitution is insufficient because block behavior, collision, lighting, updates, drops, and chunk persistence must remain authoritative.
 
-The world storage layer must preserve logical block identity and required state. The network projection may display a vanilla fallback to unmodified clients and a custom visual to compatible clients. Every mutation path (place, break, update, explosions, pistons if supported, chunk load/unload, and save) must keep the identity ledger consistent.
+The world storage layer must preserve logical block identity and required state. The network projection must display a vanilla fallback understood by the stock PE 0.14 client. Every mutation path (place, break, update, explosions, pistons if supported, chunk load/unload, and save) must keep the identity ledger consistent.
 
 Do not implement custom blocks by globally aliasing a vanilla block ID or by storing identity only in transient memory.
 
@@ -110,14 +110,13 @@ class MagicSwordPlugin extends PluginBase{
 }
 ```
 
-This API currently provides registration, collision-checked fallback mapping, server-side class-to-identity lookup, a registry factory, and lazy rehydration of the registered PHP item class from a validated inventory ledger. Custom classes may provide a static `fromFallback(Item $item)` factory when their constructor is non-standard. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a client-specific outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
+This API currently provides registration, collision-checked fallback mapping, server-side class-to-identity lookup, a registry factory, and lazy rehydration of the registered PHP item class from a validated inventory ledger. Custom classes may provide a static `fromFallback(Item $item)` factory when their constructor is non-standard. It does **not** yet register the custom class in the global `Item::get()` factory, add a built-in `/give` integration, or provide a stock PE 0.14 outbound item projection. Plugins should instantiate their registered class directly and must not assume that an unmodified PE 0.14 client can distinguish two logical items that share the same fallback representation.
 
 ## 7. Shared APIs (target contracts)
 
 - `IdentityRegistry`: register and resolve namespaced logical identities.
-- `FallbackMapper`: reserve and resolve per-client-profile fallback tuples.
-- `ClientCapabilities`: record negotiated client loader/protocol/content capabilities.
-- `ClientProjection`: produce the correct outbound representation for a client profile.
+- `FallbackMapper`: reserve and resolve PE 0.14 network fallback tuples.
+- `VanillaProjection`: produce an outbound representation understood by the unmodified PE 0.14 client.
 - `IdentityResolver`: resolve inbound actions using server-authoritative state.
 - `NetworkTranslator`: translate supported packets without trusting client-provided identity claims.
 
