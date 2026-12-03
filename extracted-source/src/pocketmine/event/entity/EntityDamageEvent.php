@@ -161,7 +161,7 @@ class EntityDamageEvent extends EntityEvent implements Cancellable{
 			}
 			$protection = min(20, $protection);
 			if($protection > 0){
-				$this->setDamage(1 - ($protection * 0.04), self::MODIFIER_PROTECTION);
+				$this->setDamage(-$this->getDamage(self::MODIFIER_BASE) * ($protection * 0.04), self::MODIFIER_PROTECTION);
 			}
 		}
 	}
