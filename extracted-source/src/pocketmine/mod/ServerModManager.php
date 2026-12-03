@@ -208,7 +208,7 @@ class ServerModManager{
 		}
 		$required = array_map("intval", explode(".", $api));
 		$current = array_map("intval", explode(".", self::API_VERSION));
-		return $required[0] === $current[0] and $required[1] <= $current[1];
+		return $required[0] === $current[0] and version_compare($api, self::API_VERSION, "<=");
 	}
 
 	/**
@@ -258,6 +258,8 @@ class ServerModManager{
 		$description = $this->descriptions[$id];
 		$this->server->getLogger()->info("[ServerMods] Loading " . $id . "...");
 		try{
+			$autoloadRoot = is_file($description["package"]) ? "phar://" . $description["package"] : $description["package"];
+			$this->server->getLoader()->addPath($autoloadRoot);
 			require_once $description["entry"];
 			$class = $description["main"];
 			if(!class_exists($class, true)){
@@ -364,6 +366,11 @@ class ServerModManager{
 			try{
 				$this->instances[$id]["instance"]->onDisable($this->server);
 				$this->instances[$id]["enabled"] = false;
+				foreach($this->serviceOwners as $serviceId => $ownerId){
+					if($ownerId === $id){
+						unset($this->serviceOwners[$serviceId], $this->services[$serviceId]);
+					}
+				}
 			}catch(\Throwable $e){
 				$this->server->getLogger()->critical("[ServerMods] Disable failed for " . $id . ": " . $e->getMessage());
 				$this->server->getLogger()->logException($e);
