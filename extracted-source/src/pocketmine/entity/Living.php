@@ -26,6 +26,8 @@ use pocketmine\block\Block;
 use pocketmine\event\entity\EntityDamageByChildEntityEvent;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
 use pocketmine\event\entity\EntityDamageEvent;
+use pocketmine\item\enchantment\Enchantment;
+use pocketmine\Player;
 use pocketmine\event\entity\EntityDeathEvent;
 use pocketmine\event\entity\EntityRegainHealthEvent;
 use pocketmine\event\Timings;
@@ -119,6 +121,27 @@ abstract class Living extends Entity implements Damageable{
 
 			if($e->isOnFire() > 0){
 				$this->setOnFire(2 * $this->server->getDifficulty());
+			}
+			if($e instanceof Player){
+				$held = $e->getInventory()->getItemInHand();
+				$fireAspect = $held->getEnchantmentLevel(Enchantment::TYPE_WEAPON_FIRE_ASPECT);
+				if($fireAspect > 0){
+					$this->setOnFire(4 * $fireAspect);
+				}
+			}
+			if($this instanceof Player and $e instanceof Entity and $e !== $this){
+				$thornsLevel = 0;
+				foreach($this->getInventory()->getArmorContents() as $armor){
+					if($armor->isArmor()){
+						$thornsLevel += $armor->getEnchantmentLevel(Enchantment::TYPE_ARMOR_THORNS);
+					}
+				}
+				$thornsLevel = min(3, $thornsLevel);
+				if($thornsLevel > 0 and mt_rand(1, 100) <= 15 * $thornsLevel and $e->isAlive()){
+					$thornsDamage = mt_rand(1, min(4, $thornsLevel + 1));
+					$thornsEvent = new EntityDamageEvent($e, EntityDamageEvent::CAUSE_MAGIC, $thornsDamage);
+					$e->attack($thornsEvent->getFinalDamage(), $thornsEvent);
+				}
 			}
 
 			$deltaX = $this->x - $e->x;
