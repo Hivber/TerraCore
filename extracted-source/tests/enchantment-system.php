@@ -37,6 +37,12 @@ for($id = 0; $id <= 24; ++$id){
 	if(strpos($maxMethod, 'case self::' . $type . ':') === false){ throw new RuntimeException('Missing max level for ' . $type); }
 	if(strpos($table, 'Enchantment::' . $type . ' =>') === false){ throw new RuntimeException('Missing enchanting level range for ' . $type); }
 }
+$slotValues = [];
+foreach(['SLOT_AXE', 'SLOT_PICKAXE', 'SLOT_SHOVEL', 'SLOT_FISHING_ROD', 'SLOT_CARROT_STICK'] as $slotName){
+	if(!preg_match('/const ' . $slotName . ' = 0b([01]+);/', $enchantment, $slotMatch)){ throw new RuntimeException('Missing enchantment slot ' . $slotName); }
+	$slotValues[$slotName] = bindec($slotMatch[1]);
+}
+if(count(array_unique($slotValues)) !== count($slotValues)){ throw new RuntimeException('Tool and fishing enchantment slot masks overlap'); }
 if(strpos($table, "Enchantment::TYPE_WATER_SPEED =>") === false){
 	throw new RuntimeException("Depth Strider is missing from enchanting level ranges");
 }
