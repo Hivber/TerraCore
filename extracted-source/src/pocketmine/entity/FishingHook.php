@@ -129,6 +129,15 @@ class FishingHook extends Projectile{
 		return ItemItem::get(ItemItem::AIR, null, 0);
 	}
 
+	private function addRandomTreasureEnchantment(ItemItem $item){
+		$possible = EnchantmentLevelTable::getPossibleEnchantments($item, 30);
+		if(count($possible) > 0){
+			$enchantment = clone $possible[array_rand($possible)];
+			$enchantment->setLevel(mt_rand(1, Enchantment::getEnchantMaxLevel($enchantment->getId())));
+			$item->addEnchantment($enchantment);
+		}
+		return $item;
+	}
 	private function createFishingTreasureBook(){
 		$book = ItemItem::get(ItemItem::ENCHANTED_BOOK, 0);
 		$possible = EnchantmentLevelTable::getPossibleEnchantments(ItemItem::get(ItemItem::BOOK, 0), 30);
@@ -146,17 +155,23 @@ class FishingHook extends Projectile{
 		$fishWeight = max(1, 85 - $this->luckLevel);
 		$category = mt_rand(1, $junkWeight + $treasureWeight + $fishWeight);
 		if($category <= $junkWeight){
-			return $this->chooseWeightedLoot([
+			$junk = $this->chooseWeightedLoot([
 				[ItemItem::LEATHER_BOOTS, 0, 1, 10], [ItemItem::LEATHER, 0, 1, 10],
 				[ItemItem::BONE, 0, 1, 10], [ItemItem::POTION, 0, 1, 10],
 				[ItemItem::STRING, 0, 1, 5], [ItemItem::FISHING_ROD, 0, 1, 2],
 				[ItemItem::BOWL, 0, 1, 10], [ItemItem::STICK, 0, 1, 5],
 				[ItemItem::DYE, 0, 1, 10], [131, 0, 1, 10], [ItemItem::ROTTEN_FLESH, 0, 1, 10]
 			]);
+			if($junk->getId() === ItemItem::LEATHER_BOOTS){ $junk->setDamage(mt_rand(0, 58)); }
+			if($junk->getId() === ItemItem::FISHING_ROD){ $junk->setDamage(mt_rand(0, 58)); }
+			return $junk;
 		}elseif($category <= $junkWeight + $treasureWeight){
 			$treasure = $this->chooseWeightedLoot([[111, 0, 1, 1], [ItemItem::SADDLE, 0, 1, 1], [ItemItem::BOW, 0, 1, 1], [ItemItem::FISHING_ROD, 0, 1, 1], [ItemItem::ENCHANTED_BOOK, 0, 1, 1]]);
 			if($treasure->getId() === ItemItem::ENCHANTED_BOOK){ return $this->createFishingTreasureBook(); }
-			if($treasure->getId() === ItemItem::BOW){ $treasure->setDamage(mt_rand(0, 96)); }
+			if($treasure->getId() === ItemItem::BOW){
+				$treasure->setDamage(mt_rand(0, 96));
+				return $this->addRandomTreasureEnchantment($treasure);
+			}
 			if($treasure->getId() === ItemItem::FISHING_ROD){ $treasure->setDamage(mt_rand(0, 16)); }
 			return $treasure;
 		}
