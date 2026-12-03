@@ -133,7 +133,7 @@ class ServerModManager{
 			throw new \RuntimeException("Invalid mod.json in " . $path . ": " . json_last_error_msg());
 		}
 
-		$required = ["id", "name", "version", "api", "main", "entry"];
+		$required = ["id", "name", "version", "api", "main", "entry", "client_compatibility"];
 		foreach($required as $key){
 			if(!isset($manifest[$key]) or !is_string($manifest[$key]) or trim($manifest[$key]) === ""){
 				throw new \RuntimeException("Mod manifest " . $path . " is missing required string field '" . $key . "'");
@@ -142,6 +142,10 @@ class ServerModManager{
 
 		if(!preg_match('/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/', $manifest["version"])){
 			throw new \RuntimeException("Mod " . $manifest["id"] . " has an invalid semantic version: " . $manifest["version"]);
+		}
+
+		if($manifest["client_compatibility"] !== "vanilla-pe-0.14"){
+			throw new \\RuntimeException("Mod " . $manifest["id"] . " is not declared compatible with the unmodified PE 0.14 client");
 		}
 
 		$id = strtolower($manifest["id"]);
