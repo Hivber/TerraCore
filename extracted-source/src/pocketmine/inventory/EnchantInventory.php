@@ -29,6 +29,7 @@ use pocketmine\item\enchantment\EnchantmentLevelTable;
 use pocketmine\item\enchantment\EnchantmentList;
 use pocketmine\item\Item;
 use pocketmine\level\Level;
+use pocketmine\math\Vector3;
 use pocketmine\network\protocol\CraftingDataPacket;
 use pocketmine\Player;
 use pocketmine\Server;
@@ -195,50 +196,89 @@ class EnchantInventory extends ContainerInventory{
 	 * @return bool
 	 */
 	public function checkEnts(array $ent1, array $ent2){
+		if(count($ent1) !== count($ent2)){
+			return false;
+		}
+		$matched = [];
 		foreach($ent1 as $enchantment){
-			$hasResult = false;
-			foreach($ent2 as $enchantment1){
-				if($enchantment->equals($enchantment1)){
-					$hasResult = true;
-					continue;
+			$found = false;
+			foreach($ent2 as $index => $expected){
+				if(!isset($matched[$index]) and $enchantment->getId() === $expected->getId() and $enchantment->getLevel() === $expected->getLevel()){
+					$matched[$index] = true;
+					$found = true;
+					break;
 				}
 			}
-			if(!$hasResult){
+			if(!$found){
 				return false;
 			}
 		}
-		return true;
+		return count($matched) === count($ent2);
 	}
 
 	public function onEnchant(Player $who, Item $before, Item $after){
-		$result = ($before->getId() == Item::BOOK) ? new EnchantedBook() : $before;
-		if(!$before->hasEnchantments() and $after->hasEnchantments() and $after->getId() == $result->getId() and
-			$this->levels != null and $this->entries != null
-		){
-			$enchantments = $after->getEnchantments();
-			for($i = 0; $i < 3; $i++){
-				if($this->checkEnts($enchantments, $this->entries[$i]->getEnchantments())){
-					$lapis = $this->getItem(1);
-					$level = $who->getExpLevel();
-					$cost = $this->entries[$i]->getCost();
-					if($lapis->getId() == Item::DYE and $lapis->getDamage() == Dye::BLUE and $lapis->getCount() > $i and $level >= $cost){
-						foreach($enchantments as $enchantment){
-							$result->addEnchantment($enchantment);
-						}
-						$this->setItem(0, $result);
-						$lapis->setCount($lapis->getCount() - $i - 1);
-						$this->setItem(1, $lapis);
-						$who->setExpLevel($level - $i - 1);
-						break;
-					}
+		$result = ($before->getId() === Item::BOOK) ? new EnchantedBook() : clone $before;
+		if($before->hasEnchantments() or !$after->hasEnchantments() or $after->getId() !== $result->getId() or $this->levels === null or $this->entries === null){
+			return;
+		}
+		if(!$this->getItem(0)->deepEquals($before, true, true, true)){
+			return;
+		}
+		$enchantments = $after->getEnchantments();
+		for($i = 0; $i < 3; ++$i){
+			if(!isset($this->entries[$i]) or !$this->checkEnts($enchantments, $this->entries[$i]->getEnchantments())){
+				continue;
+			}
+			$lapis = $this->getItem(1);
+			$level = $who->getExpLevel();
+			$cost = $this->entries[$i]->getCost();
+			if(!$who->isCreative()){
+				if($lapis->getId() !== Item::DYE or $lapis->getDamage() !== Dye::BLUE or $lapis->getCount() < ($i + 1) or $level < $cost){
+					return;
 				}
 			}
+			foreach($enchantments as $enchantment){
+				$result->addEnchantment($enchantment);
+			}
+			$this->setItem(0, $result);
+			if(!$who->isCreative()){
+				$lapis->setCount($lapis->getCount() - $i - 1);
+				if($lapis->getCount() <= 0){ $this->clear(1); }else{ $this->setItem(1, $lapis); }
+				$who->setExpLevel($level - $i - 1);
+			}
+			return;
 		}
 	}
 
 	public function countBookshelf(){
-		return 15;
-		//TODO: calculate bookshelf around
+		$holder = $this->getHolder();
+		$level = $holder->getLevel();
+		if(!$level instanceof Level){
+			return 0;
+		}
+		$x = (int) $holder->x;
+		$y = (int) $holder->y;
+		$z = (int) $holder->z;
+		$count = 0;
+		for($layer = 0; $layer <= 1; ++$layer){
+			$yy = $y + $layer;
+			for($offset = -1; $offset <= 1; ++$offset){
+				$positions = [
+					[$x - 2, $z + $offset, $x - 1, $z + $offset],
+					[$x + 2, $z + $offset, $x + 1, $z + $offset],
+					[$x + $offset, $z - 2, $x + $offset, $z - 1],
+					[$x + $offset, $z + 2, $x + $offset, $z + 1]
+				];
+				foreach($positions as $position){
+					$shelf = $level->getBlock(new Vector3($position[0], $yy, $position[1]));
+					$gap = $level->getBlock(new Vector3($position[2], $yy, $position[3]));
+					if($shelf->getId() === Item::BOOKSHELF and $gap->getId() === Item::AIR){
+						++$count;
+					}
+				}
+			}
+		}
+		return min(15, $count);
 	}
 
 	public function sendEnchantmentList(){
