@@ -20,16 +20,22 @@ $transaction = $read("src/pocketmine/inventory/SimpleTransactionGroup.php");
 $enchantInventory = $read("src/pocketmine/inventory/EnchantInventory.php");
 $player = $read("src/pocketmine/Player.php");
 
+$typesById = [];
+preg_match_all('/const (TYPE_[A-Z0-9_]+) = ([0-9]+);/', $enchantment, $typeMatches, PREG_SET_ORDER);
+foreach($typeMatches as $match){
+	$id = (int) $match[2];
+	if($id >= 0 and $id <= 24){ $typesById[$id] = $match[1]; }
+}
+$weightStart = strpos($enchantment, 'public static function getEnchantWeight');
+$maxStart = strpos($enchantment, 'public static function getEnchantMaxLevel');
+$weightMethod = substr($enchantment, $weightStart, $maxStart - $weightStart);
+$maxMethod = substr($enchantment, $maxStart);
 for($id = 0; $id <= 24; ++$id){
-	if(!preg_match('/const TYPE_[A-Z0-9_]+ = ' . $id . ';/', $enchantment)){
-		throw new RuntimeException("Missing PE 0.14 enchantment ID " . $id);
-	}
-	if(!preg_match('/case self::TYPE_[A-Z0-9_]+:\\s*(?:case self::TYPE_[A-Z0-9_]+:\\s*)*return [1-5];/s', $enchantment)){
-		// The complete ID table is checked below; this guard only catches a missing max-level method.
-		if(strpos($enchantment, "public static function getEnchantMaxLevel") === false){
-			throw new RuntimeException("Missing enchantment maximum-level registry");
-		}
-	}
+	if(!isset($typesById[$id])){ throw new RuntimeException('Missing PE 0.14 enchantment ID ' . $id); }
+	$type = $typesById[$id];
+	if(strpos($weightMethod, 'case self::' . $type . ':') === false){ throw new RuntimeException('Missing selection weight for ' . $type); }
+	if(strpos($maxMethod, 'case self::' . $type . ':') === false){ throw new RuntimeException('Missing max level for ' . $type); }
+	if(strpos($table, 'Enchantment::' . $type . ' =>') === false){ throw new RuntimeException('Missing enchanting level range for ' . $type); }
 }
 if(strpos($table, "Enchantment::TYPE_WATER_SPEED =>") === false){
 	throw new RuntimeException("Depth Strider is missing from enchanting level ranges");
@@ -56,5 +62,25 @@ if(strpos($enchantInventory, "function checkEnts") === false or strpos($enchantI
 }
 if(strpos($player, "setRenameText") === false){
 	throw new RuntimeException("Legacy anvil rename packet handling is missing");
+}
+if(strpos($read('src/pocketmine/item/EnchantedBook.php'), 'return 1;') === false){
+	throw new RuntimeException('Enchanted books must be non-stackable');
+}
+if(strpos($player, 'TYPE_BOW_INFINITY') === false or strpos($player, 'TYPE_BOW_POWER') === false or strpos($player, 'TYPE_BOW_FLAME') === false){
+	throw new RuntimeException('Bow enchantment effects are missing');
+}
+if(strpos($player, 'TYPE_WEAPON_SMITE') === false or strpos($player, 'TYPE_WEAPON_ARTHROPODS') === false){
+	throw new RuntimeException('Sword damage enchantment effects are missing');
+}
+$living = $read('src/pocketmine/entity/Living.php');
+if(strpos($read('src/pocketmine/event/entity/EntityDamageEvent.php'), 'MODIFIER_PROTECTION') === false or strpos($living, 'TYPE_ARMOR_THORNS') === false or strpos($living, 'TYPE_WATER_BREATHING') === false){
+	throw new RuntimeException('Armor enchantment effects are missing');
+}
+$levelSource = $read('src/pocketmine/level/Level.php');
+if(strpos($levelSource, 'TYPE_MINING_FORTUNE') === false or strpos($levelSource, 'TYPE_MINING_SILK_TOUCH') === false){
+	throw new RuntimeException('Fortune or Silk Touch block drops are missing');
+}
+if(strpos($living, 'TYPE_WEAPON_LOOTING') === false){
+	throw new RuntimeException('Looting mob drops are missing');
 }
 echo "PE 0.14 enchantment system contract tests passed\\n";
