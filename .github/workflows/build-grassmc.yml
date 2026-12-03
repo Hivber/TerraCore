@@ -73,6 +73,7 @@ jobs:
           find extracted-source -type f -name '*.php' ! -path 'extracted-source/src/pocketmine/level/generator/object/Object.php' -print0 | sort -z | xargs -0 -P 2 -n1 php -l
           php -d phar.readonly=0 extracted-source/tests/php-plugin-compatibility.php
           php extracted-source/tests/item-identity-registry.php
+          php extracted-source/tests/server-mod-loader.php
 
       - name: Validate TerraCore YAML configuration templates
         shell: bash
@@ -105,6 +106,11 @@ jobs:
           done
           grep -Fq 'private function loadExperimentalConfig' extracted-source/src/pocketmine/Server.php
           grep -Fq 'private function logExperimentalWarnings' extracted-source/src/pocketmine/Server.php
+          grep -Fq 'class ServerModManager' extracted-source/src/pocketmine/mod/ServerModManager.php
+          grep -Fq 'interface ServerMod' extracted-source/src/pocketmine/mod/ServerMod.php
+          grep -Fq 'ServerModManager($this)' extracted-source/src/pocketmine/Server.php
+          grep -Fq 'isExperimentalFeatureEnabled("mods")' extracted-source/src/pocketmine/Server.php
+          grep -Fq '[ServerMods] 启动已中止' extracted-source/src/pocketmine/Server.php
           grep -Fq 'class PhpPluginCompatibility' extracted-source/src/pocketmine/plugin/PhpPluginCompatibility.php
           grep -Fq 'PhpPluginCompatibility::prepare' extracted-source/src/pocketmine/plugin/PharPluginLoader.php
           grep -Fq '[实验性功能]' extracted-source/src/pocketmine/Server.php
