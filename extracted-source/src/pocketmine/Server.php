@@ -2121,10 +2121,10 @@ $this->aboutstring = "\n
 			if($this->isExperimentalFeatureEnabled("mods")){
 				try{
 					$this->serverModManager->loadAll();
-				}catch(\\Throwable $e){
+				}catch(\Throwable $e){
 					$this->logger->critical("[ServerMods] 启动已中止：" . $e->getMessage());
 					$this->logger->logException($e);
-					throw new \\RuntimeException("Server Mod initialization failed; server startup aborted: " . $e->getMessage(), 0, $e);
+					throw new \RuntimeException("Server Mod initialization failed; server startup aborted: " . $e->getMessage(), 0, $e);
 				}
 			}
 
