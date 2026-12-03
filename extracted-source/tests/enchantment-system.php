@@ -43,6 +43,9 @@ if(strpos($table, "Enchantment::TYPE_WATER_SPEED =>") === false){
 if(strpos($item, "public static function initEnchantedBookCreativeItems()") === false or strpos($item, 'Item::$creative[] = clone $item;') === false){
 	throw new RuntimeException("Creative enchanted books are not generated with their NBT preserved");
 }
+if(strpos($item, 'for($id = Enchantment::TYPE_ARMOR_PROTECTION; $id <= Enchantment::TYPE_FISHING_LURE; ++$id)') === false or strpos($item, 'for($level = 1; $level <= $maxLevel; ++$level)') === false or strpos($item, '$book->addEnchantment($stored);') === false){
+	throw new RuntimeException('The creative inventory does not generate each enchantment at every legal level');
+}
 if(strpos($server, "Item::initEnchantedBookCreativeItems();") === false or strpos($server, "Enchantment::init();") > strpos($server, "Item::initEnchantedBookCreativeItems();")){
 	throw new RuntimeException("Creative enchanted books are initialized before the enchantment registry");
 }
