@@ -98,6 +98,7 @@ use pocketmine\inventory\ShapelessRecipe;
 use pocketmine\inventory\SimpleTransactionGroup;
 use pocketmine\item\FoodSource;
 use pocketmine\item\Item;
+use pocketmine\item\enchantment\Enchantment;
 use pocketmine\item\Potion;
 use pocketmine\level\ChunkLoader;
 use pocketmine\level\format\FullChunk;
@@ -3058,9 +3059,20 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 									$this->inventory->sendContents($this);
 								}else{
 									$ev->getProjectile()->setMotion($ev->getProjectile()->getMotion()->multiply($ev->getForce()));
+									if($ev->getProjectile() instanceof Arrow){
+										$arrow = $ev->getProjectile();
+										$power = $bow->getEnchantmentLevel(Enchantment::TYPE_BOW_POWER);
+										$punch = $bow->getEnchantmentLevel(Enchantment::TYPE_BOW_KNOCKBACK);
+										if($power > 0){ $arrow->setPowerLevel($power); }
+										if($punch > 0){ $arrow->setPunchLevel($punch); }
+										if($bow->getEnchantmentLevel(Enchantment::TYPE_BOW_FLAME) > 0){ $arrow->setOnFire(100); }
+									}
 									if($this->isSurvival()){
-										$this->inventory->removeItem(Item::get(Item::ARROW, 0, 1));
-										$bow->setDamage($bow->getDamage() + 1);
+										if($bow->getEnchantmentLevel(Enchantment::TYPE_BOW_INFINITY) === 0){
+											$this->inventory->removeItem(Item::get(Item::ARROW, 0, 1));
+										}
+										$unbreaking = $bow->getEnchantmentLevel(Enchantment::TYPE_MINING_DURABILITY);
+										if(mt_rand(1, max(1, $unbreaking + 1)) === 1){ $bow->setDamage($bow->getDamage() + 1); }
 										if($bow->getDamage() >= 385){
 											$this->inventory->setItemInHand(Item::get(Item::AIR, 0, 0));
 										}else{
