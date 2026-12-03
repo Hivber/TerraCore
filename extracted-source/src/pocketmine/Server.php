@@ -2105,6 +2105,7 @@ $this->aboutstring = "\n
 			Enchantment::init();
 			Attribute::init();
 			EnchantmentLevelTable::init();
+			Item::initEnchantedBookCreativeItems();
 			Color::init();
 			//TextWrapper::init();
 			$this->craftingManager = new CraftingManager($this->recipesFromJson);
