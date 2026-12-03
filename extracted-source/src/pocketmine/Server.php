@@ -77,6 +77,7 @@ use pocketmine\level\generator\ender\Ender;
 use pocketmine\level\generator\normal\Normal;
 use pocketmine\level\Level;
 use pocketmine\identity\IdentityRegistry;
+use pocketmine\mod\ServerModManager;
 use pocketmine\metadata\EntityMetadataStore;
 use pocketmine\metadata\LevelMetadataStore;
 use pocketmine\metadata\PlayerMetadataStore;
@@ -216,6 +217,9 @@ class Server{
 
 	/** @var IdentityRegistry */
 	private $identityRegistry = null;
+
+	/** @var ServerModManager */
+	private $serverModManager = null;
 
 	private $profilingTickRate = 20;
 
@@ -762,6 +766,15 @@ class Server{
 	 */
 	public function getIdentityRegistry() : IdentityRegistry{
 		return $this->identityRegistry;
+	}
+
+	/**
+	 * Returns the server-side Mod manager.
+	 *
+	 * @return ServerModManager|null
+	 */
+	public function getServerModManager(){
+		return $this->serverModManager;
 	}
 
 	/**
@@ -1669,7 +1682,8 @@ class Server{
 					"ender-dimension" => false,
 					"advanced-zombie-ai" => false,
 					"redstone-system" => false,
-					"php-plugin-compatibility" => false
+					"php-plugin-compatibility" => false,
+					"mods" => false
 				]
 			]);
 		}else{
@@ -1684,7 +1698,8 @@ class Server{
 			"ender-dimension" => isset($flags["ender-dimension"]) ? (bool) $flags["ender-dimension"] : false,
 			"advanced-zombie-ai" => isset($flags["advanced-zombie-ai"]) ? (bool) $flags["advanced-zombie-ai"] : false,
 			"redstone-system" => isset($flags["redstone-system"]) ? (bool) $flags["redstone-system"] : false,
-			"php-plugin-compatibility" => isset($flags["php-plugin-compatibility"]) ? (bool) $flags["php-plugin-compatibility"] : false
+			"php-plugin-compatibility" => isset($flags["php-plugin-compatibility"]) ? (bool) $flags["php-plugin-compatibility"] : false,
+			"mods" => isset($flags["mods"]) ? (bool) $flags["mods"] : false
 		];
 	}
 
@@ -1707,7 +1722,8 @@ class Server{
 			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置 genisys.yml 的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
 			"advanced-zombie-ai" => "未完成的僵尸 AI v2 已获准启用；可能出现寻路异常、行为错误或额外 CPU 开销。",
 			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置 genisys.yml 的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。",
-			"php-plugin-compatibility" => "实验性 PHP 插件语法兼容层已启用；仅将可安全转换的简单变量 ??= 降级为 PHP 7.2 语法，其他不兼容语法会明确拒绝。插件将解包到独立缓存，原始 PHAR 与插件数据目录不变；任何加载或启用失败都会立即中止启动。"
+			"php-plugin-compatibility" => "实验性 PHP 插件语法兼容层已启用；仅将可安全转换的简单变量 ??= 降级为 PHP 7.2 语法，其他不兼容语法会明确拒绝。插件将解包到独立缓存，原始 PHAR 与插件数据目录不变；任何加载或启用失败都会立即中止启动。",
+			"mods" => "实验性服务端 Mods 已启用；mods/ 中的 PHP Mod 将以服务器进程权限执行，并可访问底层服务。Mod 不是沙箱；错误、恶意或不兼容的 Mod 可能损坏世界或导致服务器崩溃。任何 Mod 清单、依赖、加载或启用失败都会中止启动。"
 		];
 		foreach($warnings as $name => $message){
 			if(isset($this->experimentalFlags[$name]) and $this->experimentalFlags[$name] === true){
@@ -2100,6 +2116,17 @@ $this->aboutstring = "\n
 			$this->pluginManager->registerInterface(PharPluginLoader::class);
 			$this->pluginManager->registerInterface(FolderPluginLoader::class);
 			$this->pluginManager->registerInterface(ScriptPluginLoader::class);
+
+			$this->serverModManager = new ServerModManager($this);
+			if($this->isExperimentalFeatureEnabled("mods")){
+				try{
+					$this->serverModManager->loadAll();
+				}catch(\\Throwable $e){
+					$this->logger->critical("[ServerMods] 启动已中止：" . $e->getMessage());
+					$this->logger->logException($e);
+					throw new \\RuntimeException("Server Mod initialization failed; server startup aborted: " . $e->getMessage(), 0, $e);
+				}
+			}
 
 			//set_exception_handler([$this, "exceptionHandler"]);
 			register_shutdown_function([$this, "crashDump"]);
@@ -2628,6 +2655,9 @@ private function lookupAddress($address) {
 
 			$this->getLogger()->debug("Disabling all plugins");
 			$this->pluginManager->disablePlugins();
+			if($this->serverModManager instanceof ServerModManager){
+				$this->serverModManager->disableAll();
+			}
 
 			foreach($this->players as $player){
 				$player->close($player->getLeaveMessage(), $this->getProperty("settings.shutdown-message", "Server closed"));
