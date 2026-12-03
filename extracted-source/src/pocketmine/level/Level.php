@@ -1670,6 +1670,49 @@ class Level implements ChunkManager, Metadatable{
 			$player->lastBreak = microtime(true);
 
 			$drops = $ev->getDrops();
+			if($player->isSurvival() and $item instanceof Item){
+				$silkTouch = $item->getEnchantmentLevel(Enchantment::TYPE_MINING_SILK_TOUCH);
+				$fortune = $item->getEnchantmentLevel(Enchantment::TYPE_MINING_FORTUNE);
+				$vanillaDrops = $target->getDrops($item);
+				if($drops == $vanillaDrops){
+					if($silkTouch > 0){
+						switch($target->getId()){
+							case Block::COAL_ORE:
+							case Block::DIAMOND_ORE:
+							case Block::EMERALD_ORE:
+							case Block::LAPIS_ORE:
+							case Block::REDSTONE_ORE:
+							case Block::GLOWING_REDSTONE_ORE:
+							case Block::NETHER_QUARTZ_ORE:
+								$drops = [Item::get($target->getId(), $target->getDamage(), 1)];
+								break;
+						}
+					}elseif($fortune > 0){
+						$bonus = mt_rand(0, $fortune);
+						switch($target->getId()){
+							case Block::COAL_ORE:
+								$drops = [Item::get(Item::COAL, 0, 1 + $bonus)];
+								break;
+							case Block::DIAMOND_ORE:
+								$drops = [Item::get(Item::DIAMOND, 0, 1 + $bonus)];
+								break;
+							case Block::EMERALD_ORE:
+								$drops = [Item::get(Item::EMERALD, 0, 1 + $bonus)];
+								break;
+							case Block::NETHER_QUARTZ_ORE:
+								$drops = [Item::get(Item::QUARTZ, 0, 1 + $bonus)];
+								break;
+							case Block::LAPIS_ORE:
+								$drops = [Item::get(Item::DYE, 4, mt_rand(4, 8) * (1 + $bonus))];
+								break;
+							case Block::REDSTONE_ORE:
+							case Block::GLOWING_REDSTONE_ORE:
+								$drops = [Item::get(Item::REDSTONE, 0, mt_rand(4, 5) * (1 + $bonus))];
+								break;
+						}
+					}
+				}
+			}
 
 			if($player->isSurvival() and $this->getServer()->expEnabled){
 				$exp = 0;
