@@ -7,6 +7,7 @@ use pocketmine\level\format\FullChunk;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\Player;
 use pocketmine\item\Item as ItemItem;
+use pocketmine\item\enchantment\Enchantment;
 use pocketmine\network\protocol\EntityEventPacket;
 use pocketmine\network\protocol\AddEntityPacket;
 use pocketmine\Server;
@@ -38,6 +39,10 @@ class FishingHook extends Projectile{
 
 	public function __construct(FullChunk $chunk, CompoundTag $nbt, Entity $shootingEntity = null){
 		parent::__construct($chunk, $nbt, $shootingEntity);
+		if($shootingEntity instanceof Player){
+			$lure = $shootingEntity->getInventory()->getItemInHand()->getEnchantmentLevel(Enchantment::TYPE_FISHING_LURE);
+			$this->attractTimer = max(20, 100 - 20 * $lure);
+		}
 	}
 
 	public function setData($id){
@@ -73,7 +78,8 @@ class FishingHook extends Projectile{
 		}
 		if($this->attractTimer === 0 && mt_rand(0, 100) <= 30){ // chance, that a fish bites
 			$this->coughtTimer = mt_rand(5, 10) * 20; // random delay to catch fish
-			$this->attractTimer = mt_rand(30, 100) * 20; // reset timer
+			$lure = $this->shootingEntity instanceof Player ? $this->shootingEntity->getInventory()->getItemInHand()->getEnchantmentLevel(Enchantment::TYPE_FISHING_LURE) : 0;
+			$this->attractTimer = max(20, mt_rand(30, 100) * 20 - (20 * 20 * $lure)); // Lure reduces wait time
 			$this->attractFish();
 			if($this->shootingEntity instanceof Player) $this->shootingEntity->sendTip("A fish bites!");
 		}elseif($this->attractTimer > 0){
