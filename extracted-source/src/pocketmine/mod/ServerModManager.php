@@ -150,6 +150,9 @@ class ServerModManager{
 		if(!preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $manifest["main"])){
 			throw new \RuntimeException("Invalid main class name for Mod " . $id);
 		}
+		if(stripos($manifest["main"], "pocketmine\\\\") === 0 or stripos($manifest["main"], "spl\\\\") === 0){
+			throw new \\RuntimeException("Mod " . $id . " cannot declare its main class inside a reserved server namespace");
+		}
 		if(!$this->isSafeRelativePath($manifest["entry"])){
 			throw new \RuntimeException("Unsafe entry path for Mod " . $id);
 		}
@@ -260,8 +263,11 @@ class ServerModManager{
 		try{
 			$autoloadRoot = is_file($description["package"]) ? "phar://" . $description["package"] : $description["package"];
 			$this->server->getLoader()->addPath($autoloadRoot);
-			require_once $description["entry"];
 			$class = $description["main"];
+			if(class_exists($class, false) or interface_exists($class, false) or trait_exists($class, false)){
+				throw new \\RuntimeException("Main class is already declared by another package: " . $class);
+			}
+			require_once $description["entry"];
 			if(!class_exists($class, true)){
 				throw new \RuntimeException("Main class was not declared: " . $class);
 			}
@@ -348,7 +354,7 @@ class ServerModManager{
 	}
 
 	/**
-	 * @return string
+	 * @return string|null
 	 */
 	public function getModDataFolder($modId){
 		$modId = strtolower($modId);
