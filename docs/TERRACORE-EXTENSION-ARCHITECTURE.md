@@ -53,7 +53,7 @@ Example manifest:
 
 The main class must implement `pocketmine\\mod\\ServerMod` and provide `onLoad(Server $server)`, `onEnable(Server $server)`, and `onDisable(Server $server)`. The loader validates required fields, namespaced IDs, entry paths, API compatibility, duplicate IDs, dependencies, and dependency cycles. It loads every Mod before enabling any Mod, then enables in dependency order. Shutdown disables Mods in reverse order.
 
-The current loader API version is `1.0.0`. Mod data is stored separately under `mod-data/<mod-id>/`, so package contents are never mixed with writable runtime data. Services are registered with unique namespaced IDs through `$server->getServerModManager()->registerService($ownerModId, $serviceId, $service)` and retrieved with `getService($serviceId)`.
+The current loader API version is `1.0.0`. Mod data is stored separately under `mod-data/<mod-id>/`, so package contents are never mixed with writable runtime data. Services are registered with unique namespaced IDs and explicit semantic API versions through `$server->getServerModManager()->registerService($ownerModId, $serviceId, $apiVersion, $service)` and retrieved with `getService($serviceId, $apiVersion)`. Exact version matching is required; the loader never silently substitutes an incompatible service API. Services owned by a Mod are removed after that Mod is disabled.
 
 Any discovered Mod with an invalid manifest, missing hard dependency, dependency cycle, incompatible API, entry/load failure, or enable failure aborts startup. The loader is experimental and does not sandbox code.
 
