@@ -8,6 +8,7 @@ use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\Player;
 use pocketmine\item\Item as ItemItem;
 use pocketmine\item\enchantment\Enchantment;
+use pocketmine\item\enchantment\EnchantmentLevelTable;
 use pocketmine\network\protocol\EntityEventPacket;
 use pocketmine\network\protocol\AddEntityPacket;
 use pocketmine\Server;
@@ -26,6 +27,8 @@ class FishingHook extends Projectile{
 	public $attractTimer = 100;
 	public $coughtTimer = 0;
 	public $damageRod = false;
+	private $lureLevel = 0;
+	private $luckLevel = 0;
 
 	public function initEntity(){
 		parent::initEntity();
@@ -40,8 +43,10 @@ class FishingHook extends Projectile{
 	public function __construct(FullChunk $chunk, CompoundTag $nbt, Entity $shootingEntity = null){
 		parent::__construct($chunk, $nbt, $shootingEntity);
 		if($shootingEntity instanceof Player){
-			$lure = $shootingEntity->getInventory()->getItemInHand()->getEnchantmentLevel(Enchantment::TYPE_FISHING_LURE);
-			$this->attractTimer = max(20, 100 - 20 * $lure);
+			$rod = $shootingEntity->getInventory()->getItemInHand();
+			$this->lureLevel = $rod->getEnchantmentLevel(Enchantment::TYPE_FISHING_LURE);
+			$this->luckLevel = $rod->getEnchantmentLevel(Enchantment::TYPE_FISHING_FORTUNE);
+			$this->attractTimer = max(20, mt_rand(100, 600) - 100 * $this->lureLevel);
 		}
 	}
 
@@ -78,8 +83,7 @@ class FishingHook extends Projectile{
 		}
 		if($this->attractTimer === 0 && mt_rand(0, 100) <= 30){ // chance, that a fish bites
 			$this->coughtTimer = mt_rand(5, 10) * 20; // random delay to catch fish
-			$lure = $this->shootingEntity instanceof Player ? $this->shootingEntity->getInventory()->getItemInHand()->getEnchantmentLevel(Enchantment::TYPE_FISHING_LURE) : 0;
-			$this->attractTimer = max(20, mt_rand(30, 100) * 20 - (20 * 20 * $lure)); // Lure reduces wait time
+			$this->attractTimer = max(20, mt_rand(100, 600) - 100 * $this->lureLevel); // Lure reduces the wait by five seconds per level
 			$this->attractFish();
 			if($this->shootingEntity instanceof Player) $this->shootingEntity->sendTip("A fish bites!");
 		}elseif($this->attractTimer > 0){
@@ -113,13 +117,56 @@ class FishingHook extends Projectile{
 		}
 	}
 
+	private function chooseWeightedLoot(array $entries){
+		$total = 0;
+		foreach($entries as $entry){ $total += $entry[3]; }
+		if($total <= 0){ return ItemItem::get(ItemItem::AIR, null, 0); }
+		$roll = mt_rand(1, $total);
+		foreach($entries as $entry){
+			$roll -= $entry[3];
+			if($roll <= 0){ return ItemItem::get($entry[0], $entry[1], $entry[2]); }
+		}
+		return ItemItem::get(ItemItem::AIR, null, 0);
+	}
+
+	private function createFishingTreasureBook(){
+		$book = ItemItem::get(ItemItem::ENCHANTED_BOOK, 0);
+		$possible = EnchantmentLevelTable::getPossibleEnchantments(ItemItem::get(ItemItem::BOOK, 0), 30);
+		if(count($possible) > 0){
+			$enchantment = clone $possible[array_rand($possible)];
+			$enchantment->setLevel(mt_rand(1, Enchantment::getEnchantMaxLevel($enchantment->getId())));
+			$book->addEnchantment($enchantment);
+		}
+		return $book;
+	}
+
+	private function getFishingLoot(){
+		$junkWeight = max(1, 10 - 2 * $this->luckLevel);
+		$treasureWeight = 5 + 2 * $this->luckLevel;
+		$fishWeight = max(1, 85 - $this->luckLevel);
+		$category = mt_rand(1, $junkWeight + $treasureWeight + $fishWeight);
+		if($category <= $junkWeight){
+			return $this->chooseWeightedLoot([
+				[ItemItem::LEATHER_BOOTS, 0, 1, 10], [ItemItem::LEATHER, 0, 1, 10],
+				[ItemItem::BONE, 0, 1, 10], [ItemItem::POTION, 0, 1, 10],
+				[ItemItem::STRING, 0, 1, 5], [ItemItem::FISHING_ROD, 0, 1, 2],
+				[ItemItem::BOWL, 0, 1, 10], [ItemItem::STICK, 0, 1, 5],
+				[ItemItem::DYE, 0, 1, 10], [131, 0, 1, 10], [ItemItem::ROTTEN_FLESH, 0, 1, 10]
+			]);
+		}elseif($category <= $junkWeight + $treasureWeight){
+			$treasure = $this->chooseWeightedLoot([[111, 0, 1, 1], [ItemItem::SADDLE, 0, 1, 1], [ItemItem::BOW, 0, 1, 1], [ItemItem::FISHING_ROD, 0, 1, 1], [ItemItem::ENCHANTED_BOOK, 0, 1, 1]]);
+			if($treasure->getId() === ItemItem::ENCHANTED_BOOK){ return $this->createFishingTreasureBook(); }
+			if($treasure->getId() === ItemItem::BOW){ $treasure->setDamage(mt_rand(0, 96)); }
+			if($treasure->getId() === ItemItem::FISHING_ROD){ $treasure->setDamage(mt_rand(0, 16)); }
+			return $treasure;
+		}
+		return $this->chooseWeightedLoot([[ItemItem::RAW_FISH, 0, 1, 60], [ItemItem::RAW_SALMON, 0, 1, 25], [ItemItem::CLOWN_FISH, 0, 1, 2], [ItemItem::PUFFER_FISH, 0, 1, 13]]);
+	}
+
 	public function reelLine(){
 		$this->damageRod = false;
-
-		if($this->shootingEntity instanceof Player && $this->coughtTimer > 0){
-			$fishes = [ItemItem::RAW_FISH, ItemItem::RAW_SALMON, ItemItem::CLOWN_FISH, ItemItem::PUFFER_FISH];
-			$fish = array_rand($fishes, 1);
-			$item = ItemItem::get($fishes[$fish]);
+		if($this->shootingEntity instanceof Player and $this->coughtTimer > 0){
+			$item = $this->getFishingLoot();
 			$this->getLevel()->getServer()->getPluginManager()->callEvent($ev = new PlayerFishEvent($this->shootingEntity, $item, $this));
 			if(!$ev->isCancelled()){
 				$this->shootingEntity->getInventory()->addItem($item);
@@ -127,16 +174,8 @@ class FishingHook extends Projectile{
 				$this->damageRod = true;
 			}
 		}
-
-		if($this->shootingEntity instanceof Player){
-			$this->shootingEntity->unlinkHookFromPlayer();
-		}
-
-		if(!$this->closed){
-			$this->kill();
-			$this->close();
-		}
-
+		if($this->shootingEntity instanceof Player){ $this->shootingEntity->unlinkHookFromPlayer(); }
+		if(!$this->closed){ $this->kill(); $this->close(); }
 		return $this->damageRod;
 	}
 
