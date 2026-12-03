@@ -2805,7 +2805,16 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 						}
 						if(!$ev->isCancelled()){
 							if($this->isFishing()){
-								$this->setFishingHook();
+								if($this->fishingHook instanceof FishingHook and $this->fishingHook->reelLine() and $this->isSurvival()){
+										$rod = $this->inventory->getItemInHand();
+										$unbreaking = $rod->getEnchantmentLevel(Enchantment::TYPE_MINING_DURABILITY);
+										if(mt_rand(1, max(1, $unbreaking + 1)) === 1){ $rod->setDamage($rod->getDamage() + 1); }
+										if($rod->getDamage() >= $rod->getMaxDurability()){
+											$this->inventory->setItemInHand(Item::get(Item::AIR, 0, 0));
+										}else{
+											$this->inventory->setItemInHand($rod);
+										}
+									}
 							}else{
 								$nbt = new CompoundTag("", [
 									"Pos" => new ListTag("Pos", [
