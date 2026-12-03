@@ -4,12 +4,15 @@ namespace pocketmine{
 	class Server{
 		private $dataPath;
 		private $logger;
+		private $loader;
 		public function __construct($dataPath, $logger){
 			$this->dataPath = $dataPath;
 			$this->logger = $logger;
+			$this->loader = new \\ServerModFixtureLoader();
 		}
 		public function getDataPath(){ return $this->dataPath; }
 		public function getLogger(){ return $this->logger; }
+		public function getLoader(){ return $this->loader; }
 	}
 }
 
@@ -22,6 +25,11 @@ namespace{
 		public function warning($message){}
 		public function critical($message){}
 		public function logException($exception){}
+	}
+
+	class ServerModFixtureLoader{
+		public $paths = [];
+		public function addPath($path, $prepend = false){ $this->paths[] = $path; }
 	}
 
 	function serverModFixtureRemoveDirectory($path){
