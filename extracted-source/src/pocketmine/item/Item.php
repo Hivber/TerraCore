@@ -1459,16 +1459,17 @@ class Item{
 		}
 
 		if(!$found){
-			$count = 0;
-			foreach($tag->ench as $key => $value){
-				if(is_numeric($key)){
-					$count++;
-				}
+			// ListTag indices must be contiguous and zero-based; normalize legacy sparse lists.
+			$entries = [];
+			foreach($tag->ench as $entry){
+				if($entry instanceof CompoundTag){ $entries[] = $entry; }
 			}
-			$tag->ench->{$count + 1} = new CompoundTag("", [
+			$entries[] = new CompoundTag("", [
 				"id" => new ShortTag("id", $ench->getId()),
 				"lvl" => new ShortTag("lvl", $ench->getLevel())
 			]);
+			$tag->ench = new ListTag("ench", $entries);
+			$tag->ench->setTagType(NBT::TAG_Compound);
 		}
 
 		$this->setNamedTag($tag);
