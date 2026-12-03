@@ -144,10 +144,10 @@ class Enchantment{
 
 		self::$enchantments[self::TYPE_ARMOR_EXPLOSION_PROTECTION] = new Enchantment(self::TYPE_ARMOR_EXPLOSION_PROTECTION, "%enchantment.protect.explosion", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_ARMOR);
 		self::$enchantments[self::TYPE_ARMOR_PROJECTILE_PROTECTION] = new Enchantment(self::TYPE_ARMOR_PROJECTILE_PROTECTION, "%enchantment.protect.projectile", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_ARMOR);
-		self::$enchantments[self::TYPE_ARMOR_THORNS] = new Enchantment(self::TYPE_ARMOR_THORNS, "%enchantment.protect.thorns", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_SWORD);
-		self::$enchantments[self::TYPE_WATER_BREATHING] = new Enchantment(self::TYPE_WATER_BREATHING, "%enchantment.protect.waterbrething", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_FEET);
+		self::$enchantments[self::TYPE_ARMOR_THORNS] = new Enchantment(self::TYPE_ARMOR_THORNS, "%enchantment.protect.thorns", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_ARMOR);
+		self::$enchantments[self::TYPE_WATER_BREATHING] = new Enchantment(self::TYPE_WATER_BREATHING, "%enchantment.protect.waterbrething", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_HEAD);
 		self::$enchantments[self::TYPE_WATER_SPEED] = new Enchantment(self::TYPE_WATER_SPEED, "%enchantment.waterspeed", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_FEET);
-		self::$enchantments[self::TYPE_WATER_AFFINITY] = new Enchantment(self::TYPE_WATER_AFFINITY, "%enchantment.protect.wateraffinity", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_FEET);
+		self::$enchantments[self::TYPE_WATER_AFFINITY] = new Enchantment(self::TYPE_WATER_AFFINITY, "%enchantment.protect.wateraffinity", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_HEAD);
 
 		self::$enchantments[self::TYPE_WEAPON_SHARPNESS] = new Enchantment(self::TYPE_WEAPON_SHARPNESS, "%enchantment.weapon.sharpness", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_SWORD);
 		self::$enchantments[self::TYPE_WEAPON_SMITE] = new Enchantment(self::TYPE_WEAPON_SMITE, "%enchantment.weapon.smite", self::RARITY_UNCOMMON, self::ACTIVATION_EQUIP, self::SLOT_SWORD);
@@ -213,52 +213,41 @@ class Enchantment{
 		return 0;
 	}
 
+	/** Legacy PE 0.14 enchantment selection weights. */
 	public static function getEnchantWeight(int $enchantmentId){
 		switch($enchantmentId){
 			case self::TYPE_ARMOR_PROTECTION:
-				return 10;
-			case self::TYPE_ARMOR_FIRE_PROTECTION:
-				return 5;
-			case self::TYPE_ARMOR_FALL_PROTECTION:
-				return 2;
-			case self::TYPE_ARMOR_EXPLOSION_PROTECTION:
-				return 5;
-			case self::TYPE_WATER_BREATHING:
-				return 2;
-			case self::TYPE_WATER_AFFINITY:
-				return 2;
 			case self::TYPE_WEAPON_SHARPNESS:
-				return 10;
-			case self::TYPE_WEAPON_SMITE:
-				return 5;
-			case self::TYPE_WEAPON_ARTHROPODS:
-				return 5;
-			case self::TYPE_WEAPON_KNOCKBACK:
-				return 5;
-			case self::TYPE_WEAPON_FIRE_ASPECT:
-				return 2;
-			case self::TYPE_WEAPON_LOOTING:
-				return 2;
 			case self::TYPE_MINING_EFFICIENCY:
-				return 10;
-			case self::TYPE_MINING_SILK_TOUCH:
-				return 1;
-			case self::TYPE_MINING_DURABILITY:
-				return 5;
-			case self::TYPE_MINING_FORTUNE:
-				return 2;
 			case self::TYPE_BOW_POWER:
 				return 10;
+			case self::TYPE_ARMOR_FIRE_PROTECTION:
+			case self::TYPE_ARMOR_EXPLOSION_PROTECTION:
+			case self::TYPE_ARMOR_PROJECTILE_PROTECTION:
+			case self::TYPE_WEAPON_SMITE:
+			case self::TYPE_WEAPON_ARTHROPODS:
+			case self::TYPE_WEAPON_KNOCKBACK:
+			case self::TYPE_MINING_DURABILITY:
+				return 5;
+			case self::TYPE_ARMOR_FALL_PROTECTION:
+			case self::TYPE_ARMOR_THORNS:
+			case self::TYPE_WATER_BREATHING:
+			case self::TYPE_WATER_SPEED:
+			case self::TYPE_WATER_AFFINITY:
+			case self::TYPE_WEAPON_FIRE_ASPECT:
+			case self::TYPE_WEAPON_LOOTING:
+			case self::TYPE_MINING_FORTUNE:
 			case self::TYPE_BOW_KNOCKBACK:
-				return 2;
 			case self::TYPE_BOW_FLAME:
+			case self::TYPE_FISHING_FORTUNE:
+			case self::TYPE_FISHING_LURE:
 				return 2;
+			case self::TYPE_MINING_SILK_TOUCH:
 			case self::TYPE_BOW_INFINITY:
 				return 1;
 		}
 		return 0;
 	}
-
 	public static function getEnchantMaxLevel(int $enchantmentId){
 		switch($enchantmentId){
 			case self::TYPE_ARMOR_PROTECTION:
