@@ -30,6 +30,7 @@ class AnvilInventory extends ContainerInventory{
 	private $updatingResult = false;
 	private $resultCost = 0;
 	private $inputSnapshot = [];
+	private $pendingInputSnapshot = null;
 	private $renameText = null;
 
 	public function __construct(Position $pos){
@@ -170,8 +171,10 @@ class AnvilInventory extends ContainerInventory{
 		$result = $this->getItem(2);
 		if($result->getId() === Item::AIR or !$source->deepEquals($result, true, true, true)){ return false; }
 		if(!$who->isCreative() and ($this->resultCost > 39 or $who->getExpLevel() < $this->resultCost)){ return false; }
+		$snapshots = [];
 		foreach([0, 1] as $slot){
-			$snapshot = isset($this->inputSnapshot[$slot]) ? $this->inputSnapshot[$slot] : Item::get(Item::AIR, null, 0);
+			$snapshot = isset($this->inputSnapshot[$slot]) ? clone $this->inputSnapshot[$slot] : Item::get(Item::AIR, null, 0);
+			$snapshots[$slot] = clone $snapshot;
 			$expected = clone $snapshot;
 			if($expected->getId() !== Item::AIR){ $expected->setCount($expected->getCount() - 1); if($expected->getCount() <= 0){ $expected = Item::get(Item::AIR, null, 0); } }
 			foreach($transactions as $transaction){
@@ -180,23 +183,30 @@ class AnvilInventory extends ContainerInventory{
 				}
 			}
 		}
+		$this->pendingInputSnapshot = $snapshots;
 		return true;
 	}
 
 	public function chargeResult(Player $who){
 		if($who->isCreative()){ return true; }
-		return $who->setExpLevel($who->getExpLevel() - $this->resultCost);
+		if(!$who->setExpLevel($who->getExpLevel() - $this->resultCost)){
+			$this->pendingInputSnapshot = null;
+			return false;
+		}
+		return true;
 	}
 
 	public function finishResultTake(){
+		$snapshots = $this->pendingInputSnapshot !== null ? $this->pendingInputSnapshot : $this->inputSnapshot;
 		for($slot = 0; $slot < 2; ++$slot){
-			$snapshot = isset($this->inputSnapshot[$slot]) ? $this->inputSnapshot[$slot] : Item::get(Item::AIR, null, 0);
+			$snapshot = isset($snapshots[$slot]) ? $snapshots[$slot] : Item::get(Item::AIR, null, 0);
 			$current = $this->getItem($slot);
 			if($current->deepEquals($snapshot, true, true, true) and $current->getId() !== Item::AIR){
 				$current->setCount($current->getCount() - 1);
 				if($current->getCount() <= 0){ $this->clear($slot); }else{ $this->setItem($slot, $current); }
 			}
 		}
+		$this->pendingInputSnapshot = null;
 		$this->renameText = null;
 		$this->updateResult();
 	}
