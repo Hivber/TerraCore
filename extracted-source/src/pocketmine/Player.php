@@ -3742,8 +3742,8 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 						$inv->onEnchant($this, $inv->getItem($packet->slot), $packet->item);
 					}
 
-					if($inv instanceof AnvilInventory and $packet->slot === 2 and $packet->item->hasCustomName()){
-						$inv->setRenameText($packet->item->getCustomName());
+					if($inv instanceof AnvilInventory and $packet->slot === 2 and $packet->item->getId() !== Item::AIR){
+						$inv->setRenameText($packet->item->hasCustomName() ? $packet->item->getCustomName() : '');
 						break;
 					}
 
