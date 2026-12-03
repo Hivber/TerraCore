@@ -112,15 +112,15 @@ PHP
 		"depend" => [],
 		"softdepend" => []
 	];
-	$gammaPhar = new \\Phar($gammaArchive);
+	$gammaPhar = new \Phar($gammaArchive);
 	$gammaPhar->startBuffering();
 	$gammaPhar->addFromString("mod.json", json_encode($gammaManifest));
 	$gammaPhar->addFromString("src/Main.php", <<<'PHP'
 <?php
-class FixtureGammaMod implements \\pocketmine\\mod\\ServerMod{
-	public function onLoad(\\pocketmine\\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:load"; }
-	public function onEnable(\\pocketmine\\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:enable"; }
-	public function onDisable(\\pocketmine\\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:disable"; }
+class FixtureGammaMod implements \pocketmine\mod\ServerMod{
+	public function onLoad(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:load"; }
+	public function onEnable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:enable"; }
+	public function onDisable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "gamma:disable"; }
 }
 PHP
 	);
