@@ -3312,9 +3312,11 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 						Item::DIAMOND_SHOVEL => 4,
 					];
 
-					$damage = [
-						EntityDamageEvent::MODIFIER_BASE => isset($damageTable[$item->getId()]) ? $damageTable[$item->getId()] : 1,
-					];
+					$baseDamage = isset($damageTable[$item->getId()]) ? $damageTable[$item->getId()] : 1;
+					if($item->isSword()){
+						$baseDamage += 1.25 * $item->getEnchantmentLevel(Enchantment::TYPE_WEAPON_SHARPNESS);
+					}
+					$damage = [EntityDamageEvent::MODIFIER_BASE => $baseDamage];
 
 					if(!$this->canInteract($target, 8)){
 						$cancelled = true;
@@ -3326,7 +3328,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 						}
 					}
 
-					$ev = new EntityDamageByEntityEvent($this, $target, EntityDamageEvent::CAUSE_ENTITY_ATTACK, $damage);
+					$ev = new EntityDamageByEntityEvent($this, $target, EntityDamageEvent::CAUSE_ENTITY_ATTACK, $damage, 0.4 + 0.5 * $item->getEnchantmentLevel(Enchantment::TYPE_WEAPON_KNOCKBACK));
 					if($cancelled){
 						$ev->setCancelled();
 					}
