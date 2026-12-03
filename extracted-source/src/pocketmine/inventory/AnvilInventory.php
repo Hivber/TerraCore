@@ -24,6 +24,7 @@ namespace pocketmine\inventory;
 use pocketmine\level\Position;
 use pocketmine\item\Item;
 use pocketmine\item\enchantment\Enchantment;
+use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\nbt\tag\IntTag;
 use pocketmine\Player;
 
@@ -59,7 +60,7 @@ class AnvilInventory extends ContainerInventory{
 
 	private function getPriorRepairCost(Item $item){
 		$tag = $item->getNamedTag();
-		if(isset($tag->RepairCost)){
+		if($tag !== null and isset($tag->RepairCost)){
 			return max(0, (int) $tag->RepairCost->getValue());
 		}
 		return 0;
@@ -166,6 +167,7 @@ class AnvilInventory extends ContainerInventory{
 		$priorRepairCost = max($this->getPriorRepairCost($base), $this->getPriorRepairCost($addition));
 		$this->resultCost += $priorRepairCost;
 		$repairTag = $result->getNamedTag();
+		if(!$repairTag instanceof CompoundTag){ $repairTag = new CompoundTag("", []); }
 		$repairTag->RepairCost = new IntTag("RepairCost", ($priorRepairCost * 2) + 1);
 		$result->setNamedTag($repairTag);
 		if($this->resultCost < 1){ $this->resultCost = 1; }
