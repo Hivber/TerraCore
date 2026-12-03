@@ -1162,8 +1162,30 @@ class Item{
 		return Item::$creative;
 	}
 
+	/**
+	 * Rebuilds the legacy PE 0.14 creative enchanted-book catalogue.
+	 * Must run after Enchantment::init().
+	 */
+	public static function initEnchantedBookCreativeItems(){
+		self::removeCreativeItem(Item::get(Item::ENCHANTED_BOOK, 0));
+		Item::$creative = array_values(Item::$creative);
+		for($id = Enchantment::TYPE_ARMOR_PROTECTION; $id <= Enchantment::TYPE_FISHING_LURE; ++$id){
+			$enchantment = Enchantment::getEnchantment($id);
+			if($enchantment->getId() !== $id){ continue; }
+			$maxLevel = Enchantment::getEnchantMaxLevel($id);
+			if($maxLevel < 1 or $maxLevel > 10){ continue; }
+			for($level = 1; $level <= $maxLevel; ++$level){
+				$book = Item::get(Item::ENCHANTED_BOOK, 0);
+				$stored = clone $enchantment;
+				$stored->setLevel($level);
+				$book->addEnchantment($stored);
+				self::addCreativeItem($book);
+			}
+		}
+	}
+
 	public static function addCreativeItem(Item $item){
-		Item::$creative[] = Item::get($item->getId(), $item->getDamage());
+		Item::$creative[] = clone $item;
 	}
 
 	public static function removeCreativeItem(Item $item){
