@@ -140,6 +140,10 @@ class ServerModManager{
 			}
 		}
 
+		if(!preg_match('/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/', $manifest["version"])){
+			throw new \RuntimeException("Mod " . $manifest["id"] . " has an invalid semantic version: " . $manifest["version"]);
+		}
+
 		$id = strtolower($manifest["id"]);
 		if(!preg_match('/^[a-z0-9][a-z0-9_.-]*:[a-z0-9][a-z0-9_.-]*$/', $id)){
 			throw new \RuntimeException("Invalid namespaced Mod ID '" . $manifest["id"] . "' in " . $path);
@@ -273,6 +277,11 @@ class ServerModManager{
 			}
 			if(!is_subclass_of($class, ServerMod::class)){
 				throw new \RuntimeException("Main class must implement " . ServerMod::class);
+			}
+			$reflection = new \ReflectionClass($class);
+			$classFile = $reflection->getFileName();
+			if($classFile === false or strpos($classFile, $autoloadRoot) !== 0){
+				throw new \RuntimeException("Main class was not loaded from its own Mod package: " . $class);
 			}
 			$instance = new $class();
 			$dataRoot = rtrim($this->server->getDataPath(), "/\\") . DIRECTORY_SEPARATOR . "mod-data" . DIRECTORY_SEPARATOR;
