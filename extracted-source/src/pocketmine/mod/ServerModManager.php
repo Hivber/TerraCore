@@ -80,13 +80,18 @@ class ServerModManager{
 		$this->loadOrder = $this->resolveLoadOrder();
 		$this->server->getLogger()->info("[ServerMods] Resolved load order: " . implode(", ", $this->loadOrder));
 
-		foreach($this->loadOrder as $id){
-			$this->loadOne($id);
+		try{
+			foreach($this->loadOrder as $id){
+				$this->loadOne($id);
+			}
+			foreach($this->loadOrder as $id){
+				$this->enableOne($id);
+			}
+			$this->enabled = true;
+		}catch(\Throwable $e){
+			$this->disableAll();
+			throw $e;
 		}
-		foreach($this->loadOrder as $id){
-			$this->enableOne($id);
-		}
-		$this->enabled = true;
 		$this->server->getLogger()->info("[ServerMods] Successfully enabled " . count($this->instances) . " server Mod(s).");
 	}
 
@@ -220,18 +225,23 @@ class ServerModManager{
 
 		$state = [];
 		$order = [];
-		$visit = function($id) use (&$visit, &$state, &$order){
+		$visit = function($id, $hard = true) use (&$visit, &$state, &$order){
 			if(isset($state[$id])){
 				if($state[$id] === 1){
-					throw new \RuntimeException("Circular server Mod dependency detected at " . $id);
+					if($hard){
+						throw new \RuntimeException("Circular hard server Mod dependency detected at " . $id);
+					}
+					return;
 				}
 				return;
 			}
 			$state[$id] = 1;
-			$dependencies = array_merge($this->descriptions[$id]["depend"], $this->descriptions[$id]["softdepend"]);
-			foreach($dependencies as $dependency){
+			foreach($this->descriptions[$id]["depend"] as $dependency){
+				$visit($dependency, true);
+			}
+			foreach($this->descriptions[$id]["softdepend"] as $dependency){
 				if(isset($this->descriptions[$dependency])){
-					$visit($dependency);
+					$visit($dependency, false);
 				}
 			}
 			$state[$id] = 2;
@@ -257,7 +267,8 @@ class ServerModManager{
 				throw new \RuntimeException("Main class must implement " . ServerMod::class);
 			}
 			$instance = new $class();
-			$dataFolder = $this->directory . $id . DIRECTORY_SEPARATOR;
+			$dataRoot = rtrim($this->server->getDataPath(), "/\\") . DIRECTORY_SEPARATOR . "mod-data" . DIRECTORY_SEPARATOR;
+			$dataFolder = $dataRoot . str_replace(":", "_", $id) . DIRECTORY_SEPARATOR;
 			if(!is_dir($dataFolder) and !@mkdir($dataFolder, 0777, true) and !is_dir($dataFolder)){
 				throw new \RuntimeException("Cannot create Mod data directory: " . $dataFolder);
 			}
@@ -276,8 +287,8 @@ class ServerModManager{
 		$instance = $this->instances[$id]["instance"];
 		$this->server->getLogger()->info("[ServerMods] Enabling " . $id . "...");
 		try{
-			$instance->onEnable($this->server);
 			$this->instances[$id]["enabled"] = true;
+			$instance->onEnable($this->server);
 		}catch(\Throwable $e){
 			throw new \RuntimeException("Server Mod enable failed: " . $id . ": " . $e->getMessage(), 0, $e);
 		}
