@@ -54,6 +54,12 @@ foreach(["canTakeResult", "chargeResult", "finishResultTake", "getRepairMaterial
 		throw new RuntimeException("Missing anvil operation: " . $method);
 	}
 }
+if(strpos($anvil, 'RepairCost') === false or strpos($anvil, 'chargeResult') === false){
+	throw new RuntimeException('Anvil prior-work cost or experience payment is missing');
+}
+if(strpos($enchantInventory, '$remainingBooks') === false or strpos($enchantInventory, '$signX') === false){
+	throw new RuntimeException('Enchanting a book stack may lose remaining books or miss corner bookshelves');
+}
 if(strpos($transaction, "canTakeResult") === false or strpos($transaction, "finishResultTake") === false){
 	throw new RuntimeException("Anvil output is not validated through inventory transactions");
 }
