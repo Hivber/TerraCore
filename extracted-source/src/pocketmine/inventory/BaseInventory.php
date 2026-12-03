@@ -533,9 +533,13 @@ abstract class BaseInventory implements Inventory{
 	public function open(Player $who){
 		$who->getServer()->getPluginManager()->callEvent($ev = new InventoryOpenEvent($this, $who));
 		if($ev->isCancelled()){
+			$who->getServer()->getLogger()->info("[UI-DIAG] inventory-open-cancelled player=" . $who->getName() . " inventory=" . get_class($this) . " holder=" . (is_object($this->holder) ? get_class($this->holder) : gettype($this->holder)));
 			return false;
 		}
 		$this->onOpen($who);
+		if($this instanceof ContainerInventory){
+			$who->getServer()->getLogger()->info("[UI-DIAG] inventory-open-accepted player=" . $who->getName() . " inventory=" . get_class($this) . " window=" . $who->getWindowId($this) . " type=" . $this->getType()->getNetworkType());
+		}
 
 		return true;
 	}
