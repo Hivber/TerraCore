@@ -145,10 +145,16 @@ abstract class Projectile extends Entity{
 						$damage += mt_rand(0, (int) ($damage / 2) + 1);
 					}
 
-					if($this->shootingEntity === null){
-						$ev = new EntityDamageByEntityEvent($this, $movingObjectPosition->entityHit, EntityDamageEvent::CAUSE_PROJECTILE, $damage);
+					if($this instanceof Arrow and $this->getPunchLevel() > 0){
+						$knockBack = 0.4 + 0.5 * $this->getPunchLevel();
 					}else{
-						$ev = new EntityDamageByChildEntityEvent($this->shootingEntity, $this, $movingObjectPosition->entityHit, EntityDamageEvent::CAUSE_PROJECTILE, $damage);
+						$knockBack = 0.4;
+					}
+
+					if($this->shootingEntity === null){
+						$ev = new EntityDamageByEntityEvent($this, $movingObjectPosition->entityHit, EntityDamageEvent::CAUSE_PROJECTILE, $damage, $knockBack);
+					}else{
+						$ev = new EntityDamageByChildEntityEvent($this->shootingEntity, $this, $movingObjectPosition->entityHit, EntityDamageEvent::CAUSE_PROJECTILE, $damage, $knockBack);
 					}
 
 					if($movingObjectPosition->entityHit->attack($ev->getFinalDamage(), $ev) === true){
