@@ -37,7 +37,14 @@ experimental:
   # PHP 插件语法兼容层默认关闭；开启后按 PHP 7.2.8 运行时检查并转换受支持语法。
   php-plugin-compatibility: false
 
-  # Mods 预留开关：当前尚未实现 Server Mod Loader；开启也不会加载 Mod。默认关闭。
+  # 功能：启用独立的服务端 Server Mod Loader，从数据目录 mods/ 加载文件夹 Mod 和 .phar Mod。
+  # Mod 清单：每个文件夹或 PHAR 根目录必须包含 mod.json，声明 id/name/version/api/main/entry。
+  # 生命周期：按 depend/softdepend 解析依赖，依次执行 onLoad()，全部加载成功后再执行 onEnable()。
+  # 权限：Server Mod 是受信任的服务器端 PHP 代码，不是沙箱；可以访问服务器进程和底层 API。
+  # 失败策略：清单错误、重复 ID、缺少依赖、依赖循环、API 不兼容、加载或启用失败都会中止服务器启动。
+  # 兼容性：不要求玩家安装客户端 Mod；新增内容必须采用 PE 0.14 原版客户端可理解的网络表现，否则客户端无法正确显示或交互。
+  # 风险：不可信或有缺陷的 Mod 可能损坏世界、泄露数据、破坏服务器或导致崩溃；只安装可信来源的 Mod。
+  # 默认关闭；启用后必须完全重启服务器。
   mods: false
 
   # 兼容性预留项：目前不控制地形生成器；true/false 均继续使用 Normal。
