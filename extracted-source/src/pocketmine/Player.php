@@ -2274,7 +2274,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 	}
 
 	public function addCreativeItem(Item $item){
-		$this->personalCreativeItems[] = Item::get($item->getId(), $item->getDamage());
+		$this->personalCreativeItems[] = clone $item;
 	}
 
 	public function removeCreativeItem(Item $item){
