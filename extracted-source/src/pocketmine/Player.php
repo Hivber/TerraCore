@@ -2743,8 +2743,12 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 				if($packet->face >= 0 and $packet->face <= 5){ //Use Block, place
 					$this->setDataFlag(self::DATA_FLAGS, self::DATA_FLAG_ACTION, false);
 
-					if(!$this->canInteract($blockVector->add(0.5, 0.5, 0.5), 13) or $this->isSpectator()){
-
+					$canInteractWithBlock = $this->canInteract($blockVector->add(0.5, 0.5, 0.5), 13);
+					if(!$canInteractWithBlock or $this->isSpectator()){
+						$debugBlock = $this->level->getBlock($blockVector);
+						if($debugBlock->canBeActivated() === true){
+							$this->server->getLogger()->info("[UI-DIAG] packet-gated player=" . $this->getName() . " block=" . $debugBlock->getId() . " canInteract=" . ($canInteractWithBlock ? "yes" : "no") . " spectator=" . ($this->isSpectator() ? "yes" : "no") . " sneaking=" . ($this->isSneaking() ? "yes" : "no") . " gamemode=" . $this->gamemode);
+						}
 					}elseif($this->isCreative()){
 						$item = $this->inventory->getItemInHand();
 						if($this->level->useItemOn($blockVector, $item, $packet->face, $packet->fx, $packet->fy, $packet->fz, $this) === true){
