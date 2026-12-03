@@ -247,6 +247,13 @@ class EnchantInventory extends ContainerInventory{
 				return;
 			}
 			$this->setItem(0, $result);
+			if($before->getId() === Item::BOOK and $before->getCount() > 1){
+				$remainingBooks = clone $before;
+				$remainingBooks->setCount($before->getCount() - 1);
+				foreach($who->getInventory()->addItem($remainingBooks) as $leftover){
+					$who->getLevel()->dropItem($who->add(0, 1, 0), $leftover);
+				}
+			}
 			if(!$who->isCreative()){
 				$lapis->setCount($lapis->getCount() - $i - 1);
 				if($lapis->getCount() <= 0){ $this->clear(1); }else{ $this->setItem(1, $lapis); }
