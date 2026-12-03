@@ -289,6 +289,13 @@ class EnchantInventory extends ContainerInventory{
 					}
 				}
 			}
+			foreach([-1, 1] as $signX){
+				foreach([-1, 1] as $signZ){
+					$shelf = $level->getBlock(new Vector3($x + (2 * $signX), $yy, $z + (2 * $signZ)));
+					$gap = $level->getBlock(new Vector3($x + $signX, $yy, $z + $signZ));
+					if($shelf->getId() === Item::BOOKSHELF and $gap->getId() === Item::AIR){ ++$count; }
+				}
+			}
 		}
 		return min(15, $count);
 	}
