@@ -70,6 +70,12 @@ class EnchantmentLevelTable{
 				new Range(30, 60)
 			],
 
+			Enchantment::TYPE_WATER_SPEED => [
+				new Range(10, 25),
+				new Range(20, 35),
+				new Range(30, 45)
+			],
+
 			Enchantment::TYPE_WATER_AFFINITY => [
 				new Range(10, 41)
 			],
@@ -203,7 +209,8 @@ class EnchantmentLevelTable{
 			$enchantmentIds[] = Enchantment::TYPE_ARMOR_THORNS; 
 
 			if($item->isBoots()){
-				$enchantmentIds[] = Enchantment::TYPE_ARMOR_FALL_PROTECTION; 
+				$enchantmentIds[] = Enchantment::TYPE_ARMOR_FALL_PROTECTION;
+				$enchantmentIds[] = Enchantment::TYPE_WATER_SPEED;
 			}
 
 			if($item->isHelmet()){
@@ -219,10 +226,14 @@ class EnchantmentLevelTable{
 			$enchantmentIds[] = Enchantment::TYPE_WEAPON_FIRE_ASPECT; 
 			$enchantmentIds[] = Enchantment::TYPE_WEAPON_LOOTING; 
 
+		}elseif($item->getId() == Item::FISHING_ROD){
+			$enchantmentIds[] = Enchantment::TYPE_FISHING_FORTUNE;
+			$enchantmentIds[] = Enchantment::TYPE_FISHING_LURE;
+
 		}elseif($item->isTool()){
-			$enchantmentIds[] = Enchantment::TYPE_MINING_EFFICIENCY; 
-			$enchantmentIds[] = Enchantment::TYPE_MINING_SILK_TOUCH; 
-			$enchantmentIds[] = Enchantment::TYPE_MINING_FORTUNE; 
+			$enchantmentIds[] = Enchantment::TYPE_MINING_EFFICIENCY;
+			$enchantmentIds[] = Enchantment::TYPE_MINING_SILK_TOUCH;
+			$enchantmentIds[] = Enchantment::TYPE_MINING_FORTUNE;
 
 		}elseif($item->getId() == Item::BOW){
 			$enchantmentIds[] = Enchantment::TYPE_BOW_POWER; 
@@ -230,14 +241,10 @@ class EnchantmentLevelTable{
 			$enchantmentIds[] = Enchantment::TYPE_BOW_FLAME; 
 			$enchantmentIds[] = Enchantment::TYPE_BOW_INFINITY; 
 
-		}elseif($item->getId() == Item::FISHING_ROD){
-			$enchantmentIds[] = Enchantment::TYPE_FISHING_FORTUNE; 
-			$enchantmentIds[] = Enchantment::TYPE_FISHING_LURE; 
-
 		}
 
-		if($item->isTool() || $item->isArmor()){
-			$enchantmentIds[] = Enchantment::TYPE_MINING_DURABILITY; 
+		if($item->isTool() || $item->isArmor() || $item->getId() == Item::FISHING_ROD){
+			$enchantmentIds[] = Enchantment::TYPE_MINING_DURABILITY;
 		}
 
 		foreach($enchantmentIds as $enchantmentId) {
