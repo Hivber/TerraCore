@@ -37,6 +37,18 @@ for($id = 0; $id <= 24; ++$id){
 	if(strpos($maxMethod, 'case self::' . $type . ':') === false){ throw new RuntimeException('Missing max level for ' . $type); }
 	if(strpos($table, 'Enchantment::' . $type . ' =>') === false){ throw new RuntimeException('Missing enchanting level range for ' . $type); }
 }
+$maxLevels = [];
+$pendingTypes = [];
+foreach(explode("\\n", $maxMethod) as $line){
+	if(preg_match('/case self::(TYPE_[A-Z0-9_]+):/', $line, $caseMatch)){ $pendingTypes[] = $caseMatch[1]; }
+	if(preg_match('/return ([0-9]+);/', $line, $returnMatch)){
+		foreach($pendingTypes as $type){ $maxLevels[$type] = (int) $returnMatch[1]; }
+		$pendingTypes = [];
+	}
+}
+if(count($maxLevels) !== 25 or array_sum($maxLevels) !== 79){
+	throw new RuntimeException('Creative enchanted-book list should contain all 79 legal PE 0.14 enchantment-level variants');
+}
 $slotValues = [];
 foreach(['SLOT_AXE', 'SLOT_PICKAXE', 'SLOT_SHOVEL', 'SLOT_FISHING_ROD', 'SLOT_CARROT_STICK'] as $slotName){
 	if(!preg_match('/const ' . $slotName . ' = 0b([01]+);/', $enchantment, $slotMatch)){ throw new RuntimeException('Missing enchantment slot ' . $slotName); }
