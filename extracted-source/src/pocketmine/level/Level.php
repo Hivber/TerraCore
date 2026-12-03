@@ -1875,6 +1875,9 @@ class Level implements ChunkManager, Metadatable{
 				$ev->setCancelled();
 			}
 			$this->server->getPluginManager()->callEvent($ev);
+			if($target->canBeActivated() === true){
+				$this->server->getLogger()->info("[UI-DIAG] block-interact player=" . $player->getName() . " block=" . $target->getId() . " eventCancelled=" . ($ev->isCancelled() ? "yes" : "no") . " sneaking=" . ($player->isSneaking() ? "yes" : "no") . " gamemode=" . $player->gamemode);
+			}
 			if(!$ev->isCancelled()){
 				$target->onUpdate(self::BLOCK_UPDATE_TOUCH);
 				if(!$player->isSneaking()){
