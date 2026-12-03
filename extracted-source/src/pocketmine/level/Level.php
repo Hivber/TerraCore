@@ -1673,7 +1673,12 @@ class Level implements ChunkManager, Metadatable{
 			if($player->isSurvival() and $item instanceof Item){
 				$silkTouch = $item->getEnchantmentLevel(Enchantment::TYPE_MINING_SILK_TOUCH);
 				$fortune = $item->getEnchantmentLevel(Enchantment::TYPE_MINING_FORTUNE);
-				$vanillaDrops = $target->getDrops($item);
+				$vanillaDrops = [];
+				foreach($target->getDrops($item) as $vanillaDrop){
+					if(is_array($vanillaDrop) and isset($vanillaDrop[0], $vanillaDrop[1], $vanillaDrop[2])){
+						$vanillaDrops[] = Item::get($vanillaDrop[0], $vanillaDrop[1], $vanillaDrop[2]);
+					}
+				}
 				if($drops == $vanillaDrops){
 					if($silkTouch > 0){
 						switch($target->getId()){
@@ -1683,6 +1688,8 @@ class Level implements ChunkManager, Metadatable{
 							case Block::LAPIS_ORE:
 							case Block::REDSTONE_ORE:
 							case Block::GLOWING_REDSTONE_ORE:
+								$drops = [Item::get(Block::REDSTONE_ORE, 0, 1)];
+								break;
 							case Block::NETHER_QUARTZ_ORE:
 								$drops = [Item::get($target->getId(), $target->getDamage(), 1)];
 								break;
