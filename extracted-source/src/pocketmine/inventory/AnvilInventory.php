@@ -24,6 +24,7 @@ namespace pocketmine\inventory;
 use pocketmine\level\Position;
 use pocketmine\item\Item;
 use pocketmine\item\enchantment\Enchantment;
+use pocketmine\nbt\tag\IntTag;
 use pocketmine\Player;
 
 class AnvilInventory extends ContainerInventory{
@@ -56,6 +57,13 @@ class AnvilInventory extends ContainerInventory{
 		$this->updateResult();
 	}
 
+	private function getPriorRepairCost(Item $item){
+		$tag = $item->getNamedTag();
+		if(isset($tag->RepairCost)){
+			return max(0, (int) $tag->RepairCost->getValue());
+		}
+		return 0;
+	}
 	private function getRepairMaterialId(Item $item){
 		$id = $item->getId();
 		if($id >= 298 and $id <= 301){ return Item::LEATHER; }
@@ -155,6 +163,11 @@ class AnvilInventory extends ContainerInventory{
 		}
 		if($renameChanged){ if($this->renameText === ''){ $result->clearCustomName(); }else{ $result->setCustomName($this->renameText); } $this->resultCost += 1; $changed = true; }
 		if(!$changed){ return null; }
+		$priorRepairCost = max($this->getPriorRepairCost($base), $this->getPriorRepairCost($addition));
+		$this->resultCost += $priorRepairCost;
+		$repairTag = $result->getNamedTag();
+		$repairTag->RepairCost = new IntTag("RepairCost", ($priorRepairCost * 2) + 1);
+		$result->setNamedTag($repairTag);
 		if($this->resultCost < 1){ $this->resultCost = 1; }
 		return $result;
 	}
