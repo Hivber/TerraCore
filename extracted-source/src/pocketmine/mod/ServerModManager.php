@@ -150,8 +150,8 @@ class ServerModManager{
 		if(!preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $manifest["main"])){
 			throw new \RuntimeException("Invalid main class name for Mod " . $id);
 		}
-		if(stripos($manifest["main"], "pocketmine\\\\") === 0 or stripos($manifest["main"], "spl\\\\") === 0){
-			throw new \\RuntimeException("Mod " . $id . " cannot declare its main class inside a reserved server namespace");
+		if(stripos($manifest["main"], "pocketmine\\") === 0 or stripos($manifest["main"], "spl\\") === 0){
+			throw new \RuntimeException("Mod " . $id . " cannot declare its main class inside a reserved server namespace");
 		}
 		if(!$this->isSafeRelativePath($manifest["entry"])){
 			throw new \RuntimeException("Unsafe entry path for Mod " . $id);
@@ -265,7 +265,7 @@ class ServerModManager{
 			$this->server->getLoader()->addPath($autoloadRoot);
 			$class = $description["main"];
 			if(class_exists($class, false) or interface_exists($class, false) or trait_exists($class, false)){
-				throw new \\RuntimeException("Main class is already declared by another package: " . $class);
+				throw new \RuntimeException("Main class is already declared by another package: " . $class);
 			}
 			require_once $description["entry"];
 			if(!class_exists($class, true)){
