@@ -8,7 +8,7 @@ namespace pocketmine{
 		public function __construct($dataPath, $logger){
 			$this->dataPath = $dataPath;
 			$this->logger = $logger;
-			$this->loader = new \\ServerModFixtureLoader();
+			$this->loader = new \ServerModFixtureLoader();
 		}
 		public function getDataPath(){ return $this->dataPath; }
 		public function getLogger(){ return $this->logger; }
