@@ -1382,7 +1382,7 @@ class Item{
 		if(isset($tag->ench)){
 			$tag = $tag->ench;
 			if($tag instanceof ListTag){
-				return $tag->getCount() > 0;
+				foreach($tag as $entry){ return true; }
 			}
 		}
 
