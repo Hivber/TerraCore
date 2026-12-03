@@ -40,7 +40,7 @@ for($id = 0; $id <= 24; ++$id){
 if(strpos($table, "Enchantment::TYPE_WATER_SPEED =>") === false){
 	throw new RuntimeException("Depth Strider is missing from enchanting level ranges");
 }
-if(strpos($item, "public static function initEnchantedBookCreativeItems()") === false or strpos($item, "Item::$creative[] = clone $item;") === false){
+if(strpos($item, "public static function initEnchantedBookCreativeItems()") === false or strpos($item, 'Item::$creative[] = clone $item;') === false){
 	throw new RuntimeException("Creative enchanted books are not generated with their NBT preserved");
 }
 if(strpos($server, "Item::initEnchantedBookCreativeItems();") === false or strpos($server, "Enchantment::init();") > strpos($server, "Item::initEnchantedBookCreativeItems();")){
