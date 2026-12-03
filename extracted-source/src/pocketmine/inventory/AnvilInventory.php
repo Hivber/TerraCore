@@ -153,7 +153,7 @@ class AnvilInventory extends ContainerInventory{
 				$changed = true;
 			}
 		}
-		if($renameChanged){ $result->setCustomName($this->renameText); $this->resultCost += 1; $changed = true; }
+		if($renameChanged){ if($this->renameText === ''){ $result->clearCustomName(); }else{ $result->setCustomName($this->renameText); } $this->resultCost += 1; $changed = true; }
 		if(!$changed){ return null; }
 		if($this->resultCost < 1){ $this->resultCost = 1; }
 		return $result;
