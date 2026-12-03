@@ -251,8 +251,23 @@ class SimpleTransactionGroup implements TransactionGroup{
 			}
 		}
 
+		$anvilResultTakes = [];
+		foreach($this->transactions as $transaction){
+			$inventory = $transaction->getInventory();
+			if($inventory instanceof AnvilInventory and $transaction->getSlot() === 2 and $transaction->getTargetItem()->getId() === Item::AIR){
+				if(!($this->source instanceof Player) or !$inventory->canTakeResult($this->source, $transaction->getSourceItem(), $this->transactions) or !$inventory->chargeResult($this->source)){
+					foreach($this->inventories as $syncInventory){ if($syncInventory instanceof PlayerInventory){ $syncInventory->sendContents($this->source); } }
+					return false;
+				}
+				$anvilResultTakes[spl_object_hash($inventory)] = $inventory;
+			}
+		}
+
 		foreach($this->transactions as $transaction){
 			$transaction->getInventory()->setItem($transaction->getSlot(), $transaction->getTargetItem());
+		}
+		foreach($anvilResultTakes as $anvilInventory){
+			$anvilInventory->finishResultTake();
 		}
 
 		// Rebuild destination slot entries using the unambiguous pre-transaction source identity.
