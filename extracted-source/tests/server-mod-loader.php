@@ -1,0 +1,147 @@
+<?php
+
+namespace pocketmine{
+	class Server{
+		private $dataPath;
+		private $logger;
+		public function __construct($dataPath, $logger){
+			$this->dataPath = $dataPath;
+			$this->logger = $logger;
+		}
+		public function getDataPath(){ return $this->dataPath; }
+		public function getLogger(){ return $this->logger; }
+	}
+}
+
+namespace{
+	require __DIR__ . "/../src/pocketmine/mod/ServerMod.php";
+	require __DIR__ . "/../src/pocketmine/mod/ServerModManager.php";
+
+	class ServerModFixtureLogger{
+		public function info($message){}
+		public function warning($message){}
+		public function critical($message){}
+		public function logException($exception){}
+	}
+
+	function serverModFixtureRemoveDirectory($path){
+		if(!is_dir($path)){ return; }
+		$items = scandir($path);
+		foreach($items as $item){
+			if($item === "." or $item === ".."){ continue; }
+			$target = $path . DIRECTORY_SEPARATOR . $item;
+			if(is_dir($target)){ serverModFixtureRemoveDirectory($target); }
+			else{ @unlink($target); }
+		}
+		@rmdir($path);
+	}
+
+	$root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "terracore-server-mod-test-" . getmypid();
+	serverModFixtureRemoveDirectory($root);
+	$mods = $root . DIRECTORY_SEPARATOR . "mods";
+	@mkdir($mods . DIRECTORY_SEPARATOR . "alpha" . DIRECTORY_SEPARATOR . "src", 0777, true);
+	@mkdir($mods . DIRECTORY_SEPARATOR . "beta" . DIRECTORY_SEPARATOR . "src", 0777, true);
+	$GLOBALS["server_mod_events"] = [];
+
+	$alphaManifest = [
+		"id" => "example:alpha",
+		"name" => "Alpha",
+		"version" => "1.0.0",
+		"api" => "1.0.0",
+		"main" => "FixtureAlphaMod",
+		"entry" => "src/Main.php",
+		"depend" => [],
+		"softdepend" => []
+	];
+	$betaManifest = [
+		"id" => "example:beta",
+		"name" => "Beta",
+		"version" => "1.0.0",
+		"api" => "1.0.0",
+		"main" => "FixtureBetaMod",
+		"entry" => "src/Main.php",
+		"depend" => ["example:alpha"],
+		"softdepend" => []
+	];
+	file_put_contents($mods . "/alpha/mod.json", json_encode($alphaManifest));
+	file_put_contents($mods . "/beta/mod.json", json_encode($betaManifest));
+
+	file_put_contents($mods . "/alpha/src/Main.php", <<<'PHP'
+<?php
+class FixtureAlphaMod implements \pocketmine\mod\ServerMod{
+	public function onLoad(\pocketmine\Server $server){
+		$GLOBALS["server_mod_events"][] = "alpha:load";
+		$GLOBALS["server_mod_manager"]->registerService("example:alpha", "example:clock", new \stdClass());
+	}
+	public function onEnable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "alpha:enable"; }
+	public function onDisable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "alpha:disable"; }
+}
+PHP
+	);
+	file_put_contents($mods . "/beta/src/Main.php", <<<'PHP'
+<?php
+class FixtureBetaMod implements \pocketmine\mod\ServerMod{
+	public function onLoad(\pocketmine\Server $server){
+		if($GLOBALS["server_mod_manager"]->getService("example:clock") === null){
+			throw new \RuntimeException("Dependency service was not registered before dependent Mod onLoad");
+		}
+		$GLOBALS["server_mod_events"][] = "beta:load";
+	}
+	public function onEnable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "beta:enable"; }
+	public function onDisable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "beta:disable"; }
+}
+PHP
+	);
+
+	$logger = new ServerModFixtureLogger();
+	$server = new \pocketmine\Server($root . DIRECTORY_SEPARATOR, $logger);
+	$manager = new \pocketmine\mod\ServerModManager($server);
+	$GLOBALS["server_mod_manager"] = $manager;
+	$manager->loadAll();
+
+	$expected = ["alpha:load", "beta:load", "alpha:enable", "beta:enable"];
+	if($GLOBALS["server_mod_events"] !== $expected){
+		throw new \RuntimeException("Server Mod dependency/lifecycle order mismatch: " . json_encode($GLOBALS["server_mod_events"]));
+	}
+	if(count($manager->getLoadedMods()) !== 2){
+		throw new \RuntimeException("Server Mod manager did not report both enabled Mods");
+	}
+	if($manager->getModDataFolder("example:alpha") === null or !is_dir($manager->getModDataFolder("example:alpha"))){
+		throw new \RuntimeException("Server Mod data folder was not created outside the package directory");
+	}
+	$manager->disableAll();
+	$expected = ["alpha:load", "beta:load", "alpha:enable", "beta:enable", "beta:disable", "alpha:disable"];
+	if($GLOBALS["server_mod_events"] !== $expected){
+		throw new \RuntimeException("Server Mod shutdown order mismatch: " . json_encode($GLOBALS["server_mod_events"]));
+	}
+
+	$brokenRoot = $root . "-broken";
+	$brokenMods = $brokenRoot . DIRECTORY_SEPARATOR . "mods" . DIRECTORY_SEPARATOR . "broken";
+	@mkdir($brokenMods . DIRECTORY_SEPARATOR . "src", 0777, true);
+	$brokenManifest = [
+		"id" => "example:broken",
+		"name" => "Broken",
+		"version" => "1.0.0",
+		"api" => "1.0.0",
+		"main" => "FixtureBrokenMod",
+		"entry" => "src/Main.php",
+		"depend" => ["example:missing"]
+	];
+	file_put_contents($brokenMods . "/mod.json", json_encode($brokenManifest));
+	file_put_contents($brokenMods . "/src/Main.php", "<?php class FixtureBrokenMod {}");
+	$brokenServer = new \pocketmine\Server($brokenRoot . DIRECTORY_SEPARATOR, $logger);
+	$brokenManager = new \pocketmine\mod\ServerModManager($brokenServer);
+	$missingDependencyRejected = false;
+	try{
+		$brokenManager->loadAll();
+	}catch(\RuntimeException $e){
+		$missingDependencyRejected = strpos($e->getMessage(), "missing dependency") !== false;
+	}
+	if(!$missingDependencyRejected){
+		throw new \RuntimeException("Server Mod loader did not reject a missing hard dependency");
+	}
+
+	serverModFixtureRemoveDirectory($root);
+	serverModFixtureRemoveDirectory($brokenRoot);
+	echo "Server Mod loader tests passed\n";
+}
