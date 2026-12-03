@@ -41,6 +41,19 @@ class Arrow extends Projectile{
 	protected $damage = 2;
 
 	protected $isCritical;
+	protected $punchLevel = 0;
+
+	public function setPowerLevel(int $level){
+		$this->damage = 2 * (1 + 0.25 * max(0, min(5, $level))) + 0.25;
+	}
+
+	public function setPunchLevel(int $level){
+		$this->punchLevel = max(0, min(2, $level));
+	}
+
+	public function getPunchLevel() : int{
+		return $this->punchLevel;
+	}
 
 	public function __construct(FullChunk $chunk, CompoundTag $nbt, Entity $shootingEntity = null, $critical = false){
 		$this->isCritical = (bool) $critical;
