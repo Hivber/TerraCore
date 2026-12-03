@@ -80,6 +80,16 @@ $levelSource = $read('src/pocketmine/level/Level.php');
 if(strpos($levelSource, 'TYPE_MINING_FORTUNE') === false or strpos($levelSource, 'TYPE_MINING_SILK_TOUCH') === false){
 	throw new RuntimeException('Fortune or Silk Touch block drops are missing');
 }
+$fishing = $read('src/pocketmine/entity/FishingHook.php');
+if(strpos($fishing, 'TYPE_FISHING_FORTUNE') === false or strpos($fishing, 'TYPE_FISHING_LURE') === false or strpos($fishing, 'createFishingTreasureBook') === false){
+	throw new RuntimeException('Luck of the Sea, Lure or fishing enchanted-book loot is missing');
+}
+if(strpos($item, 'new ListTag("ench", $normalized)') === false or strpos($item, 'return $tag->getCount() > 0;') === false){
+	throw new RuntimeException('Enchantment NBT lists are not normalized and validated');
+}
+if(strpos($read('src/pocketmine/item/FishingRod.php'), 'return 65;') === false or strpos($player, 'reelLine()') === false){
+	throw new RuntimeException('Legacy fishing rod durability or reel handling is missing');
+}
 if(strpos($living, 'TYPE_WEAPON_LOOTING') === false){
 	throw new RuntimeException('Looting mob drops are missing');
 }
