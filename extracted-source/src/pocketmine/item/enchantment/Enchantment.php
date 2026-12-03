@@ -123,7 +123,7 @@ class Enchantment{
 	const SLOT_AXE = 0b1000000000;
 	const SLOT_PICKAXE = 0b10000000000;
 	const SLOT_SHOVEL = 0b100000000000;
-	const SLOT_FISHING_ROD = 0b100000000000;
+	const SLOT_FISHING_ROD = 0b10000000000000;
 	const SLOT_CARROT_STICK = 0b1000000000000;
 
 	public static $words = ["the", "elder", "scrolls", "klaatu", "berata", "niktu", "xyzzy", "bless", "curse", "light", "darkness", "fire", "air",
