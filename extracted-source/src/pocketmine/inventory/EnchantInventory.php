@@ -243,11 +243,13 @@ class EnchantInventory extends ContainerInventory{
 			foreach($enchantments as $enchantment){
 				$result->addEnchantment($enchantment);
 			}
+			if(!$who->isCreative() and !$who->setExpLevel($level - $i - 1)){
+				return;
+			}
 			$this->setItem(0, $result);
 			if(!$who->isCreative()){
 				$lapis->setCount($lapis->getCount() - $i - 1);
 				if($lapis->getCount() <= 0){ $this->clear(1); }else{ $this->setItem(1, $lapis); }
-				$who->setExpLevel($level - $i - 1);
 			}
 			return;
 		}
@@ -313,4 +315,5 @@ class EnchantInventory extends ContainerInventory{
 			if($conflict){ unset($enchantments[$key]); }
 		}
 		return array_values($enchantments);
-	}}
+	}
+}
