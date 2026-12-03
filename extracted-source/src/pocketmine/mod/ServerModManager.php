@@ -311,7 +311,7 @@ class ServerModManager{
 	 * @param mixed $service
 	 * @return void
 	 */
-	public function registerService($ownerModId, $serviceId, $service){
+	public function registerService($ownerModId, $serviceId, $apiVersion, $service){
 		$ownerModId = strtolower($ownerModId);
 		$serviceId = strtolower($serviceId);
 		if(!isset($this->instances[$ownerModId])){
@@ -320,20 +320,27 @@ class ServerModManager{
 		if(!preg_match('/^[a-z0-9][a-z0-9_.-]*:[a-z0-9][a-z0-9_.-]*$/', $serviceId)){
 			throw new \InvalidArgumentException("Service ID must be namespaced: " . $serviceId);
 		}
-		if(isset($this->services[$serviceId])){
-			throw new \InvalidArgumentException("Duplicate Server Mod service: " . $serviceId);
+		if(!is_string($apiVersion) or !preg_match('/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/', $apiVersion)){
+			throw new \InvalidArgumentException("Service API version must use semantic version format: " . $serviceId);
 		}
-		$this->services[$serviceId] = $service;
-		$this->serviceOwners[$serviceId] = $ownerModId;
+		if(isset($this->services[$serviceId][$apiVersion])){
+			throw new \InvalidArgumentException("Duplicate Server Mod service API: " . $serviceId . "@" . $apiVersion);
+		}
+		$this->services[$serviceId][$apiVersion] = $service;
+		$this->serviceOwners[$serviceId][$apiVersion] = $ownerModId;
 	}
 
 	/**
+	 * Retrieves an exact service API version. Callers must declare the API
+	 * version they were built against; no implicit version substitution occurs.
+	 *
 	 * @param string $serviceId
+	 * @param string $apiVersion
 	 * @return mixed|null
 	 */
-	public function getService($serviceId){
+	public function getService($serviceId, $apiVersion){
 		$serviceId = strtolower($serviceId);
-		return isset($this->services[$serviceId]) ? $this->services[$serviceId] : null;
+		return isset($this->services[$serviceId][$apiVersion]) ? $this->services[$serviceId][$apiVersion] : null;
 	}
 
 	/**
@@ -372,8 +379,13 @@ class ServerModManager{
 			try{
 				$this->instances[$id]["instance"]->onDisable($this->server);
 				$this->instances[$id]["enabled"] = false;
-				foreach($this->serviceOwners as $serviceId => $ownerId){
-					if($ownerId === $id){
+				foreach($this->serviceOwners as $serviceId => $versions){
+					foreach($versions as $apiVersion => $ownerId){
+						if($ownerId === $id){
+							unset($this->serviceOwners[$serviceId][$apiVersion], $this->services[$serviceId][$apiVersion]);
+						}
+					}
+					if(count($this->serviceOwners[$serviceId]) === 0){
 						unset($this->serviceOwners[$serviceId], $this->services[$serviceId]);
 					}
 				}
