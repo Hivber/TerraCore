@@ -1,37 +1,61 @@
-# TerraCore 0.14X Extension Architecture
+# TerraCore 0.14X Server Mod and Plugin Architecture
 
-Status: architecture baseline; server-side logical item identity foundations and selected lifecycle paths are implemented. Client Mods, negotiated capabilities, packet projection, and complete custom item behavior remain unfinished. The Server Mod directory exists, but its loader is not implemented; the experimental `mods` switch is reserved and defaults off.
+Status: the first Server Mod Loader implementation is present on the development branch. It supports directory and PHAR packages, JSON manifests, namespaced IDs, API compatibility checks, hard/soft dependency ordering, lifecycle callbacks, Mod data directories, and namespaced service registration. It remains experimental and requires CI plus runtime validation before production use. Client-side Mods and client Mod loading are explicitly out of scope.
 
-## 1. Three extension layers
-
-### Client Mods
-Runs in a modified PE 0.14.x client. Owns presentation and client-side behavior: textures, models, animations, UI, input, sound, particles, and client-side rendering. It is never authoritative for inventory, damage, permissions, or world state.
+## 1. Server extension layers
 
 ### Server Mods
-Runs inside the TerraCore server process with trusted, kernel-level access. Owns low-level extension points: protocol translation, identity registries, block/item/entity registration internals, world storage integration, generator internals, and compatibility adapters. A server Mod is trusted code, not a sandbox. A failed required Mod initialization must stop startup before the server accepts players.
+Run inside the TerraCore server process with trusted, kernel-level access. They are intended for low-level extension points: protocol handling, identity registries, block/item/entity registration internals, world storage integration, generator internals, and compatibility adapters. A Server Mod is arbitrary PHP code, not a sandbox. Only install trusted packages.
 
 ### PHP Plugins
-Uses the existing Genisys/PocketMine plugin API, preserving legacy plugin compatibility. Plugins own gameplay rules, commands, permissions, player-facing features, economy, events, and persistence through supported APIs. Plugins must not directly rewrite packet encoders or kernel data structures.
+Use the existing Genisys/PocketMine plugin API, preserving legacy plugin compatibility. Plugins own gameplay rules, commands, permissions, player-facing features, economy, events, and persistence through supported APIs. Plugins should consume documented Mod services rather than directly rewriting packet encoders or kernel data structures.
+
+### Client compatibility
+Players use an unmodified PE 0.14.x client. No client Mod Loader, client-side installation, capability handshake, or client Mod distribution is required or planned in this architecture. New server-side content must use a network representation the stock client understands. If a feature requires a new client renderer or protocol extension, it is not available to an unmodified client and must not be advertised as such.
 
 ## 2. Authority and dependency direction
 
 - Server state is authoritative.
-- Server Mods may expose versioned public services to PHP Plugins.
-- PHP Plugins may call only documented public services; they do not receive implicit kernel privileges.
-- Client Mods communicate through negotiated, validated protocol capabilities.
+- Server Mods may expose namespaced services through `ServerModManager` for PHP Plugins and other Mods.
+- PHP Plugins may call documented public services; they do not receive implicit kernel privileges.
 - Client input and client-supplied metadata are untrusted.
-- No client capability declaration is proof of identity or authorization.
+- Server Mod code is trusted and executes with the PHP process privileges; the loader does not provide isolation.
 
-## 3. Logical identity versus client projection
+## 3. Logical identity versus client representation
 
 Every custom content object has a stable namespaced logical identifier, for example `example:magic_sword`. This identifier is the server-side identity and must never be replaced by a vanilla numeric ID.
 
-A client projection maps that logical identity to a representation understood by a particular client profile:
-- Vanilla PE 0.14 profile: a safe fallback vanilla item/block/entity representation where technically possible.
-- TerraCore Client Mod profile: the negotiated custom visual/content representation.
-- Unsupported profile: reject the specific content-dependent feature or use a documented safe fallback; never silently corrupt server state.
+Because the stock PE 0.14 client cannot load arbitrary server-side models or textures, custom content that must be visible to ordinary players needs a carefully validated vanilla fallback representation. The fallback is a network/display compatibility value only; it is not a database key, permission identity, crafting identity, or proof of client ownership. If no safe representation exists, the feature must be rejected for that client rather than silently corrupting server state.
 
-Fallback numeric IDs are transport/display compatibility values only. They are not database keys, permission identities, crafting identities, or proof that a client owns a custom item.
+## 3.1 Server Mod package format
+
+The loader scans the server data directory `mods/` when `experimental.mods: true`:
+
+- Directory package: `mods/<folder>/mod.json` and its declared entry file.
+- PHAR package: `mods/<name>.phar` with `mod.json` at the PHAR root.
+
+Example manifest:
+
+```json
+{
+  "id": "example:sample",
+  "name": "Sample Server Mod",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "main": "example\\\\sample\\\\Main",
+  "entry": "src/Main.php",
+  "depend": [],
+  "softdepend": [],
+  "description": "Example server-side Mod",
+  "authors": ["Example"]
+}
+```
+
+The main class must implement `pocketmine\\mod\\ServerMod` and provide `onLoad(Server $server)`, `onEnable(Server $server)`, and `onDisable(Server $server)`. The loader validates required fields, namespaced IDs, entry paths, API compatibility, duplicate IDs, dependencies, and dependency cycles. It loads every Mod before enabling any Mod, then enables in dependency order. Shutdown disables Mods in reverse order.
+
+The current loader API version is `1.0.0`. Mod data is stored under `mods/<mod-id>/`. Services are registered with unique namespaced IDs through `$server->getServerModManager()->registerService($ownerModId, $serviceId, $service)` and retrieved with `getService($serviceId)`.
+
+Any discovered Mod with an invalid manifest, missing hard dependency, dependency cycle, incompatible API, entry/load failure, or enable failure aborts startup. The loader is experimental and does not sandbox code.
 
 ## 4. Item identity and security
 
@@ -104,11 +128,11 @@ These are target API names, not a claim that the current repository already impl
 1. Inspect the existing item, block, inventory, NBT, packet, chunk, and save/load paths.
 2. Implement a server-side logical item identity registry and collision-safe fallback mapper without changing vanilla behavior.
 3. Add plugin-facing registration and lookup APIs.
-4. Add per-client capability negotiation only after a PE 0.14-compatible transport is proven.
-5. Integrate outbound and inbound item translation with authoritative inventory validation.
+4. Expand Server Mod APIs with explicit versioned service contracts and integration tests.
+5. Integrate Mod-provided item/block/entity registrations with authoritative storage and vanilla-client-safe network representations.
 6. Test persistence and every inventory lifecycle operation.
 7. Design custom block identity storage separately; do not reuse item NBT assumptions.
-8. Add entity identity and client projection after item/block foundations are stable.
+8. Add entity identity and vanilla-client-safe representation after item/block foundations are stable.
 
 ## 9. Compatibility and release constraints
 
@@ -117,4 +141,4 @@ These are target API names, not a claim that the current repository already impl
 - Do not modify production/main releases during development.
 - Develop and validate on `grassmc-newterrain`; CI success is not a substitute for PE 0.14 client testing.
 - Existing worlds must remain readable. Any storage format change requires versioning, migration, backup, and rollback tests.
-- Client Mods are distributed separately from the server and are platform-specific; do not assume modern Bedrock Add-on support exists in PE 0.14.x.
+- Client Mod loading is out of scope. All supported features must target the unmodified PE 0.14.x client.
