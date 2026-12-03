@@ -79,7 +79,7 @@ namespace{
 class FixtureAlphaMod implements \pocketmine\mod\ServerMod{
 	public function onLoad(\pocketmine\Server $server){
 		$GLOBALS["server_mod_events"][] = "alpha:load";
-		$GLOBALS["server_mod_manager"]->registerService("example:alpha", "example:clock", new \stdClass());
+		$GLOBALS["server_mod_manager"]->registerService("example:alpha", "example:clock", "1.0.0", new \stdClass());
 	}
 	public function onEnable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "alpha:enable"; }
 	public function onDisable(\pocketmine\Server $server){ $GLOBALS["server_mod_events"][] = "alpha:disable"; }
@@ -90,7 +90,7 @@ PHP
 <?php
 class FixtureBetaMod implements \pocketmine\mod\ServerMod{
 	public function onLoad(\pocketmine\Server $server){
-		if($GLOBALS["server_mod_manager"]->getService("example:clock") === null){
+		if($GLOBALS["server_mod_manager"]->getService("example:clock", "1.0.0") === null){
 			throw new \RuntimeException("Dependency service was not registered before dependent Mod onLoad");
 		}
 		$GLOBALS["server_mod_events"][] = "beta:load";
@@ -147,6 +147,10 @@ PHP
 	$expected = ["alpha:load", "beta:load", "gamma:load", "alpha:enable", "beta:enable", "gamma:enable", "gamma:disable", "beta:disable", "alpha:disable"];
 	if($GLOBALS["server_mod_events"] !== $expected){
 		throw new \RuntimeException("Server Mod shutdown order mismatch: " . json_encode($GLOBALS["server_mod_events"]));
+	}
+
+	if($manager->getService("example:clock", "1.0.0") !== null){
+		throw new \RuntimeException("Mod-owned services were not removed during shutdown");
 	}
 
 	$brokenRoot = $root . "-broken";
