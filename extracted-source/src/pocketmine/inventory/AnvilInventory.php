@@ -167,7 +167,7 @@ class AnvilInventory extends ContainerInventory{
 		$priorRepairCost = max($this->getPriorRepairCost($base), $this->getPriorRepairCost($addition));
 		$this->resultCost += $priorRepairCost;
 		$repairTag = $result->getNamedTag();
-		if(!$repairTag instanceof CompoundTag){ $repairTag = new CompoundTag("", []); }
+		if(!($repairTag instanceof CompoundTag)){ $repairTag = new CompoundTag("", []); }
 		$repairTag->RepairCost = new IntTag("RepairCost", ($priorRepairCost * 2) + 1);
 		$result->setNamedTag($repairTag);
 		if($this->resultCost < 1){ $this->resultCost = 1; }
