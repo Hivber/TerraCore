@@ -70,11 +70,11 @@ namespace {
     if(!($rehydrated instanceof FixtureMagicSword) or $rehydrated->getCount() !== 2){
         throw new RuntimeException("Logical identity did not restore the registered PHP item class");
     }
-    $wrongIdFallback = new \\pocketmine\\item\\Item(269, 0, 1);
+    $wrongIdFallback = new \pocketmine\item\Item(269, 0, 1);
     if($registry->restoreItem($wrongIdFallback, "example:magic_sword") !== $wrongIdFallback){
         throw new RuntimeException("Identity restore accepted a mismatched fallback item ID");
     }
-    $wrongMetaFallback = new \\pocketmine\\item\\Item(268, 1, 1);
+    $wrongMetaFallback = new \pocketmine\item\Item(268, 1, 1);
     if($registry->restoreItem($wrongMetaFallback, "example:magic_sword") !== $wrongMetaFallback){
         throw new RuntimeException("Identity restore accepted a mismatched fallback item meta");
     }
