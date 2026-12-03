@@ -186,7 +186,22 @@ abstract class Living extends Entity implements Damageable{
 			return;
 		}
 		parent::kill();
-		$this->server->getPluginManager()->callEvent($ev = new EntityDeathEvent($this, $this->getDrops()));
+		$drops = $this->getDrops();
+		$cause = $this->getLastDamageCause();
+		if($cause instanceof EntityDamageByEntityEvent){
+			$killer = $cause->getDamager();
+			if($killer instanceof Player){
+				$looting = $killer->getInventory()->getItemInHand()->getEnchantmentLevel(Enchantment::TYPE_WEAPON_LOOTING);
+				if($looting > 0){
+					foreach($drops as $drop){
+						if($drop instanceof ItemItem and $drop->getCount() > 0){
+							$drop->setCount($drop->getCount() + mt_rand(0, $looting));
+						}
+					}
+				}
+			}
+		}
+		$this->server->getPluginManager()->callEvent($ev = new EntityDeathEvent($this, $drops));
 		foreach($ev->getDrops() as $item){
 			$this->getLevel()->dropItem($this, $item);
 		}
