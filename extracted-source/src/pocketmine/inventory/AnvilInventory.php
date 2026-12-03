@@ -183,6 +183,7 @@ class AnvilInventory extends ContainerInventory{
 	}
 
 	public function canTakeResult(Player $who, Item $source, array $transactions){
+		$this->pendingInputSnapshot = null;
 		$result = $this->getItem(2);
 		if($result->getId() === Item::AIR or !$source->deepEquals($result, true, true, true)){ return false; }
 		if(!$who->isCreative() and ($this->resultCost > 39 or $who->getExpLevel() < $this->resultCost)){ return false; }
