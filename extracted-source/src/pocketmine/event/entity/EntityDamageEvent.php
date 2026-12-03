@@ -26,6 +26,7 @@ use pocketmine\entity\Entity;
 use pocketmine\event\Cancellable;
 use pocketmine\Player;
 use pocketmine\item\Item;
+use pocketmine\item\enchantment\Enchantment;
 
 class EntityDamageEvent extends EntityEvent implements Cancellable{
 	public static $handlerList = null;
@@ -139,7 +140,30 @@ class EntityDamageEvent extends EntityEvent implements Cancellable{
 				break;
 		}
 
-		//For MODIFIER_PROTECTION TODO: add all kind of PROTECTION Enchantment
+		// Legacy PE protection enchantments use the original EPF-style reduction.
+		if($entity instanceof Player and $cause !== self::CAUSE_VOID and $cause !== self::CAUSE_SUICIDE and $cause !== self::CAUSE_STARVATION){
+			$protection = 0;
+			foreach($entity->getInventory()->getArmorContents() as $armor){
+				if(!$armor->isArmor()){ continue; }
+				$protection += $armor->getEnchantmentLevel(Enchantment::TYPE_ARMOR_PROTECTION);
+				if($cause === self::CAUSE_FIRE or $cause === self::CAUSE_FIRE_TICK or $cause === self::CAUSE_LAVA){
+					$protection += 2 * $armor->getEnchantmentLevel(Enchantment::TYPE_ARMOR_FIRE_PROTECTION);
+				}
+				if($cause === self::CAUSE_FALL){
+					$protection += 3 * $armor->getEnchantmentLevel(Enchantment::TYPE_ARMOR_FALL_PROTECTION);
+				}
+				if($cause === self::CAUSE_BLOCK_EXPLOSION or $cause === self::CAUSE_ENTITY_EXPLOSION){
+					$protection += 2 * $armor->getEnchantmentLevel(Enchantment::TYPE_ARMOR_EXPLOSION_PROTECTION);
+				}
+				if($cause === self::CAUSE_PROJECTILE){
+					$protection += 2 * $armor->getEnchantmentLevel(Enchantment::TYPE_ARMOR_PROJECTILE_PROTECTION);
+				}
+			}
+			$protection = min(20, $protection);
+			if($protection > 0){
+				$this->setDamage(1 - ($protection * 0.04), self::MODIFIER_PROTECTION);
+			}
+		}
 	}
 
 	/**
