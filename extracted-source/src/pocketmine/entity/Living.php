@@ -209,7 +209,14 @@ abstract class Living extends Entity implements Damageable{
 					$this->setDataProperty(self::DATA_AIR, self::DATA_TYPE_SHORT, 300);
 				}else{
 					$hasUpdate = true;
-					$airTicks = $this->getDataProperty(self::DATA_AIR) - $tickDiff;
+					$airLoss = $tickDiff;
+					if($this instanceof Player){
+						$armor = $this->getInventory()->getArmorContents();
+						$helmet = isset($armor[0]) ? $armor[0] : ItemItem::get(ItemItem::AIR, null, 0);
+						$respiration = $helmet->getEnchantmentLevel(Enchantment::TYPE_WATER_BREATHING);
+						if($respiration > 0 and mt_rand(0, $respiration) > 0){ $airLoss = 0; }
+					}
+					$airTicks = $this->getDataProperty(self::DATA_AIR) - $airLoss;
 					if($airTicks <= -20){
 						$airTicks = 0;
 
