@@ -92,7 +92,7 @@ foreach([
 
 foreach([
     "public static function getWanderWaypoint",
-    "self::getNextWaypoint($level, $from, $goal, $state, $maxNodes, $maxDistance)"
+    'self::getNextWaypoint($level, $from, $goal, $state, $maxNodes, $maxDistance)'
 ] as $required){
     if(strpos($navigatorSource, $required) === false){
         throw new RuntimeException("Passive mob wander navigation is missing: " . $required);
