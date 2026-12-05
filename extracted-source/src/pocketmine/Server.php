@@ -510,7 +510,20 @@ class Server{
 	 * @return int
 	 */
 	public function getViewDistance(){
-		return max(56, $this->getProperty("chunk-sending.max-chunks", 256));
+		$radius = $this->getViewDistanceRadius();
+		$chunkLimit = (int) $this->getProperty("chunk-sending.max-chunks", 4225);
+		$requiredChunks = (2 * $radius + 1) * (2 * $radius + 1);
+
+		return $chunkLimit > 0 ? min($requiredChunks, $chunkLimit) : $requiredChunks;
+	}
+
+	/**
+	 * Returns the configured player view-distance radius in chunks.
+	 *
+	 * @return int
+	 */
+	public function getViewDistanceRadius(){
+		return max(2, min(64, (int) $this->getProperty("chunk-sending.view-distance", 32)));
 	}
 
 	/**
