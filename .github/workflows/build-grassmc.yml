@@ -113,7 +113,7 @@ jobs:
             grep -q '^  ender-dimension: false$' "$file"
             grep -q '^  advanced-zombie-ai: false$' "$file"
             grep -q '^  redstone-system: false$' "$file"
-            grep -Fq '完整 3D 密度场生成器 density3d' "$file"
+            grep -Fq '三维密度场生成器 density3d' "$file"
           done
           grep -Fq 'private function loadExperimentalConfig' extracted-source/src/pocketmine/Server.php
           grep -Fq 'private function logExperimentalWarnings' extracted-source/src/pocketmine/Server.php
