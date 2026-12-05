@@ -109,7 +109,7 @@ class MobNavigator{
         $state["navLastY"] = $from->y;
         $state["navLastZ"] = $from->z;
 
-        $invalidated = (isset($state["navInvalid"]) and $state["navInvalid"] === true) or $positionShifted;
+        $invalidated = ((isset($state["navInvalid"]) and $state["navInvalid"] === true) or $positionShifted);
         if($positionShifted){
             $state["navPath"] = [];
             $state["navPathIndex"] = 0;
