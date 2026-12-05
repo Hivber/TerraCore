@@ -46,64 +46,7 @@ namespace{
 
 	$root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "terracore-server-mod-test-" . getmypid();
 
-	$failureRoot = $root . "-enable-failure";
-	$failureMod = $failureRoot . DIRECTORY_SEPARATOR . "mods" . DIRECTORY_SEPARATOR . "failure";
-	@mkdir($failureMod . DIRECTORY_SEPARATOR . "src", 0777, true);
-	$failureManifest = [
-		"id" => "example:failure",
-		"name" => "Failure fixture",
-		"version" => "1.0.0",
-		"api" => "1.0.0",
-		"client_compatibility" => "vanilla-pe-0.14",
-		"main" => "FixtureFailingEnableMod",
-		"entry" => "src/Main.php",
-		"depend" => [],
-		"softdepend" => []
-	];
-	file_put_contents($failureMod . "/mod.json", json_encode($failureManifest));
-	file_put_contents($failureMod . "/src/Main.php", <<<'PHP'
-<?php
-class FixtureFailingEnableMod implements \pocketmine\mod\ServerMod{
-	public function onLoad(\pocketmine\Server $server){
-		$GLOBALS["server_mod_manager"]->registerService("example:failure", "example:failure-service", "1.0.0", new \stdClass());
-		$GLOBALS["server_mod_events"][] = "failure:load";
-	}
-	public function onEnable(\pocketmine\Server $server){
-		$GLOBALS["server_mod_events"][] = "failure:enable";
-		throw new \RuntimeException("intentional enable failure");
-	}
-	public function onDisable(\pocketmine\Server $server){
-		$GLOBALS["server_mod_events"][] = "failure:disable";
-		throw new \RuntimeException("intentional disable failure");
-	}
-}
-PHP
-	);
-	$failureServer = new \pocketmine\Server($failureRoot . DIRECTORY_SEPARATOR, $logger);
-	$failureManager = new \pocketmine\mod\ServerModManager($failureServer);
-	$GLOBALS["server_mod_manager"] = $failureManager;
-	$enableFailureRejected = false;
-	try{
-		$failureManager->loadAll();
-	}catch(\RuntimeException $e){
-		$enableFailureRejected = strpos($e->getMessage(), "enable failed") !== false;
-	}
-	if(!$enableFailureRejected){
-		throw new \RuntimeException("Server Mod enable failure did not abort initialization");
-	}
-	if($failureManager->getService("example:failure-service", "1.0.0") !== null){
-		throw new \RuntimeException("Mod-owned service survived failed disable rollback");
-	}
-	$failureState = $failureManager->getLoadedMods();
-	if(!isset($failureState["example:failure"]) or $failureState["example:failure"]["enabled"] !== false){
-		throw new \RuntimeException("Mod remained marked enabled after failed disable callback");
-	}
-	if(!in_array("failure:disable", $GLOBALS["server_mod_events"], true)){
-		throw new \RuntimeException("Failed enable did not attempt onDisable rollback");
-	}
 
-	serverModFixtureRemoveDirectory($root);
-	serverModFixtureRemoveDirectory($failureRoot);
 	$mods = $root . DIRECTORY_SEPARATOR . "mods";
 	@mkdir($mods . DIRECTORY_SEPARATOR . "alpha" . DIRECTORY_SEPARATOR . "src", 0777, true);
 	@mkdir($mods . DIRECTORY_SEPARATOR . "beta" . DIRECTORY_SEPARATOR . "src", 0777, true);
@@ -241,6 +184,63 @@ PHP
 		throw new \RuntimeException("Server Mod loader did not reject a missing hard dependency");
 	}
 
+	$failureRoot = $root . "-enable-failure";
+	$failureMod = $failureRoot . DIRECTORY_SEPARATOR . "mods" . DIRECTORY_SEPARATOR . "failure";
+	@mkdir($failureMod . DIRECTORY_SEPARATOR . "src", 0777, true);
+	$failureManifest = [
+		"id" => "example:failure",
+		"name" => "Failure fixture",
+		"version" => "1.0.0",
+		"api" => "1.0.0",
+		"client_compatibility" => "vanilla-pe-0.14",
+		"main" => "FixtureFailingEnableMod",
+		"entry" => "src/Main.php",
+		"depend" => [],
+		"softdepend" => []
+	];
+	file_put_contents($failureMod . "/mod.json", json_encode($failureManifest));
+	file_put_contents($failureMod . "/src/Main.php", <<<'PHP'
+<?php
+class FixtureFailingEnableMod implements \pocketmine\mod\ServerMod{
+	public function onLoad(\pocketmine\Server $server){
+		$GLOBALS["server_mod_manager"]->registerService("example:failure", "example:failure-service", "1.0.0", new \stdClass());
+		$GLOBALS["server_mod_events"][] = "failure:load";
+	}
+	public function onEnable(\pocketmine\Server $server){
+		$GLOBALS["server_mod_events"][] = "failure:enable";
+		throw new \RuntimeException("intentional enable failure");
+	}
+	public function onDisable(\pocketmine\Server $server){
+		$GLOBALS["server_mod_events"][] = "failure:disable";
+		throw new \RuntimeException("intentional disable failure");
+	}
+}
+PHP
+	);
+	$failureServer = new \pocketmine\Server($failureRoot . DIRECTORY_SEPARATOR, $logger);
+	$failureManager = new \pocketmine\mod\ServerModManager($failureServer);
+	$GLOBALS["server_mod_manager"] = $failureManager;
+	$enableFailureRejected = false;
+	try{
+		$failureManager->loadAll();
+	}catch(\RuntimeException $e){
+		$enableFailureRejected = strpos($e->getMessage(), "enable failed") !== false;
+	}
+	if(!$enableFailureRejected){
+		throw new \RuntimeException("Server Mod enable failure did not abort initialization");
+	}
+	if($failureManager->getService("example:failure-service", "1.0.0") !== null){
+		throw new \RuntimeException("Mod-owned service survived failed disable rollback");
+	}
+	$failureState = $failureManager->getLoadedMods();
+	if(!isset($failureState["example:failure"]) or $failureState["example:failure"]["enabled"] !== false){
+		throw new \RuntimeException("Mod remained marked enabled after failed disable callback");
+	}
+	if(!in_array("failure:disable", $GLOBALS["server_mod_events"], true)){
+		throw new \RuntimeException("Failed enable did not attempt onDisable rollback");
+	}
+
+	serverModFixtureRemoveDirectory($root);
 	serverModFixtureRemoveDirectory($root);
 	serverModFixtureRemoveDirectory($brokenRoot);
 	echo "Server Mod loader tests passed\n";
