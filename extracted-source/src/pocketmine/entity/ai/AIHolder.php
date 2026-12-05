@@ -504,8 +504,10 @@ class AIHolder{
 			return false;
 		}
 
-		$steps = max(1, (int) ceil($distance * 4.0));
-		if($steps > 192){
+		// Sampling every half block still cannot skip a full voxel, while
+		// halving block reads compared with the previous quarter-block ray.
+		$steps = max(1, (int) ceil($distance * 2.0));
+		if($steps > 96){
 			return false;
 		}
 
