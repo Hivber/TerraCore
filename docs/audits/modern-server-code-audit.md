@@ -335,3 +335,45 @@ Generator registration creates one generator and one `SimpleChunkManager` in eac
 - [ ] Complete entity, block update, lighting and collision audit.
 - [ ] Complete plugin / Mod lifecycle and compatibility failure-path review.
 - [ ] Add benchmark instrumentation and behavior-based regression tests.
+
+
+## Sixth-pass entity, lighting and extension review
+
+Additional files inspected:
+- `entity/Entity.php`
+- `entity/Living.php`
+- `entity/Creature.php`
+- `entity/Human.php`
+- `level/format/generic/BaseFullChunk.php`
+- `plugin/PluginManager.php`
+- `mod/ServerMod.php`
+- `mod/ServerModManager.php`
+
+### 1. Creature update path appears to invoke base ticking twice
+
+The inspected `Creature::onUpdate()` explicitly calls `parent::entityBaseTick()`, then calls `parent::onUpdate($tick)`. `Creature` extends `Living`, which does not override `onUpdate()` in the inspected source, so the latter resolves to `Entity::onUpdate()`. `Entity::onUpdate()` calls `$this->entityBaseTick($tickDiff)`, which dynamically dispatches back to `Living::entityBaseTick()`.
+
+Therefore, for Creature instances, the Living/Entity base tick path appears to execute twice in one update. The Creature method also performs movement before calling the parent update, while Entity::onUpdate() calls updateMovement again. This may double-advance age/effect/fire/air timers and duplicate some checks, and is an unnecessary CPU cost. This should be confirmed with a focused subclass test (count calls and compare timers) before changing behavior; do not patch it based only on static inspection.
+
+### 2. Lighting is a separate full-column workload
+
+`BaseFullChunk::populateSkyLight()` scans all 256 X/Z columns vertically, fills sky light above the height map, then scans downward until a solid block. PopulationTask runs this after generation/population and recalculates the height map first. On the fixed 128-high legacy world, this is bounded but still a significant per-chunk pass. Profiling must separate terrain density, feature population, height-map recalculation and skylight population.
+
+### 3. Entity ticking is scheduled through loaded chunks
+
+`Level::tickChunks()` samples loaded chunks around active loaders, then schedules every entity in selected chunks for update. The actual entity update list is processed separately. This is a legacy randomized chunk-ticking policy; compare its entity density and fairness against modern activation-range / entity scheduler approaches, but preserve PE 0.14 behavior and plugin event semantics.
+
+### 4. Plugin lifecycle and event dispatch
+
+The inspected PluginManager loads plugins through registered loaders, enables each plugin with exception handling, and disables plugin-owned scheduled tasks on shutdown. Event dispatch is synchronous and iterates registered listeners, catching and logging exceptions. This preserves the classic API but means plugin listener cost is part of main-thread tick cost. Instrument event dispatch by event type and listener duration before considering any asynchronous behavior; arbitrary plugin callbacks cannot safely be moved off-thread.
+
+The experimental PHP compatibility startup path deliberately aborts startup when a plugin fails during compatibility preparation or enablement. This matches the configured fail-closed behavior, but the complete extraction/cache rollback path still requires review.
+
+## Updated audit status
+
+- [x] Inspect entity inheritance and update dispatch, skylight generation, plugin event dispatch.
+- [ ] Add a focused test for duplicate Creature base ticking and movement updates.
+- [ ] Complete plugin compatibility cache extraction, validation and rollback review.
+- [ ] Complete ServerMod dependency ordering, service registry and shutdown rollback review.
+- [ ] Inspect all density/hydrology cache bounds and feature placement across chunk boundaries.
+- [ ] Finish remaining block updates, lighting propagation, collision and AI hot paths.
