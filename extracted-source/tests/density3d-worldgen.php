@@ -165,6 +165,10 @@ foreach([
 }
 
 
+if(strpos($registerTaskSource, 'public $generationOptions') !== false){
+    throw new RuntimeException("AsyncTask must not store generation options in a shared array property");
+}
+
 foreach([
     [$managerSource, "public function isGenerationOptionEnabled", "Worker chunk manager has no generation-option accessor"],
     [$managerSource, 'foreach(["caves", "ores", "trees"] as $option)', "Worker chunk manager does not whitelist generation toggles"],
@@ -176,7 +180,6 @@ foreach([
     [$registerTaskSource, '"ores" => (bool) $this->generateOres', "Worker ore option is not reconstructed from its scalar property"],
     [$registerTaskSource, '"trees" => (bool) $this->generateTrees', "Worker tree option is not reconstructed from its scalar property"],
     [$registerTaskSource, 'new SimpleChunkManager($this->seed, $this->waterHeight, $generationOptions)', "Generation options are not passed as a worker-local array"],
-    [$registerTaskSource, 'public $generationOptions', "AsyncTask must not store generation options in a shared array property"],
     [$biomeSource, 'elseif($level instanceof SimpleChunkManager)', "Biome populators do not honor worker tree settings"],
     [$densitySource, 'isGenerationOptionEnabled("caves", false)', "Density3D cave generation does not read worker options"],
     [$densitySource, 'isGenerationOptionEnabled("ores", true)', "Density3D ore generation does not read worker options"],
