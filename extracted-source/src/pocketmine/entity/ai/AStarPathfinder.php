@@ -59,7 +59,13 @@ class AStarPathfinder{
         $startKey = self::key($start[0], $start[1], $start[2]);
         $goalKey = self::key($goal[0], $goal[1], $goal[2]);
 
-        $open->insert($startKey, -self::heuristic($start, $goal));
+        $open->insert($startKey, [
+            -self::heuristic($start, $goal),
+            0.0,
+            -$start[0],
+            -$start[1],
+            -$start[2]
+        ]);
         $positions = [$startKey => $start];
         $cameFrom = [];
         $scores = [$startKey => 0.0];
@@ -131,8 +137,16 @@ class AStarPathfinder{
                     $cameFrom[$neighborKey] = $currentKey;
                     $positions[$neighborKey] = $neighbor;
                     $scores[$neighborKey] = $tentativeScore;
+                    // Stable tie-breaking keeps equal-cost routes identical
+                    // across repeated searches and PHP worker scheduling.
                     $priority = $tentativeScore + self::heuristic($neighbor, $goal);
-                    $open->insert($neighborKey, -$priority);
+                    $open->insert($neighborKey, [
+                        -$priority,
+                        -$tentativeScore,
+                        -$nextX,
+                        -$nextY,
+                        -$nextZ
+                    ]);
                 }
             }
         }
