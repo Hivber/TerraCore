@@ -77,6 +77,7 @@ jobs:
           php extracted-source/tests/density3d-worldgen.php
           php extracted-source/tests/astar-pathfinder.php
           php extracted-source/tests/chunk-request-priority.php
+          php extracted-source/tests/mcregion-compaction.php
           php extracted-source/tests/entity-ai-perception.php
           php extracted-source/tests/ai-damage-scaling.php
           php extracted-source/tests/creature-update-lifecycle.php

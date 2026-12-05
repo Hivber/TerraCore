@@ -191,6 +191,7 @@ class RegionLoader{
 			$length = Binary::readInt(substr($chunk, 0, 4));
 			if($length <= 1){
 				$this->locationTable[$i] = [0, 0, 0]; //Non-generated chunk, remove it from index
+				continue;
 			}
 
 			try{
@@ -206,6 +207,7 @@ class RegionLoader{
 			if($sectors > $this->locationTable[$i][1]){
 				$this->locationTable[$i][0] = $this->lastSector + 1;
 				$this->lastSector += $sectors;
+				$this->locationTable[$i][1] = $sectors;
 			}
 			fseek($this->filePointer, $this->locationTable[$i][0] << 12);
 			fwrite($this->filePointer, str_pad($chunk, $sectors << 12, "\x00", STR_PAD_RIGHT));
@@ -218,42 +220,54 @@ class RegionLoader{
 	}
 
 	private function cleanGarbage(){
-		$sectors = [];
-		foreach($this->locationTable as $index => $data){ //Calculate file usage
-			if($data[0] === 0 or $data[1] === 0){
+		$chunks = [];
+		foreach($this->locationTable as $index => $data){
+			$startSector = (int) $data[0];
+			$sectorCount = (int) $data[1];
+			if($startSector === 0 or $sectorCount === 0){
 				$this->locationTable[$index] = [0, 0, 0];
 				continue;
 			}
-			for($i = 0; $i < $data[1]; ++$i){
-				$sectors[$data[0]] = $index;
+			if($startSector < 2 or $sectorCount < 1 or ($startSector + $sectorCount - 1) > $this->lastSector){
+				throw new ChunkException("Invalid region sector allocation for chunk index " . $index);
 			}
+			if(isset($chunks[$startSector])){
+				throw new ChunkException("Overlapping region chunk sector allocation at sector " . $startSector);
+			}
+			$chunks[$startSector] = [$index, $sectorCount];
 		}
 
-		if(count($sectors) === ($this->lastSector - 2)){ //No collection needed
-			return 0;
+		ksort($chunks, SORT_NUMERIC);
+		$destinationSector = 2;
+		$oldLastSector = $this->lastSector;
+
+		foreach($chunks as $sourceSector => $allocation){
+			$index = $allocation[0];
+			$sectorCount = $allocation[1];
+			if($sourceSector < $destinationSector){
+				throw new ChunkException("Overlapping region chunk sector allocation near sector " . $sourceSector);
+			}
+
+			if($sourceSector > $destinationSector){
+				$byteCount = $sectorCount << 12;
+				fseek($this->filePointer, $sourceSector << 12);
+				$data = fread($this->filePointer, $byteCount);
+				if(strlen($data) !== $byteCount){
+					throw new ChunkException("Unable to read complete region chunk during compaction");
+				}
+				fseek($this->filePointer, $destinationSector << 12);
+				if(fwrite($this->filePointer, $data) !== $byteCount){
+					throw new ChunkException("Unable to write complete region chunk during compaction");
+				}
+				$this->locationTable[$index][0] = $destinationSector;
+			}
+
+			$destinationSector += $sectorCount;
 		}
 
-		ksort($sectors);
-		$shift = 0;
-		$lastSector = 1; //First chunk - 1
-
-		fseek($this->filePointer, 8192);
-		$sector = 2;
-		foreach($sectors as $sector => $index){
-			if(($sector - $lastSector) > 1){
-				$shift += $sector - $lastSector - 1;
-			}
-			if($shift > 0){
-				fseek($this->filePointer, $sector << 12);
-				$old = fread($this->filePointer, 4096);
-				fseek($this->filePointer, ($sector - $shift) << 12);
-				fwrite($this->filePointer, $old, 4096);
-			}
-			$this->locationTable[$index][0] -= $shift;
-			$lastSector = $sector;
-		}
-		ftruncate($this->filePointer, ($sector + 1) << 12); //Truncate to the end of file written
-		return $shift;
+		$this->lastSector = $destinationSector - 1;
+		ftruncate($this->filePointer, ($this->lastSector + 1) << 12);
+		return $oldLastSector - $this->lastSector;
 	}
 
 	protected function loadLocationTable(){
