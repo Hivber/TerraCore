@@ -683,9 +683,9 @@ class Density3D extends Generator{
 
         // Broad uplift regions follow the same climate fields used by biome
         // selection. The mountain envelope is intentionally stable along Y;
-        // only the bounded detail field adds volumetric relief. This avoids
-        // high-amplitude vertical perturbations that can create detached
-        // horizontal shelves in the 128-block PE 0.14 world height.
+        // bounded detail and mountain-relief fields add smooth volumetric
+        // displacement without high-amplitude vertical noise that could create
+        // detached horizontal shelves in the 128-block PE 0.14 world height.
         $mountainPotential = $climate["peaks"] * 0.76
             + $climate["peaksAndValleys"] * 0.24;
         $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
