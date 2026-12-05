@@ -71,11 +71,14 @@ class MobNavigator{
      * @return Vector3|null
      */
     public static function getNextWaypoint(Level $level, Vector3 $from, Vector3 $to, array &$state, $maxNodes = 512, $maxDistance = 24){
-        $targetMoved = !isset($state["navTargetX"]) or !isset($state["navTargetZ"]);
+        $targetMoved = !isset($state["navTargetX"]) or !isset($state["navTargetY"]) or !isset($state["navTargetZ"]);
         if(!$targetMoved){
             $targetDeltaX = $to->x - $state["navTargetX"];
+            $targetDeltaY = $to->y - $state["navTargetY"];
             $targetDeltaZ = $to->z - $state["navTargetZ"];
-            $targetMoved = ($targetDeltaX * $targetDeltaX + $targetDeltaZ * $targetDeltaZ) >= 6.25;
+            $horizontalTargetMoved = ($targetDeltaX * $targetDeltaX + $targetDeltaZ * $targetDeltaZ) >= 6.25;
+            $verticalTargetMoved = abs($targetDeltaY) >= 1.5;
+            $targetMoved = $horizontalTargetMoved or $verticalTargetMoved;
         }
 
         $pathMissing = !isset($state["navPath"]) or !is_array($state["navPath"]) or count($state["navPath"]) === 0;
@@ -90,6 +93,7 @@ class MobNavigator{
             $state["navPath"] = self::findPath($level, $from, $to, $maxNodes, $maxDistance);
             $state["navPathIndex"] = 0;
             $state["navTargetX"] = $to->x;
+            $state["navTargetY"] = $to->y;
             $state["navTargetZ"] = $to->z;
             $state["navInvalid"] = false;
 
