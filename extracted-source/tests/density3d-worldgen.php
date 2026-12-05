@@ -120,11 +120,20 @@ foreach([
     [$registerTaskSource, 'new SimpleChunkManager($this->seed, $this->waterHeight, $this->generationOptions)', "Generation options are not passed to worker-local managers"],
     [$biomeSource, 'elseif($level instanceof SimpleChunkManager)', "Biome populators do not honor worker tree settings"],
     [$densitySource, 'isGenerationOptionEnabled("caves", false)', "Density3D cave generation does not read worker options"],
-    [$densitySource, 'isGenerationOptionEnabled("ores", true)', "Density3D ore generation does not read worker options"]
+    [$densitySource, 'isGenerationOptionEnabled("ores", true)', "Density3D ore generation does not read worker options"],
+    [$densitySource, "private function isAquiferWaterAt", "Local aquifer sampler is missing"],
+    [$densitySource, "private $aquiferLevelNoise", "Aquifer level field is missing"],
+    [$densitySource, "private $aquiferBarrierNoise", "Aquifer barrier field is missing"],
+    [$densitySource, "private $aquiferPressureNoise", "Aquifer pressure field is missing"],
+    [$densitySource, 'if($carvedCave and $this->isGenerationOptionEnabled("caves", false)', "Aquifer can fill cells which were not carved as caves"],
+    [$densitySource, 'if($barrier > 0.42)', "Aquifer fluid barriers are not enforced"],
+    [$densitySource, 'if($y > $fluidLevel)', "Aquifer local fluid level is not enforced"],
+    [$densitySource, '$carvedCave = true', "Carved cave state is not passed into fluid placement"],
+    [$densitySource, '$this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)', "Cave carving state is not passed to aquifer placement"]
 ] as $check){
     if(strpos($check[0], $check[1]) === false){
         throw new RuntimeException($check[2]);
     }
 }
 
-echo "Density3D climate, D8 hydrology and deterministic-noise regression checks passed" . PHP_EOL;
+echo "Density3D climate, D8 hydrology, aquifer and async-option regression checks passed" . PHP_EOL;
