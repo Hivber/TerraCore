@@ -36,7 +36,7 @@ Verified from the current source branch:
 
 - Continue Density3D biome/feature determinism and cross-chunk structure placement review.
 - Complete PHP plugin compatibility cache publication/failure-path review and add failure-injection tests.
-- Complete Server Mod lifecycle failure rollback tests, including failures during onLoad and onEnable.
+- Complete Server Mod lifecycle failure rollback tests, including failures during onLoad and onEnable; onEnable/onDisable failure cleanup is now covered, while onLoad failure injection remains open.
 - Continue Level block update, lighting, collision and AI hot-path review.
 - Benchmark generation, population, lighting, serialization and disk persistence separately before changing concurrency or queue limits.
 

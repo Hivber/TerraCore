@@ -417,4 +417,5 @@ class ServerModManager{
 				unset($this->serviceOwners[$serviceId], $this->services[$serviceId]);
 			}
 		}
-	}}
+	}
+}

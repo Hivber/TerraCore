@@ -411,7 +411,7 @@ The PHP plugin compatibility layer extracts PHAR entries into a hash-keyed cache
 - [x] Inspect Server Mod manifest validation, dependency-based lifecycle and versioned service ownership.
 - [x] Inspect PHP plugin compatibility archive path checks, expansion cap and parser strategy.
 - [ ] Verify PHP compatibility cache publication is atomic and all partial extraction paths are removed.
-- [ ] Add lifecycle tests for worker registration/unregistration failures and Mod enable rollback.
+- [x] Add Mod enable/disable failure rollback test; worker registration/unregistration failure tests remain open.
 - [x] Add focused Creature base-tick and movement-update regression test.\n- [ ] Finish remaining block update / lighting / collision review.
 
 
@@ -474,3 +474,20 @@ The active `Server.php` startup path constructs `ServerModManager` and calls `lo
 ### Remaining caveats
 
 The new focused tests are wired into `.github/workflows/build-grassmc.yml`; the current commit must still pass the complete PHP 7.2 build workflow. These tests validate the targeted call counts and cache policy but do not replace live mob simulation, plugin compatibility failure injection, Mod rollback scenarios or PE 0.14.3 client testing.
+
+
+## Eleventh-pass AI and Mod lifecycle defect review
+
+### Health-scaled hostile mob damage
+
+`AIHolder::getZombieDamage()` and `getSkeletonDamage()` contained three reversed range comparisons in every non-peaceful difficulty branch. Conditions such as health `<= 11 and >= 15` can never be true, so the intended middle health bands were skipped and low-health mobs fell through to the highest damage value.
+
+Fixed all six copies of the three threshold bands in the two methods. Added `tests/ai-damage-scaling.php` covering every band boundary for difficulties 1–3 and peaceful difficulty. Zombie AI directly calls the zombie damage method; the skeleton method is tested as part of the same damage contract.
+
+### Server Mod rollback cleanup
+
+The previous `disableAll()` removed Mod-owned service registrations only after a successful `onDisable()`. If that callback threw, the Mod stayed marked enabled and its service references remained registered. Also, Mods that registered services during `onLoad()` but failed before enablement were skipped by shutdown cleanup.
+
+Fixed cleanup using a `finally` path for every instantiated Mod. The enabled state is reset and all services owned by that Mod are removed regardless of whether `onDisable()` succeeds or whether the Mod reached enablement. Added a lifecycle failure fixture where `onEnable()` and `onDisable()` both throw; the test asserts startup abort, rollback attempt, disabled state and service removal.
+
+The test fixture itself still requires the current full CI run to confirm PHP 7.2 execution and archive handling.

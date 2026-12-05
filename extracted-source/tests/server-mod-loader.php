@@ -45,6 +45,7 @@ namespace{
 	}
 
 	$root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . "terracore-server-mod-test-" . getmypid();
+	serverModFixtureRemoveDirectory($root);
 
 
 	$mods = $root . DIRECTORY_SEPARATOR . "mods";
