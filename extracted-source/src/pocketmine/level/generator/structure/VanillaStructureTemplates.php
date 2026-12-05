@@ -64,4 +64,37 @@ class VanillaStructureTemplates{
         $template = new StructureTemplate(5, 5, 5, $blocks);
         return $template;
     }
+
+    /**
+     * Small mossy woodland ruin built from legacy cobblestone, moss stone
+     * and a single standing torch. It intentionally has broken wall sections.
+     */
+    public static function mossyRuin() : StructureTemplate{
+        static $template = null;
+        if($template instanceof StructureTemplate){
+            return $template;
+        }
+
+        $blocks = [];
+        for($x = 0; $x < 5; ++$x){
+            for($z = 0; $z < 5; ++$z){
+                $id = (($x + $z) % 3 === 0) ? Block::MOSS_STONE : Block::COBBLESTONE;
+                $blocks[] = [$x, 0, $z, $id, 0];
+            }
+        }
+
+        foreach([[0, 0], [0, 4], [4, 0], [4, 4]] as $corner){
+            $blocks[] = [$corner[0], 1, $corner[1], Block::MOSS_STONE, 0];
+            $blocks[] = [$corner[0], 2, $corner[1], Block::COBBLESTONE, 0];
+        }
+
+        foreach([[2, 0], [0, 2], [4, 2], [2, 4]] as $wall){
+            $blocks[] = [$wall[0], 1, $wall[1], Block::COBBLESTONE, 0];
+        }
+
+        $blocks[] = [2, 1, 2, Block::TORCH, 0];
+        $template = new StructureTemplate(5, 3, 5, $blocks);
+
+        return $template;
+    }
 }
