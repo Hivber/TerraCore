@@ -204,8 +204,23 @@ abstract class Biome{
 		$this->populators[] = $populator;
 	}
 
-	public function populateChunk(ChunkManager $level, $chunkX, $chunkZ, Random $random){
+	public function populateChunk(ChunkManager $level, $chunkX, $chunkZ, Random $random, $skipSurfaceFeatures = false){
+		$surfaceFeatureClasses = [
+			Tree::class,
+			"pocketmine\\level\\generator\\populator\\TallGrass",
+			Flower::class,
+			"pocketmine\\level\\generator\\populator\\Cactus",
+			"pocketmine\\level\\generator\\populator\\DeadBush",
+			"pocketmine\\level\\generator\\populator\\Sugarcane",
+			"pocketmine\\level\\generator\\populator\\TallSugarcane",
+			"pocketmine\\level\\generator\\populator\\LilyPad"
+		];
+
 		foreach($this->populators as $populator){
+			if($skipSurfaceFeatures and in_array(get_class($populator), $surfaceFeatureClasses, true)){
+				continue;
+			}
+
 			$treesEnabled = true;
 			if($level instanceof Level){
 				$treesEnabled = $level->getServer()->generateTreesEnabled;
