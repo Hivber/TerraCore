@@ -80,4 +80,24 @@ foreach([
     }
 }
 
+$densitySource = file_get_contents($root . "/src/pocketmine/level/generator/density3d/Density3D.php");
+$biomeSource = file_get_contents($root . "/src/pocketmine/level/generator/biome/Biome.php");
+$saplingSource = file_get_contents($root . "/src/pocketmine/block/Sapling.php");
+$blockSource = file_get_contents($root . "/src/pocketmine/block/Block.php");
+
+foreach([
+    [$densitySource, $biomeSource, "Biome", "Biome"],
+    [$densitySource, $saplingSource, "Sapling", "Sapling"],
+    [$densitySource, $blockSource, "Block", "Block"]
+] as $check){
+    preg_match_all('/const\\s+([A-Z0-9_]+)\\s*=/', $check[1], $constantMatches);
+    $defined = array_fill_keys($constantMatches[1], true);
+    preg_match_all('/' . $check[2] . '::([A-Z0-9_]+)/', $check[0], $referenceMatches);
+    foreach(array_unique($referenceMatches[1]) as $constant){
+        if(!isset($defined[$constant])){
+            throw new RuntimeException($check[3] . " constant referenced by Density3D does not exist: " . $constant);
+        }
+    }
+}
+
 echo "Structure template and desert well tests passed" . PHP_EOL;
