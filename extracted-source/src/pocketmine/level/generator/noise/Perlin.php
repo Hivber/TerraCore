@@ -63,9 +63,9 @@ class Perlin extends Noise{
 		$y += $this->offsetY;
 		$z += $this->offsetZ;
 
-		$floorX = (int) $x;
-		$floorY = (int) $y;
-		$floorZ = (int) $z;
+		$floorX = self::floor($x);
+		$floorY = self::floor($y);
+		$floorZ = self::floor($z);
 
 		$X = $floorX & 0xFF;
 		$Y = $floorY & 0xFF;
