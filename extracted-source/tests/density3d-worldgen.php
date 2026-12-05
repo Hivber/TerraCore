@@ -107,4 +107,24 @@ if(strpos($riverMethod, '$this->riverNoise') !== false or strpos($riverMethod, '
     throw new RuntimeException("River strength still depends on decorative Perlin channel fields");
 }
 
+$managerSource = file_get_contents($root . "/src/pocketmine/level/SimpleChunkManager.php");
+$registerTaskSource = file_get_contents($root . "/src/pocketmine/level/generator/GeneratorRegisterTask.php");
+$biomeSource = file_get_contents($root . "/src/pocketmine/level/generator/biome/Biome.php");
+
+foreach([
+    [$managerSource, "public function isGenerationOptionEnabled", "Worker chunk manager has no generation-option accessor"],
+    [$managerSource, 'foreach(["caves", "ores", "trees"] as $option)', "Worker chunk manager does not whitelist generation toggles"],
+    [$registerTaskSource, '"caves" => (bool) $server->generateCavesEnabled', "Cave toggle is not captured from the main server"],
+    [$registerTaskSource, '"ores" => (bool) $server->generateOresEnabled', "Ore toggle is not captured from the main server"],
+    [$registerTaskSource, '"trees" => (bool) $server->generateTreesEnabled', "Tree toggle is not captured from the main server"],
+    [$registerTaskSource, "new SimpleChunkManager($this->seed, $this->waterHeight, $this->generationOptions)", "Generation options are not passed to worker-local managers"],
+    [$biomeSource, "elseif($level instanceof SimpleChunkManager)", "Biome populators do not honor worker tree settings"],
+    [$densitySource, 'isGenerationOptionEnabled("caves", false)', "Density3D cave generation does not read worker options"],
+    [$densitySource, 'isGenerationOptionEnabled("ores", true)', "Density3D ore generation does not read worker options"]
+] as $check){
+    if(strpos($check[0], $check[1]) === false){
+        throw new RuntimeException($check[2]);
+    }
+}
+
 echo "Density3D climate, D8 hydrology and deterministic-noise regression checks passed" . PHP_EOL;
