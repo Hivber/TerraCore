@@ -48,5 +48,12 @@ experimental:
   # 默认关闭；启用后必须完全重启服务器。
   mods: false
 
+  # 功能：启用 Genisys 的 Windows 10 Edition（早期 Windows PC 基岩版）快捷栏槽位映射处理。
+  # 处理范围：MOB_EQUIPMENT 包中的 selectedSlot/slot 映射；不改变 RakNet、登录协议版本或区块/物品数据格式。
+  # 限制：旧版登录包没有可靠的平台标识，因此启用后该快捷栏处理会作用于所有使用此协议路径的玩家，不会自动只识别 Windows 客户端。
+  # 风险：快捷栏选择、背包映射及插件 PlayerItemHeldEvent 行为可能变化；必须使用独立测试世界验证 Windows PC、Android/iOS PE 客户端。
+  # 默认关闭；仅在确认需要测试 Windows 10 Edition 客户端时手动开启，并完全重启服务器。
+  windows10-client-compatibility: false
+
   # 兼容性预留项：目前不控制地形生成器；true/false 均继续使用 Normal。
   newterrain: false
