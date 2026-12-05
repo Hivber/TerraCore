@@ -1,6 +1,7 @@
 <?php
 
 require __DIR__ . "/../src/pocketmine/level/format/mcregion/RegionLoader.php";
+require __DIR__ . "/../src/pocketmine/utils/Binary.php";
 
 $path = tempnam(sys_get_temp_dir(), "terracore-region-compaction-");
 $handle = fopen($path, "w+b");
