@@ -35,7 +35,7 @@ abstract class Noise{
 	protected $expansion;
 
 	public static function floor($x){
-		return $x >= 0 ? (int) $x : (int) ($x - 1);
+		return (int) floor($x);
 	}
 
 	public static function fade($x){
