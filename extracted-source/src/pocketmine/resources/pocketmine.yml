@@ -87,20 +87,23 @@ level-settings:
  always-tick-players: false
 
 chunk-sending:
- # 每 Tick 向玩家发送的区块数量。
- per-tick: 1
- # 每位玩家周围发送区块的最大数量。
- max-chunks: 32
+ # 每 Tick 向玩家发送的区块数量；大视距下可逐步发送，避免登录时突发拥塞。
+ per-tick: 8
+ # 玩家可视半径，单位为区块；默认 32 表示以玩家为中心向外 32 区块。
+ view-distance: 32
+ # 每位玩家可加载的区块总数上限；32 半径对应 65×65=4225 个区块。
+ # 设为 0 表示不额外限制，仍受内存管理器低内存保护。
+ max-chunks: 4225
  # 玩家生成前必须发送完成的区块数量。
- spawn-threshold: 28
+ spawn-threshold: 56
  # 是否缓存序列化区块，以加快重复发送；会增加内存占用。
  cache-chunks: true
 
 chunk-ticking:
- # 每 Tick 最多处理的区块数量。
- per-tick: 16
- # 玩家周围参与 Tick 的区块半径。
- tick-radius: 3
+ # 每 Tick 最多抽样处理的区块数量；配合 16 区块模拟半径使用。
+ per-tick: 256
+ # 玩家周围参与随机 Tick/实体更新调度的模拟半径，单位为区块。
+ tick-radius: 16
  light-updates: false
  clear-tick-list: true
 
