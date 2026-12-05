@@ -37,7 +37,9 @@ class GeneratorRegisterTask extends AsyncTask{
 	public $seed;
 	public $levelId;
 	public $waterHeight;
-	public $generationOptions;
+	public $generateCaves;
+	public $generateOres;
+	public $generateTrees;
 
 	public function __construct(Level $level, Generator $generator){
 		$this->generator = get_class($generator);
@@ -46,17 +48,23 @@ class GeneratorRegisterTask extends AsyncTask{
 		$this->seed = $level->getSeed();
 		$this->levelId = $level->getId();
 		$server = $level->getServer();
-		$this->generationOptions = [
-			"caves" => (bool) $server->generateCavesEnabled,
-			"ores" => (bool) $server->generateOresEnabled,
-			"trees" => (bool) $server->generateTreesEnabled
-		];
+		// AsyncTask properties are shared through pthreads. Keep these as
+		// scalar values instead of storing an array which may become Volatile
+		// when transferred to a worker thread.
+		$this->generateCaves = (bool) $server->generateCavesEnabled;
+		$this->generateOres = (bool) $server->generateOresEnabled;
+		$this->generateTrees = (bool) $server->generateTreesEnabled;
 	}
 
 	public function onRun(){
 		Block::init();
 		Biome::init();
-		$manager = new SimpleChunkManager($this->seed, $this->waterHeight, $this->generationOptions);
+		$generationOptions = [
+			"caves" => (bool) $this->generateCaves,
+			"ores" => (bool) $this->generateOres,
+			"trees" => (bool) $this->generateTrees
+		];
+		$manager = new SimpleChunkManager($this->seed, $this->waterHeight, $generationOptions);
 		$this->saveToThreadStore("generation.level{$this->levelId}.manager", $manager);
 		/** @var Generator $generator */
 		$generator = $this->generator;
