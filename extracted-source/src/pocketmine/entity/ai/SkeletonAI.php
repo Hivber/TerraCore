@@ -329,6 +329,40 @@ class SkeletonAI{
 									//$pos_back = new Vector3 ($zo->getX() + (-$xxx/$v*(-$v-$this->width)), $zo->getY() + 1, $zo->getZ() + (-$zzz/$v*(-$v-$this->width)));  //后方坐标
 									$zy = $this->AIHolder->ifjump($zo->getLevel(), $pos, true);
 
+					if($zy === false){
+						$navigationWaypoint = MobNavigator::getNextWaypoint(
+							$zo->getLevel(),
+							$zo->getLocation(),
+							$p->getLocation(),
+							$zom,
+							384,
+						20
+						);
+						if($navigationWaypoint instanceof Vector3){
+							$navDeltaX = $navigationWaypoint->x - $zo->getX();
+							$navDeltaZ = $navigationWaypoint->z - $zo->getZ();
+							$navDistance = sqrt($navDeltaX * $navDeltaX + $navDeltaZ * $navDeltaZ);
+							if($navDistance > 0.01){
+								$navSpeed = sqrt($xxx * $xxx + $zzz * $zzz);
+								if($navSpeed < 0.01){
+									$navSpeed = sqrt($this->zo_hate_v / 2.5);
+								}
+								$navStep = min($navSpeed, $navDistance);
+								$xxx = ($navDeltaX / $navDistance) * $navStep;
+								$zzz = ($navDeltaZ / $navDistance) * $navStep;
+								$yaw = $this->AIHolder->getyaw($navDeltaX, $navDeltaZ);
+								$zom['xxx'] = $xxx;
+								$zom['zzz'] = $zzz;
+								$pos = new Vector3($zo->getX() + $xxx, $zo->getY() + 1, $zo->getZ() + $zzz);
+								$zy = $this->AIHolder->ifjump($zo->getLevel(), $pos, true);
+								if($zy === false){
+									MobNavigator::invalidatePath($zom);
+								}
+							}
+						}
+					}
+
+
 									if ($zy === false or ($zy !== false and $this->AIHolder->ifjump($zo->getLevel(), $pos0, true, true) == 'fall')) {  //前方不可前进
 										//真正的自由落体 by boybook
 										if ($this->AIHolder->ifjump($zo->getLevel(), $pos0, false) === false) { //原坐标依然是悬空
