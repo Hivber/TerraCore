@@ -75,4 +75,30 @@ if(count($distanceLimitedPath) !== 0){
     throw new RuntimeException("A* ignored the configured horizontal search radius");
 }
 
+$navigatorSource = file_get_contents(dirname(__DIR__) . "/src/pocketmine/entity/ai/MobNavigator.php");
+foreach([
+    "public static function getNextWaypoint",
+    "public static function invalidatePath",
+    'getChunk($x >> 4, $z >> 4, false)',
+    "Block::LAVA",
+    "Block::FIRE",
+    "Block::CACTUS",
+    "AStarPathfinder::findPath"
+] as $required){
+    if(strpos($navigatorSource, $required) === false){
+        throw new RuntimeException("Mob navigator adapter is missing: " . $required);
+    }
+}
+
+foreach(["ZombieAI.php", "SkeletonAI.php", "CreeperAI.php"] as $aiFile){
+    $aiSource = file_get_contents(dirname(__DIR__) . "/src/pocketmine/entity/ai/" . $aiFile);
+    if(strpos($aiSource, "MobNavigator::getNextWaypoint") === false
+        or strpos($aiSource, "MobNavigator::invalidatePath") === false){
+        throw new RuntimeException($aiFile . " is not connected to bounded A* pursuit navigation");
+    }
+    if(strpos($aiSource, "ifjump($zo->getLevel(), $pos, true)") === false){
+        throw new RuntimeException($aiFile . " lost its legacy movement fallback");
+    }
+}
+
 echo "Bounded voxel A* pathfinding tests passed" . PHP_EOL;
