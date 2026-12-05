@@ -48,7 +48,7 @@ jobs:
           php-version: "7.2"
           extensions: phar
           coverage: none
-          tools: composer:2.2.24
+          tools: composer:2.2.26
 
       - name: Install pinned PHP parser dependency
         shell: bash
@@ -212,7 +212,7 @@ jobs:
           unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'php.ini'
           unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'server.properties'
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: TerraCore-0.14X-Termux-ARM64
           path: |
@@ -225,7 +225,7 @@ jobs:
 
       - name: Publish release assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: terracore-build-${{ github.run_number }}
           name: TerraCore 0.14 build ${{ github.run_number }}
@@ -238,7 +238,7 @@ jobs:
 
       - name: Publish development release assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/grassmc-newterrain'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: terracore-dev-build-${{ github.run_number }}
           name: TerraCore 0.14 development build ${{ github.run_number }}
