@@ -46,6 +46,11 @@ try{
 if(!$rejected){
     throw new RuntimeException("Unsupported PHP syntax was not rejected");
 }
+$badKey = hash("sha256", hash_file("sha256", $badArchive) . "|" . PHP_VERSION_ID . "|4.19.5|1");
+if(is_dir($cache . DIRECTORY_SEPARATOR . $badKey)
+    or is_dir($cache . DIRECTORY_SEPARATOR . "." . $badKey . ".tmp-" . getmypid())){
+    throw new RuntimeException("Failed compatibility preparation left a partial cache directory");
+}
 $versionArchive = $root . "-version.phar";
 $version = new Phar($versionArchive);
 $version->startBuffering();
