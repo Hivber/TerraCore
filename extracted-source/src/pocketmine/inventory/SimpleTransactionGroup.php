@@ -139,7 +139,9 @@ class SimpleTransactionGroup implements TransactionGroup{
 		}
 
 		Server::getInstance()->getPluginManager()->callEvent($ev = new InventoryTransactionEvent($this));
-		if($ev->isCancelled()){
+		if($ev->isCancelled() or !$this->canExecute()){
+			// Event listeners may change inventory contents or append transactions.
+			// Revalidate against the live server state before moving any items.
 			foreach($this->inventories as $inventory){
 				if($inventory instanceof PlayerInventory){
 					$inventory->sendArmorContents($this->getSource());
