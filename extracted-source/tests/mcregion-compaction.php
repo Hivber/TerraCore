@@ -2,6 +2,7 @@
 
 require __DIR__ . "/../src/pocketmine/level/format/mcregion/RegionLoader.php";
 require __DIR__ . "/../src/pocketmine/utils/Binary.php";
+require __DIR__ . "/../src/pocketmine/utils/ChunkException.php";
 
 $path = tempnam(sys_get_temp_dir(), "terracore-region-compaction-");
 $handle = fopen($path, "w+b");
@@ -100,5 +101,31 @@ if($compressionType !== 2 or $restoredChunk !== $rawChunk){
 }
 fclose($shrinkHandle);
 @unlink($shrinkPath);
+
+
+$overlapPath = tempnam(sys_get_temp_dir(), "terracore-region-overlap-");
+$overlapHandle = fopen($overlapPath, "w+b");
+fwrite($overlapHandle, str_repeat("\\0", $sectorSize * 7));
+$overlapLoader = $reflection->newInstanceWithoutConstructor();
+$overlapTable = array_fill(0, 1024, [0, 0, 0]);
+$overlapTable[0] = [5, 2, time()];
+$overlapTable[1] = [6, 1, time()]; // starts inside chunk 0's allocation
+$setProperty($overlapLoader, "filePointer", $overlapHandle);
+$setProperty($overlapLoader, "locationTable", $overlapTable);
+$setProperty($overlapLoader, "lastSector", 6);
+$overlapRejected = false;
+try{
+    $method->invoke($overlapLoader);
+}catch(\\Throwable $e){
+    $overlapRejected = strpos($e->getMessage(), "Overlapping region chunk sector allocation") !== false;
+}
+if(!$overlapRejected){
+    throw new RuntimeException("Overlapping region allocations were not rejected before compaction");
+}
+if(filesize($overlapPath) !== $sectorSize * 7){
+    throw new RuntimeException("Overlapping region rejection modified the source file");
+}
+fclose($overlapHandle);
+@unlink($overlapPath);
 
 echo "McRegion multi-sector compaction tests passed\n";

@@ -239,6 +239,15 @@ class RegionLoader{
 		}
 
 		ksort($chunks, SORT_NUMERIC);
+		$previousSourceEnd = 1;
+		foreach($chunks as $sourceSector => $allocation){
+			$sectorCount = $allocation[1];
+			if($sourceSector <= $previousSourceEnd){
+				throw new ChunkException("Overlapping region chunk sector allocation near sector " . $sourceSector);
+			}
+			$previousSourceEnd = $sourceSector + $sectorCount - 1;
+		}
+
 		$destinationSector = 2;
 		$oldLastSector = $this->lastSector;
 
