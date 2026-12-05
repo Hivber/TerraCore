@@ -117,8 +117,8 @@ foreach([
     [$registerTaskSource, '"caves" => (bool) $server->generateCavesEnabled', "Cave toggle is not captured from the main server"],
     [$registerTaskSource, '"ores" => (bool) $server->generateOresEnabled', "Ore toggle is not captured from the main server"],
     [$registerTaskSource, '"trees" => (bool) $server->generateTreesEnabled', "Tree toggle is not captured from the main server"],
-    [$registerTaskSource, "new SimpleChunkManager($this->seed, $this->waterHeight, $this->generationOptions)", "Generation options are not passed to worker-local managers"],
-    [$biomeSource, "elseif($level instanceof SimpleChunkManager)", "Biome populators do not honor worker tree settings"],
+    [$registerTaskSource, 'new SimpleChunkManager($this->seed, $this->waterHeight, $this->generationOptions)', "Generation options are not passed to worker-local managers"],
+    [$biomeSource, 'elseif($level instanceof SimpleChunkManager)', "Biome populators do not honor worker tree settings"],
     [$densitySource, 'isGenerationOptionEnabled("caves", false)', "Density3D cave generation does not read worker options"],
     [$densitySource, 'isGenerationOptionEnabled("ores", true)', "Density3D ore generation does not read worker options"]
 ] as $check){
