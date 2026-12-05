@@ -27,8 +27,21 @@ class MobNavigator{
             return [];
         }
 
-        $canOccupy = function($x, $y, $z) use ($level){
-            return self::canOccupy($level, $x, $y, $z);
+        // An A* expansion revisits many neighboring voxels. Cache each
+        // three-block body-clearance result for this search only.
+        $occupancyCache = [];
+        $canOccupy = function($x, $y, $z) use ($level, &$occupancyCache){
+            $key = $x . ":" . $y . ":" . $z;
+            if(array_key_exists($key, $occupancyCache)){
+                return $occupancyCache[$key];
+            }
+
+            $result = self::canOccupy($level, $x, $y, $z);
+            if(count($occupancyCache) < 20000){
+                $occupancyCache[$key] = $result;
+            }
+
+            return $result;
         };
 
         $gridPath = AStarPathfinder::findPath($start, $goal, $canOccupy, $maxNodes, $maxDistance);
@@ -82,7 +95,25 @@ class MobNavigator{
         }
 
         $pathMissing = !isset($state["navPath"]) or !is_array($state["navPath"]) or count($state["navPath"]) === 0;
-        $invalidated = isset($state["navInvalid"]) and $state["navInvalid"] === true;
+
+        // Knockback, teleportation or an external position correction can
+        // move a mob away from the route. Do not keep following stale nodes.
+        $positionShifted = false;
+        if(isset($state["navLastX"], $state["navLastY"], $state["navLastZ"])){
+            $moveX = $from->x - $state["navLastX"];
+            $moveY = $from->y - $state["navLastY"];
+            $moveZ = $from->z - $state["navLastZ"];
+            $positionShifted = ($moveX * $moveX + $moveY * $moveY + $moveZ * $moveZ) >= 2.25;
+        }
+        $state["navLastX"] = $from->x;
+        $state["navLastY"] = $from->y;
+        $state["navLastZ"] = $from->z;
+
+        $invalidated = (isset($state["navInvalid"]) and $state["navInvalid"] === true) or $positionShifted;
+        if($positionShifted){
+            $state["navPath"] = [];
+            $state["navPathIndex"] = 0;
+        }
 
         if($targetMoved or $pathMissing or $invalidated){
             if(!$targetMoved and !$invalidated and isset($state["navRetry"]) and $state["navRetry"] > 0){
