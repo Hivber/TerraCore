@@ -37,6 +37,7 @@ class GeneratorRegisterTask extends AsyncTask{
 	public $seed;
 	public $levelId;
 	public $waterHeight;
+	public $generationOptions;
 
 	public function __construct(Level $level, Generator $generator){
 		$this->generator = get_class($generator);
@@ -44,12 +45,18 @@ class GeneratorRegisterTask extends AsyncTask{
 		$this->settings = serialize($generator->getSettings());
 		$this->seed = $level->getSeed();
 		$this->levelId = $level->getId();
+		$server = $level->getServer();
+		$this->generationOptions = [
+			"caves" => (bool) $server->generateCavesEnabled,
+			"ores" => (bool) $server->generateOresEnabled,
+			"trees" => (bool) $server->generateTreesEnabled
+		];
 	}
 
 	public function onRun(){
 		Block::init();
 		Biome::init();
-		$manager = new SimpleChunkManager($this->seed, $this->waterHeight);
+		$manager = new SimpleChunkManager($this->seed, $this->waterHeight, $this->generationOptions);
 		$this->saveToThreadStore("generation.level{$this->levelId}.manager", $manager);
 		/** @var Generator $generator */
 		$generator = $this->generator;
