@@ -665,7 +665,12 @@ class Density3D extends Generator{
         // Broad landforms use shared climate fields. Only fine relief remains
         // a 3D density perturbation, preserving volumetric terrain while
         // preventing large vertical noise swings from cutting sheer shelves.
-        $detail = $this->detailNoise->noise3D($sampleX, $y * 0.72, $sampleZ, true);
+        // This is a true volumetric displacement: the same smooth field is sampled
+        // at X/Y/Z, with a non-zero vertical frequency. The previous 2-block
+        // amplitude was visually too weak and left the surface reading like a
+        // height map. A bounded 9-block displacement adds rolling 3D relief
+        // without introducing discontinuous terraces or detached noise slabs.
+        $detail = $this->detailNoise->noise3D($sampleX, $y * 0.72, $sampleZ, true) * 4.5;
 
         $continent = $climate["continentalness"];
         $continentalMass = $continent * 43.0;
