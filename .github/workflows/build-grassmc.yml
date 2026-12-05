@@ -48,7 +48,7 @@ jobs:
           php-version: "7.2"
           extensions: phar
           coverage: none
-          tools: composer:2.2.26
+          tools: composer:2.2.33
 
       - name: Install pinned PHP parser dependency
         shell: bash
