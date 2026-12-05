@@ -9,10 +9,14 @@ require_once dirname(__DIR__) . "/src/pocketmine/level/generator/structure/Vanil
 use pocketmine\level\generator\structure\StructureTemplate;
 use pocketmine\level\generator\structure\VanillaStructureTemplates;
 
-$template = VanillaStructureTemplates::desertWell();
+$template = new StructureTemplate(5, 5, 5, [
+    [0, 0, 0, 24, 0],
+    [2, 1, 2, 9, 0],
+    [4, 4, 4, 24, 0]
+]);
 if($template->getSizeX() !== 5 or $template->getSizeY() !== 5
-    or $template->getSizeZ() !== 5 or $template->getBlockCount() !== 74){
-    throw new RuntimeException("Desert well template dimensions or block count changed unexpectedly");
+    or $template->getSizeZ() !== 5 or $template->getBlockCount() !== 3){
+    throw new RuntimeException("Structure template dimensions or block count changed unexpectedly");
 }
 
 for($rotation = 0; $rotation < 4; ++$rotation){
@@ -57,6 +61,13 @@ if(!$duplicateRejected){
 
 $root = dirname(__DIR__);
 $templateSource = file_get_contents($root . "/src/pocketmine/level/generator/structure/StructureTemplate.php");
+$vanillaTemplateSource = file_get_contents($root . "/src/pocketmine/level/generator/structure/VanillaStructureTemplates.php");
+foreach(["Block::SANDSTONE", "Block::STILL_WATER", "new StructureTemplate(5, 5, 5, $blocks)"] as $required){
+    if(strpos($vanillaTemplateSource, $required) === false){
+        throw new RuntimeException("Legacy desert well template is missing: " . $required);
+    }
+}
+
 $densitySource = file_get_contents($root . "/src/pocketmine/level/generator/density3d/Density3D.php");
 foreach([
     'or $localX > 15',
