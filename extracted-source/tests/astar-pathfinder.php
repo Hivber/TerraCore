@@ -77,6 +77,20 @@ if(count($distanceLimitedPath) !== 0){
 
 $navigatorSource = file_get_contents(dirname(__DIR__) . "/src/pocketmine/entity/ai/MobNavigator.php");
 foreach([
+    '$occupancyCache = []',
+    'array_key_exists($key, $occupancyCache)',
+    '$state["navLastX"] = $from->x',
+    '$state["navLastY"] = $from->y',
+    '$state["navLastZ"] = $from->z',
+    '$positionShifted = ($moveX * $moveX + $moveY * $moveY + $moveZ * $moveZ) >= 2.25',
+    'or $positionShifted'
+] as $required){
+    if(strpos($navigatorSource, $required) === false){
+        throw new RuntimeException("A* path cache stability is missing: " . $required);
+    }
+}
+
+foreach([
     "public static function getNextWaypoint",
     "public static function invalidatePath",
     '"navTargetY"',
