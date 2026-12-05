@@ -24,6 +24,7 @@ namespace pocketmine\level\generator\biome;
 use pocketmine\block\Block;
 use pocketmine\level\ChunkManager;
 use pocketmine\level\Level;
+use pocketmine\level\SimpleChunkManager;
 use pocketmine\level\generator\populator\Tree;
 use pocketmine\level\generator\normal\biome\SwampBiome;
 use pocketmine\level\generator\normal\biome\DesertBiome;
@@ -205,7 +206,13 @@ abstract class Biome{
 
 	public function populateChunk(ChunkManager $level, $chunkX, $chunkZ, Random $random){
 		foreach($this->populators as $populator){
-			if($level instanceof Level and !$level->getServer()->generateTreesEnabled and $populator instanceof Tree){
+			$treesEnabled = true;
+			if($level instanceof Level){
+				$treesEnabled = $level->getServer()->generateTreesEnabled;
+			}elseif($level instanceof SimpleChunkManager){
+				$treesEnabled = $level->isGenerationOptionEnabled("trees", true);
+			}
+			if(!$treesEnabled and $populator instanceof Tree){
 				continue;
 			}
 			$populator->populate($level, $chunkX, $chunkZ, $random);
