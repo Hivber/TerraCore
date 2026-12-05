@@ -160,6 +160,19 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 | `experimental.ender-dimension` | 还需 `ender.allow-ender: true` | 末地内容和传送逻辑不完整 |
 | `experimental.advanced-zombie-ai` | 还需 `ai.enable: true` 且 `ai.zombie: 2` | 寻路/行为异常、卡顿或 CPU 开销增加 |
 | `experimental.redstone-system` | 还需 `redstone.enable: true` | 电路行为异常、区块 Tick 增加或性能下降 |
+| `experimental.windows10-client-compatibility` | 无额外配置 | 使用 Genisys 快捷栏槽位映射；旧登录包无法可靠识别平台，启用后会影响所有玩家的该协议路径，需分别测试 PC 与移动端 |
+
+
+#### Windows 10 Edition（早期 Windows PC 基岩版）实验兼容
+
+TerraCore 保留 PE 0.14.x 原生协议路径。可在 `experimental.yml` 中手动开启：
+
+```yaml
+experimental:
+  windows10-client-compatibility: true
+```
+
+该开关仅启用 Genisys 的 `MOB_EQUIPMENT` 快捷栏槽位映射处理，不会升级协议版本，也不会让现代 Bedrock 客户端获得兼容。由于 PE 0.14 登录数据没有可靠的平台标识，启用后该处理会作用于所有玩家；默认必须保持 `false`。建议先备份存档，在独立测试服务器上验证 Windows PC 的登录、快捷栏切换、背包、物品使用，并回归 Android/iOS PE 0.14.3。修改后完全重启服务器。
 
 只要任意实验性开关开启，启动日志就会输出相应风险警告；全部关闭时不会输出实验性功能警告。修改实验性开关后必须完全重启服务端，插件重载不会重新初始化维度、生成器或相关系统。
 
