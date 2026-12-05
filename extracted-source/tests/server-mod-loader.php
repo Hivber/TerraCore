@@ -241,7 +241,6 @@ PHP
 	}
 
 	serverModFixtureRemoveDirectory($root);
-	serverModFixtureRemoveDirectory($root);
 	serverModFixtureRemoveDirectory($brokenRoot);
 	serverModFixtureRemoveDirectory($failureRoot);
 	echo "Server Mod loader tests passed\n";
