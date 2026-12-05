@@ -79,6 +79,8 @@ $navigatorSource = file_get_contents(dirname(__DIR__) . "/src/pocketmine/entity/
 foreach([
     "public static function getNextWaypoint",
     "public static function invalidatePath",
+    '"navTargetY"',
+    '$verticalTargetMoved = abs($targetDeltaY) >= 1.5',
     'getChunk($x >> 4, $z >> 4, false)',
     "Block::LAVA",
     "Block::FIRE",
