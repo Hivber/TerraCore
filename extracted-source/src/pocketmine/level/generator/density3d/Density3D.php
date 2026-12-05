@@ -3,9 +3,9 @@
 /*
  * TerraCore full volumetric 3D terrain generator.
  *
- * Terrain shape, geological distortion, erosion, caves and hydrology are
- * sampled as 3D density fields in absolute world coordinates. Shared climate
- * fields guide broad landforms and biome selection; no 2D height map is used.
+ * Terrain shape, geological distortion, erosion and caves are sampled as 3D
+ * density fields in absolute world coordinates. Shared climate and hydrology
+ * fields guide landforms; no 2D height map is used.
  */
 
 namespace pocketmine\level\generator\density3d;
@@ -74,6 +74,12 @@ class Density3D extends Generator{
     private $caveChamberNoise;
     /** @var Perlin */
     private $undergroundWaterNoise;
+    /** @var Perlin */
+    private $aquiferLevelNoise;
+    /** @var Perlin */
+    private $aquiferBarrierNoise;
+    /** @var Perlin */
+    private $aquiferPressureNoise;
 
     /** @var Perlin */
     private $riverNoise;
@@ -174,16 +180,23 @@ class Density3D extends Generator{
         $this->undergroundWaterNoise = new Perlin($random, 3, 0.50, 1 / 145);
 
         /*
-         * Main channels and tributary channels are independent 3D fields.
-         * A separate broad field produces enclosed lake basins.
+         * Legacy river fields remain initialized to preserve the established
+         * random stream for older world features. D8 drainage now defines
+         * channels; the lake field continues to carve enclosed basins.
          */
         $this->riverNoise = new Perlin($random, 3, 0.50, 1 / 315);
         $this->riverBranchNoise = new Perlin($random, 3, 0.50, 1 / 455);
         $this->lakeNoise = new Perlin($random, 3, 0.50, 1 / 430);
 
-        // Climate fields affect biome identity only, never terrain elevation.
+        // Climate fields shape broad landforms and biome identity.
         $this->temperatureNoise = new Perlin($random, 3, 0.50, 1 / 1900);
         $this->rainfallNoise = new Perlin($random, 3, 0.50, 1 / 1700);
+
+        // Aquifer fields are appended after legacy noise initialization so
+        // existing terrain noise offsets retain their established seed stream.
+        $this->aquiferLevelNoise = new Perlin($random, 3, 0.50, 1 / 620);
+        $this->aquiferBarrierNoise = new Perlin($random, 3, 0.50, 1 / 104);
+        $this->aquiferPressureNoise = new Perlin($random, 2, 0.50, 1 / 185);
 
         $this->groundCover = new GroundCover();
 
@@ -221,11 +234,6 @@ class Density3D extends Generator{
         return [$x + $warpX, $z + $warpZ];
     }
 
-    /**
-     * Main river channels and narrower tributaries share a 3D network field.
-     * The Y component is retained so channels have real volumetric walls and
-     * floors instead of being a 2D mask extruded vertically.
-     */
     /**
      * Stores deterministic hydrology samples in a bounded per-generator cache.
      * The cache is local to each generation worker and never changes results.
@@ -614,18 +622,46 @@ class Density3D extends Generator{
     }
 
     /**
-     * Water is only placed in ocean basins, river channels and lake basins.
-     * Ordinary underground caves remain air instead of being flooded merely
-     * because they happen to be below the global sea level.
+     * Samples a local aquifer. The water table varies geographically, while
+     * 3D barriers and pressure fields split neighboring reservoirs and keep
+     * dry pockets inside otherwise wet cave systems.
      */
-    private function isWaterAt($x, $y, $z, array $climate = null){
-        $generateCaves = $this->isGenerationOptionEnabled("caves", false);
-        if($generateCaves and $y >= 12 and $y <= 38){
-            $chamber = $this->caveChamberNoise->noise3D($x, $y * 0.25, $z, true);
-            $reservoir = $this->undergroundWaterNoise->noise3D($x, $y * 0.46, $z, true);
-            if($chamber > 0.30 and $reservoir > 0.16){
-                return true;
-            }
+    private function isAquiferWaterAt($x, $y, $z){
+        $level = 29.0 + $this->aquiferLevelNoise->noise2D($x, $z, true) * 12.0;
+        $pressure = $this->aquiferPressureNoise->noise3D($x, $y * 0.14, $z, true);
+        $barrier = $this->aquiferBarrierNoise->noise3D($x, $y * 0.22, $z, true);
+        $reservoir = $this->undergroundWaterNoise->noise3D($x, $y * 0.34, $z, true);
+
+        $fluidLevel = self::clamp($level + $pressure * 3.5, 8.0, 48.0);
+        if($y > $fluidLevel){
+            return false;
+        }
+
+        // A barrier is a local fluid boundary, not a cave-carving mask.
+        if($barrier > 0.42){
+            return false;
+        }
+
+        // Low pressure and a weak reservoir leave shallow cavities dry.
+        $fluidHead = $fluidLevel - $y;
+        if($pressure < -0.48 and $fluidHead < 7.0){
+            return false;
+        }
+        if($reservoir < -0.40 and $fluidHead < 11.0){
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Fluids are only placed in terrain openings, ocean basins, river channels,
+     * lake basins and cave cells explicitly carved from solid rock.
+     */
+    private function isWaterAt($x, $y, $z, array $climate = null, $carvedCave = false){
+        if($carvedCave and $this->isGenerationOptionEnabled("caves", false)
+            and $y >= 8 and $y <= 52 and $this->isAquiferWaterAt($x, $y, $z)){
+            return true;
         }
 
         if($y > self::WATER_HEIGHT){
@@ -655,9 +691,8 @@ class Density3D extends Generator{
     }
 
     /**
-     * Climate-only biome selection. Three-dimensional continental and
-     * mountain samples provide geographic context; the climate fields do not
-     * determine block density or terrain height.
+     * Biome selection consumes the same climate sample used by the terrain,
+     * water and surface systems. Terrain geometry itself remains volumetric.
      */
     private function getBiomeAt($worldX, $worldZ, array $climate = null){
         if($climate === null){
@@ -835,10 +870,12 @@ class Density3D extends Generator{
                 for($y = 1; $y <= 127; ++$y){
                     $density = $this->getDensity($worldX, $y, $worldZ, $climate);
                     $solid = $density > 0.0;
+                    $carvedCave = false;
 
                     if($solid and $generateCaves and $y > 7 and $y < 121){
                         if($this->isCaveAt($worldX, $y, $worldZ)){
                             $solid = false;
+                            $carvedCave = true;
                         }
                     }
 
@@ -850,7 +887,7 @@ class Density3D extends Generator{
                         }else{
                             $chunk->setBlock($x, $y, $z, Block::STONE, $rockMeta);
                         }
-                    }elseif($this->isWaterAt($worldX, $y, $worldZ, $climate)){
+                    }elseif($this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)){
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
                 }
