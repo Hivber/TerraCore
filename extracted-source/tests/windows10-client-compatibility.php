@@ -7,7 +7,7 @@ $root = dirname(__DIR__);
 $server = file_get_contents($root . "/src/pocketmine/Server.php");
 $player = file_get_contents($root . "/src/pocketmine/Player.php");
 $inventory = file_get_contents($root . "/src/pocketmine/inventory/PlayerInventory.php");
-$config = file_get_contents(dirname($root, 2) . "/experimental.yml");
+$config = file_get_contents(dirname($root) . "/experimental.yml");
 $template = file_get_contents($root . "/src/pocketmine/resources/experimental.yml");
 
 $checks = [
