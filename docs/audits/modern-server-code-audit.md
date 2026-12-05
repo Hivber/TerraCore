@@ -377,3 +377,39 @@ The experimental PHP compatibility startup path deliberately aborts startup when
 - [ ] Complete ServerMod dependency ordering, service registry and shutdown rollback review.
 - [ ] Inspect all density/hydrology cache bounds and feature placement across chunk boundaries.
 - [ ] Finish remaining block updates, lighting propagation, collision and AI hot paths.
+
+
+## Seventh-pass hydrology cache and generation-worker review
+
+### 1. Hydrology caches are bounded
+
+The four Density3D hydrology caches (base height, flow direction, accumulation and river sample) share `rememberHydrologyValue()`. Each cache is capped at 8192 entries by removing its first inserted key when it exceeds the limit. All four are reset in `Density3D::init()`. Generator instances are initialized per worker and retained in worker-local thread storage until unregistration.
+
+This rules out an unbounded-growth claim for these four caches. The eviction policy is FIFO-like and deterministic in stored values; eviction changes recomputation cost, not generated results. The remaining question is whether 8192 entries per cache is an appropriate memory/performance trade-off under long exploration and multiple simultaneous levels. Measure hit rate, eviction count and memory per worker.
+
+### 2. Hydrology is not a complete modern aquifer system
+
+The current generator has D8 surface flow, accumulation, river channel strength and lake basin sampling, but these should not be equated with the modern Java aquifer system. The current water decisions are integrated into the per-column climate and density path; there is no complete 3D pressure/barrier/fluid-level aquifer graph equivalent to the modern Java implementation. The next design should treat surface hydrology (rivers/lakes) and underground aquifers as related but distinct systems.
+
+### 3. Cave and terrain sampling still share a column-oriented outer loop
+
+The active `generateChunk()` loop walks Y for each X/Z column and stops evaluating terrain density after the first exterior air sample. Caves are carved only while the terrain sample is solid and within the configured vertical band. This is a connected-surface policy, not an unconstrained volumetric solve. A replacement should use a chunk-local density volume or coarse 3D cell grid, then apply connectivity, fluid and cave rules without making floating density islands.
+
+### 4. Worker initialization and cleanup
+
+`GeneratorRegisterTask` initializes Block and Biome registries, constructs a `SimpleChunkManager`, instantiates the configured generator and stores both in worker-local storage. `GeneratorUnregisterTask` nulls both stored values. This reuse model is appropriate for expensive noise setup, but the lifecycle needs tests for level unload/reload, failed registration, worker crash and re-registration while old generation tasks remain queued.
+
+## Eighth-pass extension lifecycle review
+
+The Server Mod manager validates required manifest fields, semantic versions, namespaced IDs, client compatibility declaration, main-class syntax, entry paths, API compatibility and dependency arrays. It resolves a dependency order, loads all instances before enabling them, and disables enabled Mods in reverse order after a lifecycle failure or shutdown. Service registrations are versioned and removed when their owning Mod is disabled.
+
+The PHP plugin compatibility layer extracts PHAR entries into a hash-keyed cache directory, rejects unsafe paths and symbolic links, caps expanded archive size at 256 MiB, validates Composer PHP constraints, rewrites only a narrowly supported syntax form, and relies on target-runtime lint for the rest. It uses a temporary extraction directory and a completion marker; the remainder of the failure cleanup and atomic publication path must still be inspected line-by-line before considering the subsystem fully audited.
+
+## Updated audit status
+
+- [x] Confirm four Density3D hydrology caches have bounded insertion and per-generator initialization reset.
+- [x] Inspect Server Mod manifest validation, dependency-based lifecycle and versioned service ownership.
+- [x] Inspect PHP plugin compatibility archive path checks, expansion cap and parser strategy.
+- [ ] Verify PHP compatibility cache publication is atomic and all partial extraction paths are removed.
+- [ ] Add lifecycle tests for worker registration/unregistration failures and Mod enable rollback.
+- [ ] Finish entity update behavior test and remaining block update / lighting / collision review.
