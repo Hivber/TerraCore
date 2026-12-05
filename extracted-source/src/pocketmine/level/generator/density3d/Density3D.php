@@ -31,6 +31,7 @@ use pocketmine\level\generator\object\Tree as ObjectTree;
 use pocketmine\level\generator\object\OreType;
 use pocketmine\level\generator\populator\GroundCover;
 use pocketmine\level\generator\populator\Ore;
+use pocketmine\level\generator\structure\VanillaStructureTemplates;
 use pocketmine\math\Vector3;
 use pocketmine\utils\Random;
 
@@ -1209,6 +1210,56 @@ class Density3D extends Generator{
         }
     }
 
+    /**
+     * Rare, biome-gated vanilla structures. The complete footprint must be
+     * desert, flat and sandy; templates are kept inside one owner chunk so
+     * parallel neighboring population tasks never write the same chunk.
+     */
+    private function populateBiomeStructures($chunk, $chunkX, $chunkZ){
+        if($this->random->nextBoundedInt(128) !== 0){
+            return;
+        }
+
+        $originX = 5 + $this->random->nextBoundedInt(6);
+        $originZ = 5 + $this->random->nextBoundedInt(6);
+        $surfaceY = null;
+
+        for($x = $originX; $x < $originX + 5; ++$x){
+            for($z = $originZ; $z < $originZ + 5; ++$z){
+                $biomeId = $chunk->getBiomeId($x, $z);
+                if($biomeId !== Biome::DESERT and $biomeId !== Biome::DESERT_HILLS){
+                    return;
+                }
+
+                $surface = $this->getColumnSurface($chunk, $x, $z);
+                if($surface[1] !== Block::SAND){
+                    return;
+                }
+
+                if($surfaceY === null){
+                    $surfaceY = $surface[0];
+                }elseif($surface[0] !== $surfaceY){
+                    return;
+                }
+            }
+        }
+
+        if($surfaceY === null or $surfaceY < 64 or $surfaceY > 116){
+            return;
+        }
+
+        $template = VanillaStructureTemplates::desertWell();
+        $template->place(
+            $chunk,
+            $chunkX,
+            $chunkZ,
+            ($chunkX << 4) + $originX,
+            $surfaceY,
+            ($chunkZ << 4) + $originZ,
+            $this->random->nextBoundedInt(4)
+        );
+    }
+
     public function populateChunk($chunkX, $chunkZ){
         $this->random->setSeed(0x3d71a9b5 ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
 
@@ -1238,6 +1289,7 @@ class Density3D extends Generator{
             Biome::getBiome($dominantBiomeId)->populateChunk($this->level, $chunkX, $chunkZ, $this->random, true);
         }
 
+        $this->populateBiomeStructures($chunk, $chunkX, $chunkZ);
         $this->populateBiomeTrees($chunk, $chunkX, $chunkZ);
         $this->populateBiomePlants($chunk, $chunkX, $chunkZ);
     }
