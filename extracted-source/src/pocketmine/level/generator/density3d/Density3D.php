@@ -52,6 +52,10 @@ class Density3D extends Generator{
     /** @var Perlin */
     private $erosionNoise;
     /** @var Perlin */
+    private $rockNoise;
+    /** @var Perlin */
+    private $rockBandNoise;
+    /** @var Perlin */
     private $warpNoiseX;
     /** @var Perlin */
     private $warpNoiseZ;
@@ -116,6 +120,8 @@ class Density3D extends Generator{
         $this->ridgeNoise = new Perlin($random, 4, 0.50, 1 / 285);
         $this->detailNoise = new Perlin($random, 4, 0.50, 1 / 82);
         $this->erosionNoise = new Perlin($random, 4, 0.50, 1 / 390);
+        $this->rockNoise = new Perlin($random, 3, 0.50, 1 / 185);
+        $this->rockBandNoise = new Perlin($random, 4, 0.50, 1 / 105);
 
         $this->caveNoise = new Perlin($random, 3, 0.50, 1 / 82);
         $this->caveDetailNoise = new Perlin($random, 2, 0.50, 1 / 37);
@@ -191,6 +197,30 @@ class Density3D extends Generator{
     private function getLakeStrength($x, $y, $z){
         $basin = $this->lakeNoise->noise3D($x, $y * 0.20, $z, true);
         return self::clamp(($basin - 0.055) / 0.17, 0.0, 1.0);
+    }
+
+    /**
+     * Returns natural stone metadata from 3D geological strata. Granite,
+     * diorite and andesite form irregular underground bodies rather than being
+     * scattered uniformly through the world by a surface-oriented height test.
+     */
+    private function getRockMeta($x, $y, $z){
+        $lithology = $this->rockNoise->noise3D($x, $y * 0.28, $z, true);
+        $strata = $this->rockBandNoise->noise3D($x, $y * 0.74, $z, true);
+
+        if($y < 54 and $lithology > 0.16 and $strata > -0.18){
+            return Stone::GRANITE;
+        }
+
+        if($strata < -0.24 and $y > 18){
+            return Stone::ANDESITE;
+        }
+
+        if($lithology < -0.18 and $y > 24){
+            return Stone::DIORITE;
+        }
+
+        return Stone::NORMAL;
     }
 
     /**
@@ -365,7 +395,12 @@ class Density3D extends Generator{
                     }
 
                     if($solid){
-                        $chunk->setBlockId($x, $y, $z, Block::STONE);
+                        $rockMeta = $this->getRockMeta($worldX, $y, $worldZ);
+                        if($rockMeta === Stone::NORMAL){
+                            $chunk->setBlockId($x, $y, $z, Block::STONE);
+                        }else{
+                            $chunk->setBlock($x, $y, $z, Block::STONE, $rockMeta);
+                        }
                     }elseif($this->isWaterAt($worldX, $y, $worldZ)){
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
