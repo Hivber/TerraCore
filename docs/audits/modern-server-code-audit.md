@@ -238,3 +238,65 @@ The Level unload path may synchronously save changed chunks, tiles or entities t
 - [ ] Measure queue and network behavior under reproducible player movement / view-distance tests.
 - [ ] Complete autosave, region-cache eviction, LevelDB options and memory manager review.
 - [ ] Complete remaining gameplay, entities, blocks, biomes, structures, plugins and Mods.
+
+
+## Fourth-pass population, memory and biome review
+
+Additional source files inspected:
+- `MemoryManager.php`
+- `level/generator/normal/Normal.php`
+- `level/generator/biome/BiomeSelector.php`
+- `level/generator/GenerationTask.php`
+- `level/generator/PopulationTask.php`
+- `level/generator/structure/StructureTemplate.php`
+- `level/generator/structure/VanillaStructureTemplates.php`
+- `mod/ServerModManager.php`
+- `plugin/PhpPluginCompatibility.php`
+
+### 1. Population tasks carry a 3x3 neighborhood
+
+The main-thread `Level::populateChunk()` reserves a 3x3 neighborhood lock and creates a `PopulationTask`. Its constructor serializes up to eight neighboring chunks in addition to the center chunk. The worker reconstructs these chunks; if any neighbor is not generated, it invokes terrain generation for that neighbor before population. It then checks which neighbors changed and serializes changed results back for main-thread restoration.
+
+This means population is not a small decoration-only operation. It can include up to eight extra terrain-generation checks plus multiple chunk binary transfers. The population queue is limited to two concurrent center tasks, and 3x3 locks prevent overlapping neighborhoods. These constraints protect correctness but can reduce throughput when players explore in adjacent areas. A future pipeline should separate terrain-ready dependencies from population, so population does not unexpectedly become a second terrain-generation path.
+
+### 2. A memory configuration field appears unused
+
+`MemoryManager::init()` reads `memory.world-caches.disable-chunk-cache` into the private `$chunkCache` field. However, the inspected `canUseChunkCache()` method returns only the low-memory / chunk-trigger condition and does not consult `$chunkCache`. No other read of this property was found in the inspected MemoryManager source.
+
+This is a likely configuration wiring defect: the documented disable-cache option may not actually control cache eligibility. Before fixing it, verify the configuration template and all call sites, then add a focused test proving both enabled and disabled behavior. This is not yet changed because the current audit phase is collecting cross-file evidence.
+
+### 3. Memory-pressure collection can synchronously scan worlds
+
+When memory pressure triggers, `MemoryManager::trigger()` may clear level caches, run chunk garbage collection for each level, fire a low-memory event and invoke PHP cycle collection. `triggerGarbageCollector()` also calls `doChunkGarbageCollection()` for each level even when worker GC is scheduled asynchronously. The Level collection path traverses loaded chunks and provider-loaded chunks.
+
+This can cause a large synchronous main-thread workload precisely when memory pressure is already high. A future design should make cleanup incremental and time-budgeted, while preserving immediate safety actions such as stopping cache growth. Worker GC and main-thread world cleanup should be measured independently.
+
+### 4. Legacy biome selection and terrain model
+
+The legacy `BiomeSelector` derives temperature and rainfall from two 2D Simplex fields and maps the values through a 64x64 lookup table. The original `normal/Normal.php` generator smooths biome elevation over a Gaussian neighborhood and uses interpolated 3D noise for terrain. This provides a useful historical baseline for the current Density3D implementation, but it is not a modern climate router: there are no explicit continentalness, erosion, weirdness/ridge and multi-parameter spline routing stages in this legacy path.
+
+The next terrain redesign should separate:
+- climate sampling and biome selection;
+- continentalness / erosion / ridge parameter fields;
+- 3D density composition;
+- aquifer and fluid decisions;
+- surface material rules;
+- cave and carver passes;
+- feature placement and cross-chunk structure ownership.
+
+### 5. Structure templates and compatibility
+
+The current `StructureTemplate` validates block IDs (1..255), metadata (0..15), dimensions and world height, and only places a template when its full rotated footprint fits inside the supplied chunk. This preserves legacy block compatibility and avoids partial writes. However, chunk-bounded placement means large structures crossing chunk boundaries need a separate deterministic placement/ownership system; simply increasing template size would not solve that.
+
+### 6. Extension subsystem observations
+
+The server Mod manager explicitly treats Mods as trusted PHP code, validates manifests and load ordering, and aborts startup on lifecycle failure. This is consistent with the user's decision to keep a server-side Mod loader without introducing a client Mod loader. The PHP plugin compatibility layer is deliberately conservative: it rewrites only simple-variable `??=` and relies on target lint for other unsupported syntax. These subsystems require their own full lifecycle and failure-path review; no broad API expansion is proposed.
+
+## Audit status update
+
+- [x] Fourth-pass inspect population neighborhood transfer, memory pressure, biome selection and structure template constraints.
+- [ ] Verify all memory configuration fields against config templates and call sites.
+- [ ] Inspect complete generator registration, cave/hydrology functions, feature placement and biome catalog.
+- [ ] Inspect Mod and Plugin lifecycle, PHAR extraction, compatibility cache and rollback paths.
+- [ ] Inspect entity ticking, block updates, lighting and collision hot paths.
+- [ ] Add instrumentation and behavioral tests before performance changes.
