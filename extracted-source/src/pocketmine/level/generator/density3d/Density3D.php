@@ -2,33 +2,34 @@
 
 /*
  * TerraCore full volumetric 3D terrain generator.
- * All terrain solids, air cavities, ridges, mountain masses and water channels
- * are decided from world-space 3D density fields. 2D noise is reserved for
- * climate/biome classification only; it never determines terrain height.
+ *
+ * Terrain shape, geological distortion, erosion, caves and hydrology are
+ * sampled as 3D density fields in absolute world coordinates. Climate fields
+ * are used only for biome selection; no 2D height map is used.
  */
 
-namespace pocketmine\level\generator\density3d;
+namespace pocketmine\\level\\generator\\density3d;
 
-use pocketmine\block\Block;
-use pocketmine\block\CoalOre;
-use pocketmine\block\DiamondOre;
-use pocketmine\block\Dirt;
-use pocketmine\block\GoldOre;
-use pocketmine\block\Gravel;
-use pocketmine\block\IronOre;
-use pocketmine\block\LapisOre;
-use pocketmine\block\RedstoneOre;
-use pocketmine\block\Stone;
-use pocketmine\level\ChunkManager;
-use pocketmine\level\Level;
-use pocketmine\level\generator\biome\Biome;
-use pocketmine\level\generator\Generator;
-use pocketmine\level\generator\noise\Perlin;
-use pocketmine\level\generator\object\OreType;
-use pocketmine\level\generator\populator\GroundCover;
-use pocketmine\level\generator\populator\Ore;
-use pocketmine\math\Vector3;
-use pocketmine\utils\Random;
+use pocketmine\\block\\Block;
+use pocketmine\\block\\CoalOre;
+use pocketmine\\block\\DiamondOre;
+use pocketmine\\block\\Dirt;
+use pocketmine\\block\\GoldOre;
+use pocketmine\\block\\Gravel;
+use pocketmine\\block\\IronOre;
+use pocketmine\\block\\LapisOre;
+use pocketmine\\block\\RedstoneOre;
+use pocketmine\\block\\Stone;
+use pocketmine\\level\\ChunkManager;
+use pocketmine\\level\\Level;
+use pocketmine\\level\\generator\\biome\\Biome;
+use pocketmine\\level\\generator\\Generator;
+use pocketmine\\level\\generator\\noise\\Perlin;
+use pocketmine\\level\\generator\\object\\OreType;
+use pocketmine\\level\\generator\\populator\\GroundCover;
+use pocketmine\\level\\generator\\populator\\Ore;
+use pocketmine\\math\\Vector3;
+use pocketmine\\utils\\Random;
 
 class Density3D extends Generator{
 
@@ -39,6 +40,7 @@ class Density3D extends Generator{
     private $level;
     /** @var Random */
     private $random;
+
     /** @var Perlin */
     private $continentNoise;
     /** @var Perlin */
@@ -48,17 +50,29 @@ class Density3D extends Generator{
     /** @var Perlin */
     private $detailNoise;
     /** @var Perlin */
+    private $erosionNoise;
+    /** @var Perlin */
+    private $warpNoiseX;
+    /** @var Perlin */
+    private $warpNoiseZ;
+
+    /** @var Perlin */
     private $caveNoise;
     /** @var Perlin */
     private $caveDetailNoise;
+
     /** @var Perlin */
     private $riverNoise;
     /** @var Perlin */
+    private $riverBranchNoise;
+    /** @var Perlin */
     private $lakeNoise;
+
     /** @var Perlin */
     private $temperatureNoise;
     /** @var Perlin */
     private $rainfallNoise;
+
     /** @var GroundCover */
     private $groundCover;
     /** @var Ore */
@@ -90,23 +104,36 @@ class Density3D extends Generator{
         $this->random = $random;
         $random->setSeed($level->getSeed());
 
-        // Every terrain-shaping field is genuinely three-dimensional.
-        // Vertical coordinate scaling creates broad geological structures
-        // without flattening the field into a 2D height map.
-        $this->continentNoise = new Perlin($random, 5, 0.52, 1 / 1050);
-        $this->mountainNoise = new Perlin($random, 5, 0.52, 1 / 560);
-        $this->ridgeNoise = new Perlin($random, 4, 0.50, 1 / 235);
-        $this->detailNoise = new Perlin($random, 4, 0.50, 1 / 72);
+        /*
+         * The warp fields bend the continental and mountain fields in all
+         * three axes. Their vertical scale is deliberately non-zero so the
+         * result remains volumetric instead of becoming a warped 2D map.
+         */
+        $this->warpNoiseX = new Perlin($random, 3, 0.50, 1 / 470);
+        $this->warpNoiseZ = new Perlin($random, 3, 0.50, 1 / 510);
+        $this->continentNoise = new Perlin($random, 5, 0.52, 1 / 1250);
+        $this->mountainNoise = new Perlin($random, 5, 0.52, 1 / 690);
+        $this->ridgeNoise = new Perlin($random, 4, 0.50, 1 / 285);
+        $this->detailNoise = new Perlin($random, 4, 0.50, 1 / 82);
+        $this->erosionNoise = new Perlin($random, 4, 0.50, 1 / 390);
+
         $this->caveNoise = new Perlin($random, 3, 0.50, 1 / 82);
         $this->caveDetailNoise = new Perlin($random, 2, 0.50, 1 / 37);
-        $this->riverNoise = new Perlin($random, 3, 0.50, 1 / 265);
-        $this->lakeNoise = new Perlin($random, 3, 0.50, 1 / 390);
 
-        // Climate fields only choose biome identity and do not set terrain height.
+        /*
+         * Main channels and tributary channels are independent 3D fields.
+         * A separate broad field produces enclosed lake basins.
+         */
+        $this->riverNoise = new Perlin($random, 3, 0.50, 1 / 315);
+        $this->riverBranchNoise = new Perlin($random, 3, 0.50, 1 / 455);
+        $this->lakeNoise = new Perlin($random, 3, 0.50, 1 / 430);
+
+        // Climate fields affect biome identity only, never terrain elevation.
         $this->temperatureNoise = new Perlin($random, 3, 0.50, 1 / 1900);
         $this->rainfallNoise = new Perlin($random, 3, 0.50, 1 / 1700);
 
         $this->groundCover = new GroundCover();
+
         $this->orePopulator = new Ore();
         $this->orePopulator->setOreTypes([
             new OreType(new CoalOre(), 20, 16, 0, 128),
@@ -116,6 +143,7 @@ class Density3D extends Generator{
             new OreType(new GoldOre(), 2, 8, 0, 32),
             new OreType(new DiamondOre(), 1, 7, 0, 16)
         ]);
+
         $this->undergroundPopulator = new Ore();
         $this->undergroundPopulator->setOreTypes([
             new OreType(new Dirt(), 20, 32, 0, 128),
@@ -127,46 +155,123 @@ class Density3D extends Generator{
     }
 
     /**
+     * Returns a gently distorted sample position. The warp depends on X, Y
+     * and Z, allowing mountain belts and continental margins to bend through
+     * the volume rather than being projected from a 2D height field.
+     *
+     * @return float[]
+     */
+    private function getWarpedCoordinates($x, $y, $z){
+        $warpX = $this->warpNoiseX->noise3D($x, $y * 0.18, $z, true) * 82.0;
+        $warpZ = $this->warpNoiseZ->noise3D($x + 137.0, $y * 0.16, $z - 91.0, true) * 82.0;
+
+        return [$x + $warpX, $z + $warpZ];
+    }
+
+    /**
+     * Main river channels and narrower tributaries share a 3D network field.
+     * The Y component is retained so channels have real volumetric walls and
+     * floors instead of being a 2D mask extruded vertically.
+     */
+    private function getRiverStrength($x, $y, $z){
+        $main = $this->riverNoise->noise3D($x, $y * 0.36, $z, true);
+        $branch = $this->riverBranchNoise->noise3D($x + 173.0, $y * 0.42, $z - 113.0, true);
+
+        $mainStrength = self::clamp((0.052 - abs($main)) / 0.052, 0.0, 1.0);
+        $branchField = abs($branch + $main * 0.34);
+        $branchStrength = self::clamp((0.027 - $branchField) / 0.027, 0.0, 1.0) * 0.72;
+
+        return max($mainStrength, $branchStrength);
+    }
+
+    /**
+     * Broad positive basins are carved into the density field. This field is
+     * 3D, so lake floors and walls remain part of the same volumetric terrain.
+     */
+    private function getLakeStrength($x, $y, $z){
+        $basin = $this->lakeNoise->noise3D($x, $y * 0.20, $z, true);
+        return self::clamp(($basin - 0.055) / 0.17, 0.0, 1.0);
+    }
+
+    /**
      * Samples the complete 3D density field in absolute world coordinates.
-     * No column height, 2D relief map or 2D terrain mask is used.
+     * Positive values are solid rock; negative values are open volume.
      */
     private function getDensity($x, $y, $z){
-        $continent = $this->continentNoise->noise3D($x, $y * 0.20, $z, true);
-        $mountain = $this->mountainNoise->noise3D($x, $y * 0.34, $z, true);
-        $ridge = $this->ridgeNoise->noise3D($x, $y * 0.48, $z, true);
-        $detail = $this->detailNoise->noise3D($x, $y * 0.72, $z, true);
+        $coordinates = $this->getWarpedCoordinates($x, $y, $z);
+        $sampleX = $coordinates[0];
+        $sampleZ = $coordinates[1];
 
-        $continentalMass = $continent * 39.0;
-        $mountainMask = max(0.0, $mountain);
-        $ridgeShape = pow(self::clamp(1.0 - abs($ridge), 0.0, 1.0), 2.15);
-        $mountainMass = $mountainMask * $ridgeShape * 76.0;
-        $fineRelief = $detail * 8.5;
+        $continent = $this->continentNoise->noise3D($sampleX, $y * 0.20, $sampleZ, true);
+        $mountain = $this->mountainNoise->noise3D($sampleX, $y * 0.34, $sampleZ, true);
+        $ridge = $this->ridgeNoise->noise3D($sampleX, $y * 0.48, $sampleZ, true);
+        $detail = $this->detailNoise->noise3D($sampleX, $y * 0.72, $sampleZ, true);
+        $erosion = $this->erosionNoise->noise3D($sampleX, $y * 0.27, $sampleZ, true);
 
-        // The vertical bias intersects the 3D geological fields to create
-        // oceans, continental shelves, broad plateaus, tall ranges and valleys.
+        $continentalMass = $continent * 43.0;
+
+        // Broad uplift regions are narrowed into connected mountain ridges.
+        $mountainMask = self::clamp(($mountain + 0.16) * 1.55, 0.0, 1.0);
+        $ridgeShape = pow(self::clamp(1.0 - abs($ridge), 0.0, 1.0), 2.05);
+        $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
+
+        // Weathering softens exposed massifs and introduces irregular valleys.
+        $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
+        $fineRelief = $detail * 6.8;
+
         $density = self::WATER_HEIGHT - $y
             + $continentalMass
             + $mountainMass
-            + $fineRelief;
+            + $fineRelief
+            - $weathering;
 
-        // Rivers and lakes are volumetric erosional voids, not 2D height edits.
-        if($y >= 43 and $y <= 68){
-            $river = abs($this->riverNoise->noise3D($x, $y * 0.30, $z, true));
-            if($river < 0.035){
-                $density -= 42.0 * (1.0 - $river / 0.035);
-            }
-            $lake = abs($this->lakeNoise->noise3D($x, $y * 0.24, $z, true));
-            if($lake < 0.018){
-                $density -= 35.0 * (1.0 - $lake / 0.018);
-            }
-        }
+        // Incised river valleys widen toward their lower banks and beds.
+        $riverStrength = $this->getRiverStrength($sampleX, $y, $sampleZ);
+        $riverDepthProfile = self::clamp((75.0 - $y) / 22.0, 0.0, 1.0);
+        $density -= $riverStrength * (2.5 + 16.0 * $riverDepthProfile);
+
+        // Lake basins are broad depressions, not isolated random air pockets.
+        $lakeStrength = $this->getLakeStrength($sampleX, $y, $sampleZ);
+        $lakeDepthProfile = self::clamp((68.0 - $y) / 18.0, 0.0, 1.0);
+        $density -= $lakeStrength * (1.5 + 11.0 * $lakeDepthProfile);
 
         return $density;
     }
 
     /**
-     * Climate-only biome selection. Terrain geometry is sampled independently
-     * from 3D density and is never derived from these 2D climate values.
+     * Water is only placed in ocean basins, river channels and lake basins.
+     * Ordinary underground caves remain air instead of being flooded merely
+     * because they happen to be below the global sea level.
+     */
+    private function isWaterAt($x, $y, $z){
+        if($y > self::WATER_HEIGHT){
+            return false;
+        }
+
+        $coordinates = $this->getWarpedCoordinates($x, $y, $z);
+        $sampleX = $coordinates[0];
+        $sampleZ = $coordinates[1];
+
+        $continent = $this->continentNoise->noise3D($sampleX, $y * 0.20, $sampleZ, true);
+        if($continent < -0.025){
+            return true;
+        }
+
+        if($y <= 59 and $this->getRiverStrength($sampleX, $y, $sampleZ) > 0.58){
+            return true;
+        }
+
+        if($y <= 60 and $this->getLakeStrength($sampleX, $y, $sampleZ) > 0.68){
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Climate-only biome selection. Three-dimensional continental and
+     * mountain samples provide geographic context; the climate fields do not
+     * determine block density or terrain height.
      */
     private function getBiomeAt($worldX, $worldZ){
         $temperature = self::clamp(
@@ -177,25 +282,51 @@ class Density3D extends Generator{
             0.50 + $this->rainfallNoise->noise2D($worldX, $worldZ, true) * 0.34,
             0.0, 1.0
         );
-        $continent = $this->continentNoise->noise3D($worldX, self::WATER_HEIGHT * 0.20, $worldZ, true);
-        $mountain = $this->mountainNoise->noise3D($worldX, self::WATER_HEIGHT * 0.34, $worldZ, true);
 
-        if($continent < -0.34){
+        $coordinates = $this->getWarpedCoordinates($worldX, self::WATER_HEIGHT, $worldZ);
+        $sampleX = $coordinates[0];
+        $sampleZ = $coordinates[1];
+
+        $continent = $this->continentNoise->noise3D($sampleX, self::WATER_HEIGHT * 0.20, $sampleZ, true);
+        $mountain = $this->mountainNoise->noise3D($sampleX, self::WATER_HEIGHT * 0.34, $sampleZ, true);
+        $riverStrength = $this->getRiverStrength($sampleX, self::WATER_HEIGHT, $sampleZ);
+
+        if($continent < -0.48){
+            $biomeId = $temperature < 0.22 ? Biome::FROZEN_OCEAN : Biome::DEEP_OCEAN;
+        }elseif($continent < -0.025){
             $biomeId = $temperature < 0.22 ? Biome::FROZEN_OCEAN : Biome::OCEAN;
-        }elseif($temperature > 0.78 and $rainfall < 0.24){
-            $biomeId = Biome::MESA;
-        }elseif($temperature > 0.76 and $rainfall < 0.42){
-            $biomeId = Biome::SAVANNA;
-        }elseif($temperature > 0.72 and $rainfall > 0.72){
-            $biomeId = Biome::JUNGLE;
-        }elseif($temperature < 0.22){
+        }elseif($continent < 0.085){
+            if($mountain > 0.22){
+                $biomeId = Biome::STONE_BEACH;
+            }elseif($temperature < 0.28){
+                $biomeId = Biome::COLD_BEACH;
+            }else{
+                $biomeId = Biome::BEACH;
+            }
+        }elseif($riverStrength > 0.86){
+            $biomeId = $temperature < 0.20 ? Biome::FROZEN_RIVER : Biome::RIVER;
+        }elseif($temperature > 0.82 and $rainfall < 0.15){
+            $biomeId = $mountain > 0.20 ? Biome::MESA_PLATEAU : Biome::MESA;
+        }elseif($temperature > 0.76 and $rainfall < 0.27){
+            $biomeId = $mountain > 0.20 ? Biome::DESERT_HILLS : Biome::DESERT;
+        }elseif($temperature > 0.72 and $rainfall < 0.46){
+            $biomeId = $mountain > 0.20 ? Biome::SAVANNA_PLATEAU : Biome::SAVANNA;
+        }elseif($temperature > 0.70 and $rainfall > 0.74){
+            $biomeId = $mountain > 0.20 ? Biome::JUNGLE_HILLS : Biome::JUNGLE;
+        }elseif($temperature > 0.48 and $temperature < 0.84 and $rainfall > 0.84 and $mountain < 0.05){
+            $biomeId = Biome::SWAMP;
+        }elseif($temperature < 0.20){
             $biomeId = $mountain > 0.18 ? Biome::ICE_MOUNTAINS : Biome::ICE_PLAINS;
-        }elseif($mountain > 0.22){
+        }elseif($temperature < 0.34 and $rainfall > 0.48){
+            $biomeId = $mountain > 0.18 ? Biome::COLD_TAIGA_HILLS : Biome::COLD_TAIGA;
+        }elseif($temperature < 0.40 and $rainfall > 0.48){
+            $biomeId = $mountain > 0.18 ? Biome::TAIGA_HILLS : Biome::TAIGA;
+        }elseif($mountain > 0.25){
             $biomeId = Biome::MOUNTAINS;
-        }elseif($temperature < 0.38 and $rainfall > 0.48){
-            $biomeId = Biome::TAIGA;
+        }elseif($rainfall > 0.82 and $temperature > 0.35 and $temperature < 0.72){
+            $biomeId = Biome::BIRCH_FOREST;
         }elseif($rainfall > 0.68){
-            $biomeId = Biome::FOREST;
+            $biomeId = $mountain > 0.16 ? Biome::FOREST_HILLS : Biome::FOREST;
         }else{
             $biomeId = Biome::PLAINS;
         }
@@ -215,6 +346,7 @@ class Density3D extends Generator{
                 $worldX = $baseX + $x;
                 $worldZ = $baseZ + $z;
                 $biome = $this->getBiomeAt($worldX, $worldZ);
+
                 $chunk->setBiomeId($x, $z, $biome->getId());
                 $color = $biome->getColor();
                 $chunk->setBiomeColor($x, $z, ($color >> 16) & 0xff, ($color >> 8) & 0xff, $color & 0xff);
@@ -234,7 +366,7 @@ class Density3D extends Generator{
 
                     if($solid){
                         $chunk->setBlockId($x, $y, $z, Block::STONE);
-                    }elseif($y <= self::WATER_HEIGHT){
+                    }elseif($this->isWaterAt($worldX, $y, $worldZ)){
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
                 }
@@ -246,23 +378,42 @@ class Density3D extends Generator{
 
     public function populateChunk($chunkX, $chunkZ){
         $this->random->setSeed(0x3d71a9b5 ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
+
         $this->undergroundPopulator->populate($this->level, $chunkX, $chunkZ, $this->random);
         if(!($this->level instanceof Level) or $this->level->getServer()->generateOresEnabled){
             $this->orePopulator->populate($this->level, $chunkX, $chunkZ, $this->random);
         }
+
+        // Select the dominant biome instead of trusting a single center column.
         $chunk = $this->level->getChunk($chunkX, $chunkZ);
-        $biome = Biome::getBiome($chunk->getBiomeId(7, 7));
-        $biome->populateChunk($this->level, $chunkX, $chunkZ, $this->random);
+        $biomeCounts = [];
+        for($x = 0; $x < 16; ++$x){
+            for($z = 0; $z < 16; ++$z){
+                $biomeId = $chunk->getBiomeId($x, $z);
+                if(!isset($biomeCounts[$biomeId])){
+                    $biomeCounts[$biomeId] = 0;
+                }
+                ++$biomeCounts[$biomeId];
+            }
+        }
+
+        arsort($biomeCounts, SORT_NUMERIC);
+        $dominantBiomeId = key($biomeCounts);
+        if($dominantBiomeId !== null){
+            Biome::getBiome($dominantBiomeId)->populateChunk($this->level, $chunkX, $chunkZ, $this->random);
+        }
     }
 
     public function getSpawn(){
         $x = 127;
         $z = 127;
+
         for($y = 126; $y > 1; --$y){
-            if($this->getDensity($x, $y, $z) > 0.0){
-                return new Vector3(127.5, min(125, $y + 3), 127.5);
+            if($this->getDensity($x, $y, $z) > 0.0 and !$this->isWaterAt($x, $y + 1, $z)){
+                return new Vector3(127.5, min(125, $y + 2), 127.5);
             }
         }
+
         return new Vector3(127.5, self::WATER_HEIGHT + 2, 127.5);
     }
 }
