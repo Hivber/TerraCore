@@ -41,6 +41,80 @@ class MobNavigator{
     }
 
     /**
+     * Returns the next cached waypoint for a moving mob. Paths are rebuilt
+     * when the target moves, the route is invalidated or the previous route
+     * has been consumed. Failed searches are briefly throttled per mob.
+     *
+     * @return Vector3|null
+     */
+    public static function getNextWaypoint(Level $level, Vector3 $from, Vector3 $to, array &$state, $maxNodes = 512, $maxDistance = 24){
+        $targetMoved = !isset($state["navTargetX"]) or !isset($state["navTargetZ"]);
+        if(!$targetMoved){
+            $targetDeltaX = $to->x - $state["navTargetX"];
+            $targetDeltaZ = $to->z - $state["navTargetZ"];
+            $targetMoved = ($targetDeltaX * $targetDeltaX + $targetDeltaZ * $targetDeltaZ) >= 6.25;
+        }
+
+        $pathMissing = !isset($state["navPath"]) or !is_array($state["navPath"]) or count($state["navPath"]) === 0;
+        $invalidated = isset($state["navInvalid"]) and $state["navInvalid"] === true;
+
+        if($targetMoved or $pathMissing or $invalidated){
+            if(!$targetMoved and !$invalidated and isset($state["navRetry"]) and $state["navRetry"] > 0){
+                --$state["navRetry"];
+                return null;
+            }
+
+            $state["navPath"] = self::findPath($level, $from, $to, $maxNodes, $maxDistance);
+            $state["navPathIndex"] = 0;
+            $state["navTargetX"] = $to->x;
+            $state["navTargetZ"] = $to->z;
+            $state["navInvalid"] = false;
+
+            if(count($state["navPath"]) === 0){
+                $state["navRetry"] = 8;
+                return null;
+            }
+
+            $state["navRetry"] = 0;
+        }
+
+        $path = $state["navPath"];
+        $index = isset($state["navPathIndex"]) ? (int) $state["navPathIndex"] : 0;
+
+        while($index < count($path)){
+            $waypoint = $path[$index];
+            $deltaX = $waypoint->x - $from->x;
+            $deltaZ = $waypoint->z - $from->z;
+            $horizontalDistanceSquared = $deltaX * $deltaX + $deltaZ * $deltaZ;
+
+            if($horizontalDistanceSquared <= 0.1225 and abs($waypoint->y - $from->y) <= 0.9){
+                ++$index;
+            }else{
+                break;
+            }
+        }
+
+        $state["navPathIndex"] = $index;
+        if($index >= count($path)){
+            $state["navPath"] = [];
+            $state["navPathIndex"] = 0;
+            return null;
+        }
+
+        return $path[$index];
+    }
+
+    /**
+     * Marks a cached route as blocked so it is recalculated on the next query.
+     */
+    public static function invalidatePath(array &$state){
+        $state["navPath"] = [];
+        $state["navPathIndex"] = 0;
+        $state["navRetry"] = 0;
+        $state["navInvalid"] = true;
+    }
+
+    /**
      * Finds a nearby stable feet position for an entity or target.
      *
      * @return int[]|null
