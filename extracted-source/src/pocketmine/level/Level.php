@@ -2707,14 +2707,66 @@ class Level implements ChunkManager, Metadatable{
 		}
 	}
 
+	/**
+	 * Computes squared distance from a chunk center to its nearest connected
+	 * requester. Lower values are sent first; disconnected viewers do not
+	 * influence the priority.
+	 */
+	private function getChunkRequestPriority($index, array $players){
+		$chunkX = null;
+		$chunkZ = null;
+		Level::getXZ($index, $chunkX, $chunkZ);
+		$centerX = ($chunkX << 4) + 8;
+		$centerZ = ($chunkZ << 4) + 8;
+		$priority = PHP_INT_MAX;
+
+		foreach($players as $player){
+			if(!($player instanceof Player) or !$player->isConnected()){
+				continue;
+			}
+			$deltaX = $player->getX() - $centerX;
+			$deltaZ = $player->getZ() - $centerZ;
+			$distanceSquared = $deltaX * $deltaX + $deltaZ * $deltaZ;
+			if($distanceSquared < $priority){
+				$priority = $distanceSquared;
+			}
+		}
+
+		return $priority;
+	}
+
+	/**
+	 * Sends already requested chunks in nearest-player-first order. The
+	 * provider still performs actual serialization asynchronously, and cached
+	 * payloads keep their existing fast path.
+	 */
 	private function processChunkRequest(){
 		if(count($this->chunkSendQueue) > 0){
 			$this->timings->syncChunkSendTimer->startTiming();
 
-			$x = null;
-			$z = null;
+			$requests = [];
 			foreach($this->chunkSendQueue as $index => $players){
 				if(isset($this->chunkSendTasks[$index])){
+					continue;
+				}
+				$requests[] = [
+					"index" => $index,
+					"priority" => $this->getChunkRequestPriority($index, $players)
+				];
+			}
+
+			usort($requests, function($left, $right){
+				if($left["priority"] === $right["priority"]){
+					return 0;
+				}
+				return $left["priority"] < $right["priority"] ? -1 : 1;
+			});
+
+			$x = null;
+			$z = null;
+			foreach($requests as $request){
+				$index = $request["index"];
+				if(!isset($this->chunkSendQueue[$index]) or isset($this->chunkSendTasks[$index])){
 					continue;
 				}
 				Level::getXZ($index, $x, $z);
