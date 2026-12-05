@@ -509,3 +509,17 @@ The current Density3D generator reseeds its per-worker `Random` instance from wo
 Fixed both populators to use the supplied seeded `Random` object. NetherLava retains the active Random instance for recursive lava spread within the same population call. Added `tests/populator-determinism.php` and included it in the PHP 7.2 CI workflow; it rejects remaining global RNG calls in these two paths and checks repeatable seeded streams.
 
 This pass did not establish that every random call across all server subsystems must be deterministic: runtime random ticking, mob AI and gameplay randomness are intentionally separate from world-generation population.
+
+
+## Fourteenth-pass lighting completeness review
+
+The lighting review found a functional gap that is intentionally left open rather than patched with an unsafe partial algorithm:
+
+- `Level::updateBlockSkyLight()` is currently an empty TODO, although `updateAllLight()` calls it after block changes.
+- `BaseFullChunk::populateSkyLight()` fills direct vertical skylight based on the height map; it does not perform lateral skylight flood propagation through caves and under overhangs.
+- Both `PopulationTask` and `LightPopulationTask` call that same column-only population method. The optional `chunk-ticking.light-updates` setting schedules the task for unlit loaded chunks, but does not provide a different propagation algorithm.
+- `getFullLight()` does not adjust sky light for time of day.
+
+A correct repair must handle direct-sky column attenuation, lateral six-neighbor propagation/removal, block opacity, chunk boundaries and neighboring chunk readiness. Recomputing only one column would make block edits more correct in open sky but still leave stale light under overhangs and at chunk edges; it is not being presented as a complete lighting fix. This remains an open source modification and gameplay-validation item.
+
+Other explicit legacy TODOs remain in vehicle/lava movement and chunk regeneration. They need independent compatibility and behavior tests before changing the original PE 0.14 semantics.

@@ -41,3 +41,8 @@ Verified from the current source branch:
 - Benchmark generation, population, lighting, serialization and disk persistence separately before changing concurrency or queue limits.
 
 This note is a state reconciliation, not a claim that the remaining source audit or runtime validation is complete.
+
+
+## Lighting status still open
+
+The current branch still has no dynamic skylight propagation: `Level::updateBlockSkyLight()` is empty, and chunk skylight population only fills direct vertical columns. This is recorded as an unresolved functional limitation, not a completed audit item. A proper repair needs cross-chunk propagation/removal and block-opacity handling; a column-only patch would be incomplete.
