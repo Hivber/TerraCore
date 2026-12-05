@@ -1047,7 +1047,7 @@ class Density3D extends Generator{
                 $surface = $this->getColumnSurface($chunk, $x, $z);
                 $surfaceY = $surface[0];
                 $surfaceId = $surface[1];
-                if($surfaceY < 1 or !in_array($surfaceId, [Block::GRASS, Block::DIRT, Block::PODZOL], true)){
+                if($surfaceY < 1 or $surfaceY > 114 or !in_array($surfaceId, [Block::GRASS, Block::DIRT, Block::PODZOL], true)){
                     continue;
                 }
 
@@ -1090,9 +1090,9 @@ class Density3D extends Generator{
                     if($surfaceId === Block::SAND and $this->random->nextBoundedInt(100) < 8){
                         $chunk->setBlockId($x, $plantY, $z, Block::DEAD_BUSH);
                     }
-                    if($surfaceId === Block::SAND and $this->random->nextBoundedInt(1000) < 4){
-                        $worldX = $baseX + $x;
-                        $worldZ = $baseZ + $z;
+                    if($surfaceId === Block::SAND and $x > 0 and $x < 15 and $z > 0 and $z < 15
+                        and $chunk->getBlockId($x, $plantY, $z) === Block::AIR
+                        and $this->random->nextBoundedInt(1000) < 4){
                         $clear = true;
                         foreach([[-1, 0], [1, 0], [0, -1], [0, 1]] as $direction){
                             if($chunk->getBlockId($x + $direction[0], $plantY, $z + $direction[1]) !== Block::AIR){
@@ -1191,7 +1191,11 @@ class Density3D extends Generator{
 
                 $adjacentWater = false;
                 foreach([[-1, 0], [1, 0], [0, -1], [0, 1]] as $direction){
-                    $waterId = $chunk->getBlockId($x + $direction[0], $surfaceY + 1, $z + $direction[1]);
+                    $waterId = $this->level->getBlockIdAt(
+                        $baseX + $x + $direction[0],
+                        $surfaceY + 1,
+                        $baseZ + $z + $direction[1]
+                    );
                     if($waterId === Block::WATER or $waterId === Block::STILL_WATER){
                         $adjacentWater = true;
                         break;
