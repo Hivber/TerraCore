@@ -11,6 +11,7 @@ TerraCore 是基于上游项目进行维护和修改的衍生项目；品牌名�
 | 项目 | 当前状态 |
 |---|---|
 | Minecraft PE 0.14.x | 目标客户端版本；需要使用原版旧客户端验证 |
+| Windows 10 Edition（PE 0.14.x PC） | 实验性快捷栏兼容开关；默认关闭，尚待真实客户端验收 |
 | Android Termux ARM64 | 当前分发包支持平台 |
 | PHP | 随包提供 PHP 7.2.8 CLI、ZTS 与 pthreads |
 | Normal | 保留的可选旧版生成器 |
