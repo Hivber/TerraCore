@@ -64,6 +64,12 @@ class Density3D extends Generator{
     private $caveNoise;
     /** @var Perlin */
     private $caveDetailNoise;
+    /** @var Perlin */
+    private $caveTunnelNoise;
+    /** @var Perlin */
+    private $caveChamberNoise;
+    /** @var Perlin */
+    private $undergroundWaterNoise;
 
     /** @var Perlin */
     private $riverNoise;
@@ -125,6 +131,9 @@ class Density3D extends Generator{
 
         $this->caveNoise = new Perlin($random, 3, 0.50, 1 / 82);
         $this->caveDetailNoise = new Perlin($random, 2, 0.50, 1 / 37);
+        $this->caveTunnelNoise = new Perlin($random, 3, 0.50, 1 / 165);
+        $this->caveChamberNoise = new Perlin($random, 3, 0.50, 1 / 225);
+        $this->undergroundWaterNoise = new Perlin($random, 3, 0.50, 1 / 145);
 
         /*
          * Main channels and tributary channels are independent 3D fields.
@@ -224,6 +233,28 @@ class Density3D extends Generator{
     }
 
     /**
+     * Tests the 3D cave system. Narrow intersecting fields produce long,
+     * branching tunnels; a broader chamber field adds occasional large rooms.
+     * The original small-cave condition is retained as a secondary feature.
+     */
+    private function isCaveAt($x, $y, $z){
+        $tunnel = abs($this->caveTunnelNoise->noise3D($x, $y * 0.62, $z, true));
+        $branch = abs($this->caveNoise->noise3D($x + 61.0, $y * 0.48, $z - 37.0, true));
+        $detail = abs($this->caveDetailNoise->noise3D($x, $y * 0.72, $z, true));
+
+        $wormCave = $tunnel < 0.052 and $branch < 0.19 and $detail < 0.42;
+
+        $chamber = $this->caveChamberNoise->noise3D($x, $y * 0.25, $z, true);
+        $chamberEdge = abs($this->caveNoise->noise3D($x - 83.0, $y * 0.31, $z + 127.0, true));
+        $largeChamber = $chamber > 0.30 and $chamberEdge < 0.36;
+
+        $legacyCave = abs($this->caveNoise->noise3D($x, $y * 0.42, $z, true)) < 0.105
+            and $detail < 0.34;
+
+        return $wormCave or $largeChamber or $legacyCave;
+    }
+
+    /**
      * Samples the complete 3D density field in absolute world coordinates.
      * Positive values are solid rock; negative values are open volume.
      */
@@ -274,6 +305,15 @@ class Density3D extends Generator{
      * because they happen to be below the global sea level.
      */
     private function isWaterAt($x, $y, $z){
+        $generateCaves = ($this->level instanceof Level) && $this->level->getServer()->generateCavesEnabled;
+        if($generateCaves and $y >= 12 and $y <= 38){
+            $chamber = $this->caveChamberNoise->noise3D($x, $y * 0.25, $z, true);
+            $reservoir = $this->undergroundWaterNoise->noise3D($x, $y * 0.46, $z, true);
+            if($chamber > 0.30 and $reservoir > 0.16){
+                return true;
+            }
+        }
+
         if($y > self::WATER_HEIGHT){
             return false;
         }
@@ -387,9 +427,7 @@ class Density3D extends Generator{
                     $solid = $density > 0.0;
 
                     if($solid and $generateCaves and $y > 7 and $y < 121){
-                        $cave = abs($this->caveNoise->noise3D($worldX, $y * 0.42, $worldZ, true));
-                        $caveDetail = abs($this->caveDetailNoise->noise3D($worldX, $y * 0.68, $worldZ, true));
-                        if($cave < 0.105 and $caveDetail < 0.34){
+                        if($this->isCaveAt($worldX, $y, $worldZ)){
                             $solid = false;
                         }
                     }
