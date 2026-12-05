@@ -127,8 +127,12 @@ if(substr_count($caveMethod, "->noise3D(") !== 4){
 $densityMethodStart = strpos($densitySource, "private function getDensity");
 $densityMethodEnd = strpos($densitySource, "private function isAquiferWaterAt", $densityMethodStart);
 $densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd - $densityMethodStart);
-if(substr_count($densityMethod, "->noise3D(") !== 1){
-    throw new RuntimeException("Terrain density must use one bounded 3D relief field per voxel");
+if(substr_count($densityMethod, "->noise3D(") !== 2){
+    throw new RuntimeException("Terrain density must use bounded detail and mountain 3D relief fields per voxel");
+}
+if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D($sampleX, $y * 0.65, $sampleZ, true)') === false
+    or strpos($densityMethod, '$mountainRelief =') === false){
+    throw new RuntimeException("Mountain relief must be sampled in all three world axes");
 }
 
 if(strpos($densityMethod, '$y * 0.72') === false
