@@ -118,6 +118,29 @@ class CowAI{
 						$pos = new Vector3 ($zom['x'] + $zom['motionx'], floor($zo->getY()) + 1, $zom['z'] + $zom['motionz']);  //目标坐标
 						$zy = $this->AIHolder->ifjump($zo->getLevel(), $pos);
 
+						if($zy === false){
+							$navigationWaypoint = MobNavigator::getWanderWaypoint(
+								$zo->getLevel(),
+								$zo->getLocation(),
+								$zom['motionx'],
+								$zom['motionz'],
+								$zom,
+								256,
+							12
+							);
+							if($navigationWaypoint instanceof Vector3){
+								$navDeltaX = $navigationWaypoint->x - $zo->getX();
+								$navDeltaZ = $navigationWaypoint->z - $zo->getZ();
+								$navDistance = sqrt($navDeltaX * $navDeltaX + $navDeltaZ * $navDeltaZ);
+								if($navDistance > 0.01){
+									$navStep = min(0.5, $navDistance);
+									$zom['motionx'] = ($navDeltaX / $navDistance) * $navStep;
+									$zom['motionz'] = ($navDeltaZ / $navDistance) * $navStep;
+									$zy = $navigationWaypoint->y + 1;
+								}
+							}
+						}
+
 						if($zy === false){  //前方不可前进
 							$pos2 = new Vector3 ($zom['x'], $zom['y'], $zom['z']);  //目标坐标
 							if($this->AIHolder->ifjump($zo->getLevel(), $pos2) === false){ //原坐标依然是悬空
