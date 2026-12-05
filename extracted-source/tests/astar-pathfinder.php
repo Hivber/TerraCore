@@ -96,7 +96,7 @@ foreach(["ZombieAI.php", "SkeletonAI.php", "CreeperAI.php"] as $aiFile){
         or strpos($aiSource, "MobNavigator::invalidatePath") === false){
         throw new RuntimeException($aiFile . " is not connected to bounded A* pursuit navigation");
     }
-    if(strpos($aiSource, "ifjump($zo->getLevel(), $pos, true)") === false){
+    if(strpos($aiSource, 'ifjump($zo->getLevel(), $pos, true)') === false){
         throw new RuntimeException($aiFile . " lost its legacy movement fallback");
     }
 }
