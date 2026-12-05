@@ -405,8 +405,8 @@ class Level implements ChunkManager, Metadatable{
 		$this->updateQueue->setExtractFlags(\SplPriorityQueue::EXTR_BOTH);
 		$this->time = (int) $this->provider->getTime();
 
-		$this->chunkTickRadius = min($this->server->getViewDistance(), max(1, (int) $this->server->getProperty("chunk-ticking.tick-radius", 4)));
-		$this->chunksPerTick = (int) $this->server->getProperty("chunk-ticking.per-tick", 40);
+		$this->chunkTickRadius = min($this->server->getViewDistanceRadius(), max(1, (int) $this->server->getProperty("chunk-ticking.tick-radius", 16)));
+		$this->chunksPerTick = max(1, (int) $this->server->getProperty("chunk-ticking.per-tick", 256));
 		$this->chunkGenerationQueueSize = (int) $this->server->getProperty("chunk-generation.queue-size", 8);
 		$this->chunkPopulationQueueSize = (int) $this->server->getProperty("chunk-generation.population-queue-size", 2);
 		$this->chunkTickList = [];
@@ -991,8 +991,9 @@ class Level implements ChunkManager, Metadatable{
 		}
 
 		$chunksPerLoader = min(200, max(1, (int) ((($this->chunksPerTick - count($this->loaders)) / count($this->loaders)) + 0.5)));
-		$randRange = 3 + $chunksPerLoader / 30;
-		$randRange = (int) ($randRange > $this->chunkTickRadius ? $this->chunkTickRadius : $randRange);
+		// Sample the complete configured simulation radius. The per-tick
+		// budget controls how many chunks are processed, not the radius.
+		$randRange = $this->chunkTickRadius;
 
 		foreach($this->loaders as $loader){
 			$chunkX = $loader->getX() >> 4;
