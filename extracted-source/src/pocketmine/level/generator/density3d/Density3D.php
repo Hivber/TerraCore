@@ -670,12 +670,11 @@ class Density3D extends Generator{
         $continent = $climate["continentalness"];
         $continentalMass = $continent * 43.0;
 
-        // Broad uplift regions follow the same peaks field used by biome
-        // selection; 3D variation roughens the ridges through the volume.
-        // Keep the large-scale mountain envelope stable along Y. 3D
-        // mountain noise still perturbs it, but at a bounded amplitude so
-        // the density field cannot repeatedly switch between air and rock
-        // and create detached horizontal land shelves.
+        // Broad uplift regions follow the same climate fields used by biome
+        // selection. The mountain envelope is intentionally stable along Y;
+        // only the bounded detail field adds volumetric relief. This avoids
+        // high-amplitude vertical perturbations that can create detached
+        // horizontal shelves in the 128-block PE 0.14 world height.
         $mountainPotential = $climate["peaks"] * 0.76
             + $climate["peaksAndValleys"] * 0.24;
         $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
@@ -683,7 +682,7 @@ class Density3D extends Generator{
         $ridgeShape = pow(self::clamp(1.0 - abs($ridgeField), 0.0, 1.0), 2.05);
         $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
 
-        // Erosion is a shared geographic climate value with a 3D modifier.
+        // Erosion is a shared geographic climate value.
         $erosion = $climate["erosion"];
         $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
         $fineRelief = $detail * 2.0;
