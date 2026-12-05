@@ -129,6 +129,20 @@ foreach([
     }
 }
 
+$levelSource = file_get_contents($root . "/src/pocketmine/level/Level.php");
+$populationMethodStart = strpos($levelSource, "public function populateChunk(");
+$populationMethodEnd = strpos($levelSource, "public function generateChunk(", $populationMethodStart);
+$populationMethod = substr($levelSource, $populationMethodStart, $populationMethodEnd - $populationMethodStart);
+if(strpos($populationMethod, '$xx = -1; $xx <= 1; ++$xx') === false
+    or strpos($populationMethod, '$zz = -1; $zz <= 1; ++$zz') === false
+    or strpos($populationMethod, '$this->chunkPopulationLock[Level::chunkHash($x + $xx, $z + $zz)] = true') === false){
+    throw new RuntimeException("PopulationTask does not lock the full 3x3 chunk neighborhood");
+}
+if(strpos($densitySource, 'for($x = 1; $x <= 14; ++$x)') === false
+    or strpos($densitySource, 'for($z = 1; $z <= 14; ++$z)') === false){
+    throw new RuntimeException("Biome trees still use a wide artificial chunk-border margin");
+}
+
 $managerSource = file_get_contents($root . "/src/pocketmine/level/SimpleChunkManager.php");
 $registerTaskSource = file_get_contents($root . "/src/pocketmine/level/generator/GeneratorRegisterTask.php");
 $biomeSource = file_get_contents($root . "/src/pocketmine/level/generator/biome/Biome.php");
