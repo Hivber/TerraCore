@@ -386,27 +386,35 @@ class ServerModManager{
 	 */
 	public function disableAll(){
 		foreach(array_reverse($this->loadOrder) as $id){
-			if(!isset($this->instances[$id]) or !$this->instances[$id]["enabled"]){
+			if(!isset($this->instances[$id])){
 				continue;
 			}
 			try{
-				$this->instances[$id]["instance"]->onDisable($this->server);
-				$this->instances[$id]["enabled"] = false;
-				foreach($this->serviceOwners as $serviceId => $versions){
-					foreach($versions as $apiVersion => $ownerId){
-						if($ownerId === $id){
-							unset($this->serviceOwners[$serviceId][$apiVersion], $this->services[$serviceId][$apiVersion]);
-						}
-					}
-					if(count($this->serviceOwners[$serviceId]) === 0){
-						unset($this->serviceOwners[$serviceId], $this->services[$serviceId]);
-					}
+				if($this->instances[$id]["enabled"]){
+					$this->instances[$id]["instance"]->onDisable($this->server);
 				}
 			}catch(\Throwable $e){
 				$this->server->getLogger()->critical("[ServerMods] Disable failed for " . $id . ": " . $e->getMessage());
 				$this->server->getLogger()->logException($e);
+			}finally{
+				// Cleanup is mandatory even when onDisable() throws or a Mod failed
+				// partway through onLoad()/onEnable(). Do not retain stale services.
+				$this->instances[$id]["enabled"] = false;
+				$this->removeOwnedServices($id);
 			}
 		}
 		$this->enabled = false;
 	}
-}
+
+	private function removeOwnedServices($ownerModId){
+		foreach($this->serviceOwners as $serviceId => $versions){
+			foreach($versions as $apiVersion => $ownerId){
+				if($ownerId === $ownerModId){
+					unset($this->serviceOwners[$serviceId][$apiVersion], $this->services[$serviceId][$apiVersion]);
+				}
+			}
+			if(!isset($this->serviceOwners[$serviceId]) or count($this->serviceOwners[$serviceId]) === 0){
+				unset($this->serviceOwners[$serviceId], $this->services[$serviceId]);
+			}
+		}
+	}}
