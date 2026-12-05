@@ -413,3 +413,41 @@ The PHP plugin compatibility layer extracts PHAR entries into a hash-keyed cache
 - [ ] Verify PHP compatibility cache publication is atomic and all partial extraction paths are removed.
 - [ ] Add lifecycle tests for worker registration/unregistration failures and Mod enable rollback.
 - [ ] Finish entity update behavior test and remaining block update / lighting / collision review.
+
+
+## Ninth-pass public Bedrock / Java architecture comparison
+
+Additional public sources inspected directly:
+- Cloudburst Nukkit `AsyncChunkThread.java`
+- Cloudburst Nukkit `generator/Normal.java`
+- PowerNukkitX `ChunkGenerationManager.java` and `ChunkGenerationTask.java`
+- Minestom `GenerationUnit.java` and `Generator.java`
+
+### Cloudburst Nukkit: reuse buffers and separate serialization
+
+Cloudburst's current `Normal` generator reuses per-thread primitive float buffers through `ThreadLocal<float[]>` for depth, main, min-limit and max-limit noise regions, plus a reusable height map. It samples coarse 5x33x5 regions for the 16x128 chunk and interpolates between samples. This is a useful performance reference for PHP: avoid repeatedly allocating nested arrays and temporary objects inside hot voxel loops; use reusable packed numeric buffers where safe.
+
+Cloudburst's `AsyncChunkThread` uses a dedicated single-thread executor for chunk network serialization and returns completed payloads through a concurrent output queue. This illustrates that chunk generation and network serialization are distinct workloads and may have different optimal concurrency. It is not proof that one thread is optimal for TerraCore; it supports benchmarking separate generation and serialization pools.
+
+### PowerNukkitX: explicit generation state machine
+
+The inspected `ChunkGenerationManager` has explicit per-chunk generation states, pending and in-flight counters, state-specific requests, neighborhood dependencies, a compute-thread pool and low/high watermarks for refilling the queue. Lighting is represented as a generation task with an eight-neighbor dependency. This provides a much stronger model for coordinating terrain, population, lighting and neighbor readiness than the legacy pair of generation/population queues.
+
+For TerraCore, the adaptable principle is a stage/dependency state machine, not copying PNX's Java concurrency classes. The state machine must fit pthreads, the 128-block legacy chunk, provider lifecycle and old plugin events.
+
+### Minestom: region-oriented generation units
+
+Minestom's `GenerationUnit` describes an absolute 3D region, exposes a modifier for block/biome writes, supports forks and subdivision into independent units, and lets a generator fill a unit or a collection of units. This is a useful abstraction for a PHP 3D density pipeline: calculate a deterministic 3D region first, split independent work into chunk-safe units, and merge writes only when dependencies permit.
+
+### Bedrock reference scope
+
+Cloudburst Nukkit and PowerNukkitX are both public Bedrock-oriented server implementations, but their current branches target newer protocol/game eras. Their algorithms and architecture are references only. TerraCore must translate results into the exact PE 0.14.3 block IDs, metadata, biome representation, 128-height chunk layout and protocol packets. Modern block palettes, states or features cannot be emitted to the old client unless the old client already understands the exact vanilla representation.
+
+## Updated audit status
+
+- [x] Inspect Cloudburst Nukkit chunk serialization thread and modern Normal noise-buffer strategy.
+- [x] Inspect PowerNukkitX generation state machine and neighborhood dependency scheduling.
+- [x] Inspect Minestom region-based generation units and fork/subdivision model.
+- [ ] Compare Cloudburst/PocketMine/PNX biome and feature placement determinism in detail.
+- [ ] Design TerraCore stage graph and chunk-region data layout proposal.
+- [ ] Implement and benchmark a standalone 3D density prototype before replacing active worldgen.
