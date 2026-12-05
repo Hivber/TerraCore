@@ -7,7 +7,7 @@ $root = dirname(__DIR__);
 $holderSource = file_get_contents($root . "/src/pocketmine/entity/ai/AIHolder.php");
 
 foreach([
-    "public function hasLineOfSight(Entity $observer, Player $target) : bool",
+    'public function hasLineOfSight(Entity $observer, Player $target) : bool',
     '$observer->getLevel() !== $target->getLevel()',
     'if($distance > 48.0)',
     'if($steps > 192)',
