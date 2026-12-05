@@ -116,7 +116,7 @@ $setProperty($overlapLoader, "lastSector", 6);
 $overlapRejected = false;
 try{
     $method->invoke($overlapLoader);
-}catch(\\Throwable $e){
+}catch(\Throwable $e){
     $overlapRejected = strpos($e->getMessage(), "Overlapping region chunk sector allocation") !== false;
 }
 if(!$overlapRejected){
