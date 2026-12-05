@@ -56,4 +56,48 @@ if(fread($handle, $sectorSize) !== str_repeat("C", $sectorSize)){
 
 fclose($handle);
 @unlink($path);
+
+$shrinkPath = tempnam(sys_get_temp_dir(), "terracore-region-shrink-");
+$shrinkHandle = fopen($shrinkPath, "w+b");
+fwrite($shrinkHandle, str_repeat("\\0", $sectorSize * 2));
+$rawChunk = str_repeat("A", 5000);
+$weakCompressed = zlib_encode($rawChunk, ZLIB_ENCODING_DEFLATE, 0);
+$storedChunk = \\pocketmine\\utils\\Binary::writeInt(strlen($weakCompressed) + 1) . chr(2) . $weakCompressed;
+$oldSectorCount = (int) ceil(strlen($storedChunk) / $sectorSize);
+if($oldSectorCount !== 2){
+    throw new RuntimeException("Recompression shrink fixture must initially occupy two sectors");
+}
+fwrite($shrinkHandle, str_pad($storedChunk, $sectorSize * $oldSectorCount, "\\0", STR_PAD_RIGHT));
+fflush($shrinkHandle);
+$shrinkLoader = $reflection->newInstanceWithoutConstructor();
+$shrinkTable = array_fill(0, 1024, [0, 0, 0]);
+$shrinkTable[0] = [2, $oldSectorCount, time()];
+$setProperty = function($object, $name, $value) use ($reflection){
+    $property = $reflection->getProperty($name);
+    $property->setAccessible(true);
+    $property->setValue($object, $value);
+};
+$setProperty($shrinkLoader, "filePointer", $shrinkHandle);
+$setProperty($shrinkLoader, "locationTable", $shrinkTable);
+$setProperty($shrinkLoader, "lastSector", 3);
+$shrinkLoader->doSlowCleanUp();
+$shrinkTableProperty = $reflection->getProperty("locationTable");
+$shrinkTableProperty->setAccessible(true);
+$shrunkTable = $shrinkTableProperty->getValue($shrinkLoader);
+if($shrunkTable[0][1] !== 1){
+    throw new RuntimeException("Region allocation count was not reduced after recompression");
+}
+if(filesize($shrinkPath) !== $sectorSize * 3){
+    throw new RuntimeException("Unused sector was not reclaimed after recompression shrink");
+}
+fseek($shrinkHandle, $sectorSize * 2);
+$storedLength = \\pocketmine\\utils\\Binary::readInt(fread($shrinkHandle, 4));
+$compressionType = ord(fread($shrinkHandle, 1));
+$restoredChunk = zlib_decode(fread($shrinkHandle, $storedLength - 1));
+if($compressionType !== 2 or $restoredChunk !== $rawChunk){
+    throw new RuntimeException("Recompressed chunk data was not preserved");
+}
+fclose($shrinkHandle);
+@unlink($shrinkPath);
+
 echo "McRegion multi-sector compaction tests passed\n";
