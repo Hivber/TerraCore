@@ -418,7 +418,7 @@ class Server{
 	 * @return string
 	 */
 	public function getName() : string{
-		return "Genisys";
+		return "TerraCore";
 	}
 
 	/**
@@ -1914,21 +1914,18 @@ class Server{
 
 
 $this->aboutstring = "\n
-§3   ______              _                   
-§3  / ____/___   ____   (_)_____ __  __ _____
-§3 / / __ / _ \ / __ \ / // ___// / / // ___/
-§3/ /_/ //  __// / / // /(__  )/ /_/ /(__  ) 
-§3\____/ \___//_/ /_//_//____/ \__, //____/  
-§3                            /____/
-		   §5PocketMine-iTX §3Genisys §f是PocketMine-MP的分支, 创作者：§5iTX Technologies LLC§f.
-		   §f版本: §6" . $this->getPocketMineVersion() . "
-		   §f汉化版本§56.0！
-		   §f客户端支持版本: §d" . \pocketmine\MINECRAFT_VERSION . "
-		   §fhttps://github.com/iTXTech/Genisys上有最新的源代码
-		   §f赞助: http://pl.zxda.net/plugins/203.html
-		   §f如果你在免费使用本核心，希望你可以进入上面的链接捐赠给我们，这会成为我们前进的动力。
-		   §f翻译和优化：§2Xiaoao
-		\n";
+§b  _______                  _____                 
+§b /_  __/___  _________ ___/ ___/____  _____     
+§b  / / / __ \\/ ___/ __ `__ \\__ \\/ __ \\/ ___/     
+§b / / / /_/ / /  / / / / / /__/ / /_/ / /__       
+§b/_/  \\____/_/  /_/ /_/ /_/____/\\____/\\___/       
+§f
+§b  TerraCore §7| §fMinecraft PE 0.14.x Server
+§7  Core version: §f" . $this->getPocketMineVersion() . "
+§7  Codename: §f" . $this->getCodename() . "
+§7  Supported client: §f" . \\pocketmine\\MINECRAFT_VERSION . "
+§7  Project: §bhttps://github.com/Hivber/TerraCore
+\n";
 			$this->about();
 
 			$this->logger->info("正在加载 pocketmine.yml...");
@@ -1947,7 +1944,7 @@ $this->aboutstring = "\n
 				unset($this->propertyCache["settings.language"]);
 			}
 
-			$this->logger->info("正在加载 genisys.yml...");
+			$this->logger->info("正在加载 TerraCore 扩展配置...");
 
 			$lang = $this->getProperty("settings.language", BaseLang::FALLBACK_LANGUAGE);
 			if(file_exists($this->filePath . "src/pocketmine/resources/genisys_$lang.yml")){
@@ -2139,7 +2136,7 @@ $this->aboutstring = "\n
 			if($this->getAdvancedProperty("plugins", true) === true){
 				$this->pluginManager->loadPlugins($this->pluginPath);
 			}else{
-				$this->logger->info("插件加载已通过 genisys.yml 禁用。");
+				$this->logger->info("扩展配置中的插件加载开关已关闭。");
 			}
 
 			$this->updater = new AutoUpdater($this, $this->getProperty("auto-updater.host", "www.pocketmine.net"));
@@ -2243,7 +2240,7 @@ $this->aboutstring = "\n
 			}
 
 			if($cfgVer != $advVer){
-				$this->logger->notice("您的genisys.yml需要更新");
+				$this->logger->notice("TerraCore 扩展配置文件需要更新");
 				$this->logger->notice("当前版本: $advVer   最新版本: $cfgVer");
 			}
 
