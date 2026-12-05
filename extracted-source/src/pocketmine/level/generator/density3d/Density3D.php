@@ -22,6 +22,7 @@ use pocketmine\block\RedstoneOre;
 use pocketmine\block\Stone;
 use pocketmine\level\ChunkManager;
 use pocketmine\level\Level;
+use pocketmine\level\SimpleChunkManager;
 use pocketmine\level\generator\biome\Biome;
 use pocketmine\level\generator\Generator;
 use pocketmine\level\generator\noise\Perlin;
@@ -117,6 +118,30 @@ class Density3D extends Generator{
 
     private static function clamp($value, $minimum, $maximum){
         return max($minimum, min($maximum, $value));
+    }
+
+    /**
+     * Reads world-generation toggles consistently in synchronous Level
+     * generation and asynchronous SimpleChunkManager workers.
+     *
+     * @param string $option caves, ores or trees
+     */
+    private function isGenerationOptionEnabled($option, $default = true) : bool{
+        if($this->level instanceof Level){
+            $server = $this->level->getServer();
+            switch($option){
+                case "caves":
+                    return (bool) $server->generateCavesEnabled;
+                case "ores":
+                    return (bool) $server->generateOresEnabled;
+                case "trees":
+                    return (bool) $server->generateTreesEnabled;
+            }
+        }elseif($this->level instanceof SimpleChunkManager){
+            return $this->level->isGenerationOptionEnabled($option, $default);
+        }
+
+        return (bool) $default;
     }
 
     public function init(ChunkManager $level, Random $random){
@@ -594,7 +619,7 @@ class Density3D extends Generator{
      * because they happen to be below the global sea level.
      */
     private function isWaterAt($x, $y, $z, array $climate = null){
-        $generateCaves = ($this->level instanceof Level) && $this->level->getServer()->generateCavesEnabled;
+        $generateCaves = $this->isGenerationOptionEnabled("caves", false);
         if($generateCaves and $y >= 12 and $y <= 38){
             $chamber = $this->caveChamberNoise->noise3D($x, $y * 0.25, $z, true);
             $reservoir = $this->undergroundWaterNoise->noise3D($x, $y * 0.46, $z, true);
@@ -789,7 +814,7 @@ class Density3D extends Generator{
         $chunk = $this->level->getChunk($chunkX, $chunkZ);
         $baseX = $chunkX << 4;
         $baseZ = $chunkZ << 4;
-        $generateCaves = ($this->level instanceof Level) && $this->level->getServer()->generateCavesEnabled;
+        $generateCaves = $this->isGenerationOptionEnabled("caves", false);
 
         $climateSamples = [];
         $surfaceHeights = [];
@@ -867,7 +892,7 @@ class Density3D extends Generator{
         $this->random->setSeed(0x3d71a9b5 ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
 
         $this->undergroundPopulator->populate($this->level, $chunkX, $chunkZ, $this->random);
-        if(!($this->level instanceof Level) or $this->level->getServer()->generateOresEnabled){
+        if($this->isGenerationOptionEnabled("ores", true)){
             $this->orePopulator->populate($this->level, $chunkX, $chunkZ, $this->random);
         }
 
