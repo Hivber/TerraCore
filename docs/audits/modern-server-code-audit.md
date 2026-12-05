@@ -77,3 +77,57 @@ Only publicly accessible source and documentation may be used. Official Bedrock 
 - [ ] Compare relevant public modern Java/Bedrock implementations module by module.
 - [ ] Add reproducible performance and terrain-quality benchmarks.
 - [ ] Implement changes only after dependencies, compatibility and licensing are reviewed.
+
+
+## PowerNukkitX implementation comparison (public source reviewed)
+
+The following current public source files were inspected directly:
+- `DensityFunction.java`
+- `DensityCommon.java`
+- `GenerateStage.java`
+- `Normal.java`
+- `NormalTerrainStage.java`
+- `ChunkGenerationManager.java`
+
+### Density graph and evaluation
+
+PowerNukkitX exposes density operations as composable functions with `compute(context)`, `fillArray(output, contextProvider)`, and min/max bounds. It provides reusable composition operations such as add, multiply, clamp, map, range choice and spline. This is a better architectural separation than concentrating all climate, terrain, cave, water and surface logic in one large generator class.
+
+Its chunk cache is scoped to a chunk-generation pass: marker results and spline points are cached in a dedicated `ChunkCache`; the terrain stage clears it before sampling and releases it in a `finally` block. This is a useful lifecycle pattern to evaluate for TerraCore. It does not prove that TerraCore's current hydrology caches leak: TerraCore separately clears its generator-local hydrology caches during generator initialization and bounds individual cache sizes. Full worker reuse and eviction behavior still needs checking.
+
+The `fillArray` interface permits bulk evaluation, although the default `SimpleFunction` implementation loops over contexts. Therefore, the existence of a bulk API alone does not guarantee vectorized execution; TerraCore should benchmark actual bulk implementations rather than assume Java-style arrays automatically improve PHP throughput.
+
+### Terrain generation and solid connectivity
+
+PowerNukkitX's `NormalTerrainStage` samples 3D cells (4x4 horizontally by 8 blocks vertically in the inspected source), evaluates the terrain material at each voxel, and uses a cell queue with six-direction neighbor expansion. Mandatory cells cover sea-level and preliminary surface bounds; additional seeded cells allow the flood/connected-volume traversal to discover relevant regions.
+
+This is materially different from TerraCore's current one-column upward scan that stops at the first exterior air sample. The useful ideas to evaluate are:
+- coarse cell sampling and interpolation boundaries;
+- connectivity-aware volume traversal;
+- early rejection of cells using conservative bounds;
+- per-chunk density caches with deterministic cleanup;
+- aquifer decisions integrated into terrain material evaluation.
+
+These ideas require adaptation to a 16x16x128 PE 0.14 chunk and the old PHP ZTS/pthreads runtime. Copying the PNX Java implementation directly is neither necessary nor appropriate.
+
+### Generation pipeline and scheduling
+
+PowerNukkitX's `Normal` generator declares an explicit stage chain: terrain, biome map, surface data, surface overwrite, pregeneration features, generated state, population, chunk features, biome snow reconciliation, lighting, and finished state. Its `ChunkGenerationManager` tracks generation states, pending/in-flight work, stage dependencies and neighborhood demands, with a compute-thread executor and refill watermarks tied to worker parallelism.
+
+TerraCore currently has a much more compact legacy flow with separate generation/population queues and fixed queue limits. The next architectural comparison should trace every old queue and callback before considering a state machine; it must preserve the legacy API and avoid deadlocks around neighbor dependencies.
+
+### License review
+
+License files were checked at the referenced branches:
+- PowerNukkitX: GNU LGPL v3.
+- Cloudburst Nukkit: GNU GPL v3.
+- Minestom: Apache License 2.0.
+
+These licenses are not interchangeable. Any direct code reuse requires file-level provenance and compatibility review, especially for GPL material. The preferred TerraCore approach remains independent implementation from documented algorithms and observed behavior, with attribution and notices where required.
+
+## Next audit focus
+
+1. Trace the complete worker lifecycle: `ServerScheduler`, `AsyncPool`, worker registration, thread-store objects, task serialization, exception propagation and worker restart.
+2. Trace chunk providers and storage: region format, NBT/fast-binary conversion, compression, save/load and garbage collection.
+3. Trace RakLib/network batching and chunk send queues, then establish a baseline before adjusting queue sizes.
+4. Design a separate 3D density/cell prototype and behavioral tests before replacing the active generator.
