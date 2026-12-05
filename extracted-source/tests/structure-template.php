@@ -118,7 +118,7 @@ namespace{
         [$densitySource, $saplingSource, "Sapling"],
         [$densitySource, $blockSource, "Block"]
     ] as $check){
-        preg_match_all('/const\\\\s+([A-Z0-9_]+)\\\\s*=/', $check[1], $constantMatches);
+        preg_match_all('/const\\s+([A-Z0-9_]+)\\s*=/', $check[1], $constantMatches);
         $defined = array_fill_keys($constantMatches[1], true);
         preg_match_all('/' . $check[2] . '::([A-Z0-9_]+)/', $check[0], $referenceMatches);
         foreach(array_unique($referenceMatches[1]) as $constant){
