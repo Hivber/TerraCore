@@ -73,7 +73,7 @@ foreach([
     '$climate["peaksAndValleys"]',
     '$climateSamples[$x][$z]',
     '$this->getDensity($worldX, $y, $worldZ, $climate)',
-    '$this->isWaterAt($worldX, $y, $worldZ, $climate)',
+    '$this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)',
     "private function getTerrainSurfaceHeight",
     "private function applySurfaceRules",
     '$this->getTerrainSurfaceHeight($neighbor[2], $neighbor[3])',
