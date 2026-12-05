@@ -78,6 +78,7 @@ jobs:
           php extracted-source/tests/astar-pathfinder.php
           php extracted-source/tests/chunk-request-priority.php
           php extracted-source/tests/entity-ai-perception.php
+          php extracted-source/tests/ai-damage-scaling.php
           php extracted-source/tests/creature-update-lifecycle.php
           php extracted-source/tests/memory-manager-cache-policy.php
           php extracted-source/tests/inventory-transaction-revalidation.php

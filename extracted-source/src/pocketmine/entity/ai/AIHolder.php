@@ -314,33 +314,33 @@ class AIHolder{
 			case 1:
 				if($zoHealth <= 20 and $zoHealth >= 16){
 					return 2;
-				}elseif($zoHealth <= 11 and $zoHealth >= 15){
+				}elseif($zoHealth <= 15 and $zoHealth >= 11){
 					return 3;
-				}elseif($zoHealth <= 6 and $zoHealth >= 10){
+				}elseif($zoHealth <= 10 and $zoHealth >= 6){
 					return 3;
-				}elseif($zoHealth <= 1 and $zoHealth >= 5){
+				}elseif($zoHealth <= 5 and $zoHealth >= 1){
 					return 4;
 				}else return 5;
 				break;
 			case 2:
 				if($zoHealth <= 20 and $zoHealth >= 16){
 					return 3;
-				}elseif($zoHealth <= 11 and $zoHealth >= 15){
+				}elseif($zoHealth <= 15 and $zoHealth >= 11){
 					return 4;
-				}elseif($zoHealth <= 6 and $zoHealth >= 10){
+				}elseif($zoHealth <= 10 and $zoHealth >= 6){
 					return 5;
-				}elseif($zoHealth <= 1 and $zoHealth >= 5){
+				}elseif($zoHealth <= 5 and $zoHealth >= 1){
 					return 6;
 				}else return 7;
 				break;
 			case 3:
 				if($zoHealth <= 20 and $zoHealth >= 16){
 					return 4;
-				}elseif($zoHealth <= 11 and $zoHealth >= 15){
+				}elseif($zoHealth <= 15 and $zoHealth >= 11){
 					return 6;
-				}elseif($zoHealth <= 6 and $zoHealth >= 10){
+				}elseif($zoHealth <= 10 and $zoHealth >= 6){
 					return 7;
-				}elseif($zoHealth <= 1 and $zoHealth >= 5){
+				}elseif($zoHealth <= 5 and $zoHealth >= 1){
 					return 9;
 				}else return 10;
 				break;
@@ -357,33 +357,33 @@ class AIHolder{
 			case 1:
 				if($zoHealth <= 20 and $zoHealth >= 16){
 					return 2;
-				}elseif($zoHealth <= 11 and $zoHealth >= 15){
+				}elseif($zoHealth <= 15 and $zoHealth >= 11){
 					return 3;
-				}elseif($zoHealth <= 6 and $zoHealth >= 10){
+				}elseif($zoHealth <= 10 and $zoHealth >= 6){
 					return 3;
-				}elseif($zoHealth <= 1 and $zoHealth >= 5){
+				}elseif($zoHealth <= 5 and $zoHealth >= 1){
 					return 4;
 				}else return 5;
 				break;
 			case 2:
 				if($zoHealth <= 20 and $zoHealth >= 16){
 					return 3;
-				}elseif($zoHealth <= 11 and $zoHealth >= 15){
+				}elseif($zoHealth <= 15 and $zoHealth >= 11){
 					return 4;
-				}elseif($zoHealth <= 6 and $zoHealth >= 10){
+				}elseif($zoHealth <= 10 and $zoHealth >= 6){
 					return 5;
-				}elseif($zoHealth <= 1 and $zoHealth >= 5){
+				}elseif($zoHealth <= 5 and $zoHealth >= 1){
 					return 6;
 				}else return 7;
 				break;
 			case 3:
 				if($zoHealth <= 20 and $zoHealth >= 16){
 					return 4;
-				}elseif($zoHealth <= 11 and $zoHealth >= 15){
+				}elseif($zoHealth <= 15 and $zoHealth >= 11){
 					return 6;
-				}elseif($zoHealth <= 6 and $zoHealth >= 10){
+				}elseif($zoHealth <= 10 and $zoHealth >= 6){
 					return 7;
-				}elseif($zoHealth <= 1 and $zoHealth >= 5){
+				}elseif($zoHealth <= 5 and $zoHealth >= 1){
 					return 9;
 				}else return 10;
 				break;
