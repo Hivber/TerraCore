@@ -286,6 +286,12 @@ class Density3D extends Generator{
             + $fineRelief
             - $weathering;
 
+        // Continental shelves descend gradually into deep ocean basins.
+        // This creates shallow coastal shelves and deeper offshore floors.
+        $oceanStrength = self::clamp((-0.025 - $continent) / 0.52, 0.0, 1.0);
+        $oceanDepthProfile = self::clamp((91.0 - $y) / 34.0, 0.0, 1.0);
+        $density -= $oceanStrength * (18.0 + 34.0 * $oceanStrength) * $oceanDepthProfile;
+
         // Incised river valleys widen toward their lower banks and beds.
         $riverStrength = $this->getRiverStrength($sampleX, $y, $sampleZ);
         $riverDepthProfile = self::clamp((75.0 - $y) / 22.0, 0.0, 1.0);
@@ -447,6 +453,32 @@ class Density3D extends Generator{
         }
 
         $this->groundCover->populate($this->level, $chunkX, $chunkZ, $this->random);
+
+        // Add a climate- and elevation-dependent snow line using vanilla blocks.
+        for($x = 0; $x < 16; ++$x){
+            for($z = 0; $z < 16; ++$z){
+                $worldX = $baseX + $x;
+                $worldZ = $baseZ + $z;
+                $temperature = self::clamp(
+                    0.50 + $this->temperatureNoise->noise2D($worldX, $worldZ, true) * 0.34,
+                    0.0, 1.0
+                );
+                if($temperature > 0.38){
+                    continue;
+                }
+
+                for($y = 126; $y > 1; --$y){
+                    $topId = $chunk->getBlockId($x, $y, $z);
+                    if($topId === Block::AIR or Block::get($topId)->isTransparent()){
+                        continue;
+                    }
+                    if($y >= 92 and $chunk->getBlockId($x, $y + 1, $z) === Block::AIR){
+                        $chunk->setBlockId($x, $y + 1, $z, Block::SNOW_LAYER);
+                    }
+                    break;
+                }
+            }
+        }
     }
 
     public function populateChunk($chunkX, $chunkZ){
