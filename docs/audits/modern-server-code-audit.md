@@ -372,7 +372,7 @@ The experimental PHP compatibility startup path deliberately aborts startup when
 ## Updated audit status
 
 - [x] Inspect entity inheritance and update dispatch, skylight generation, plugin event dispatch.
-- [ ] Add a focused test for duplicate Creature base ticking and movement updates.
+- [x] Add a focused test for duplicate Creature base ticking and movement updates.
 - [ ] Complete plugin compatibility cache extraction, validation and rollback review.
 - [ ] Complete ServerMod dependency ordering, service registry and shutdown rollback review.
 - [ ] Inspect all density/hydrology cache bounds and feature placement across chunk boundaries.
@@ -412,7 +412,7 @@ The PHP plugin compatibility layer extracts PHAR entries into a hash-keyed cache
 - [x] Inspect PHP plugin compatibility archive path checks, expansion cap and parser strategy.
 - [ ] Verify PHP compatibility cache publication is atomic and all partial extraction paths are removed.
 - [ ] Add lifecycle tests for worker registration/unregistration failures and Mod enable rollback.
-- [ ] Finish entity update behavior test and remaining block update / lighting / collision review.
+- [x] Add focused Creature base-tick and movement-update regression test.\n- [ ] Finish remaining block update / lighting / collision review.
 
 
 ## Ninth-pass public Bedrock / Java architecture comparison
@@ -451,3 +451,26 @@ Cloudburst Nukkit and PowerNukkitX are both public Bedrock-oriented server imple
 - [ ] Compare Cloudburst/PocketMine/PNX biome and feature placement determinism in detail.
 - [ ] Design TerraCore stage graph and chunk-region data layout proposal.
 - [ ] Implement and benchmark a standalone 3D density prototype before replacing active worldgen.
+
+
+## Tenth-pass confirmed fixes and branch wiring
+
+### Creature update lifecycle
+
+The previous `Creature::onUpdate()` called `parent::entityBaseTick()` and then `parent::onUpdate()`. The latter resolves to `Entity::onUpdate()`, which itself calls the dynamically dispatched `entityBaseTick()` and `updateMovement()`. This caused duplicate base ticking and, for non-Human creatures, duplicate movement-update checks in one scheduled update.
+
+Fixed in the current branch: removed the redundant direct base-tick and movement-update calls. Physics movement remains in Creature; Entity::onUpdate now owns the single base tick and movement packet update. Added `tests/creature-update-lifecycle.php`, which asserts one physics move, one base tick and one movement update.
+
+### MemoryManager chunk-cache policy
+
+The manager read `memory.world-caches.disable-chunk-cache` into `$chunkCache`, but `canUseChunkCache()` ignored it and only checked low-memory state. This meant the explicit disable option did not disable Level's serialized chunk payload cache during normal operation.
+
+Fixed in the current branch: `canUseChunkCache()` now requires both that the configured disable flag is false and that the low-memory policy permits caching. Added `tests/memory-manager-cache-policy.php` for the enabled, explicitly disabled and low-memory combinations.
+
+### Server Mod Loader integration state
+
+The active `Server.php` startup path constructs `ServerModManager` and calls `loadAll()` only when `experimental.mods` is enabled. Exceptions are logged and converted to a startup-aborting exception. Shutdown calls `disableAll()`. This confirms that the loader is wired, not merely a standalone class. The README and branch-state reconciliation have been corrected to describe the actual default-off experimental loader.
+
+### Remaining caveats
+
+The new focused tests are wired into `.github/workflows/build-grassmc.yml`; the current commit must still pass the complete PHP 7.2 build workflow. These tests validate the targeted call counts and cache policy but do not replace live mob simulation, plugin compatibility failure injection, Mod rollback scenarios or PE 0.14.3 client testing.

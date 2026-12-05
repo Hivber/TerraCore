@@ -8,33 +8,36 @@ Date: 2026-12-06
 
 The living source audit records code paths and architectural findings. It must not be read as a declaration that every inspected subsystem is wired into the shipped runtime or enabled by default. The branch README is an explicit statement of supported and exposed functionality and must be reconciled with code-level findings before a feature is reported as available.
 
-## Verified public feature state in README.md
+## Verified branch behavior from source and configuration
 
-The branch README currently states:
+The source tree is under `extracted-source/`; the root repository does not contain a top-level `src/` directory. All subsequent file references must use the extracted-source prefix.
 
-- The original Normal generator remains the default.
-- Realistic continuous-height terrain is experimental and disabled by default.
-- Density3D is a first-stage experimental prototype and disabled by default.
-- Density3D still lacks complete 3D hydrology; caves, surface detail, performance and chunk continuity require in-game testing.
-- The plugin system retains the original Genisys/PocketMine mechanism.
-- `mods: true/false` is only a reserved configuration option; the core currently has no Mod Loader and does not load Mods.
-- CI success is not equivalent to PE 0.14.3 client/gameplay acceptance.
+Verified from the current source branch:
 
-These are the supported feature claims until source wiring and runtime tests demonstrate otherwise.
+- `Server::generateLevel()` selects `density3d` when no generator is explicitly supplied and the configured level type is `DEFAULT`. Existing worlds and explicitly selected generators are not changed by this default selection.
+- `Server` registers `Density3D` and `Normal` as generator implementations. Normal remains available as an explicit compatibility option.
+- Density3D evaluates a 3D density function per voxel in absolute X/Y/Z coordinates, uses 3D cave and geological noise, and has aquifer pressure/barrier/reservoir fields. Broad continentalness, mountain envelope, erosion, river/lake strengths and climate/biome selection still use horizontal climate/hydrology samples. Its current surface-body scan stops density evaluation after the first exterior air cell in each X/Z column to prevent detached density shelves.
+- `experimental.yml` does not expose a Density3D enable/disable flag. The `newterrain` entry is a compatibility placeholder and does not choose the generator.
+- `ServerModManager` is imported, instantiated and invoked during startup only when `experimental.mods: true`; failures are logged and abort startup. It is not merely a disconnected class.
+- The independent Server Mod Loader is therefore implemented and wired, but remains disabled by default. Server Mods execute trusted PHP with server-process privileges and are not sandboxed.
+- The original PHP plugin loader remains active. The optional PHP compatibility layer is separately gated by `experimental.php-plugin-compatibility`.
+- CI success remains distinct from real PE 0.14.3 client/gameplay acceptance.
 
-## Reconciliation rules for subsequent audits
+## Reconciliation rules
 
-1. Distinguish **code exists**, **startup wiring exists**, **configuration exposes it**, **feature is enabled**, and **real-client behavior is verified**. These are separate states.
-2. A prior static review of `ServerModManager.php` or related classes does not by itself prove that a Mod Loader is connected to the active startup path. The README currently says it is not available; verify entry-point registration, configuration gating, load invocation and shutdown handling before changing that statement.
-3. A Density3D implementation or its 3D noise functions do not prove a complete 3D density-volume terrain model. Keep its current status as an experimental first-stage prototype until behavioral tests demonstrate density continuity, fluid behavior, cave connectivity, chunk-border determinism and acceptable generation cost.
-4. Do not describe the experimental Realistic generator or Density3D as production-ready based on CI alone.
-5. Preserve the PE 0.14.x compatibility boundary: 128-block world height, legacy block/item/biome/entity identifiers and packets understood by the original client.
+1. Distinguish **class exists**, **startup wiring exists**, **configuration exposes it**, **default selection/enabling**, and **real-client behavior verified**.
+2. Do not call Density3D a pure 3D noise-only terrain model: macro climate and hydrology inputs are horizontal fields, while the terrain density and cave/aquifer/geology sampling are 3D.
+3. Do not claim that Density3D permits arbitrary floating density islands; current generation deliberately keeps a continuous surface body per X/Z column.
+4. Do not describe Realistic as an available generator; the current branch registers Normal and Density3D, and the build workflow explicitly rejects the old Realistic implementation.
+5. Preserve PE 0.14.x compatibility: 128-block world height, legacy block/item/biome/entity identifiers and packets understood by the original client.
+6. CI does not establish client-side visual correctness, long-run chunk continuity or performance on the user's Termux device.
 
 ## Required next source-level checks
 
-- Trace the actual server entry point and configuration bootstrap to determine whether any Mod manager classes are registered or invoked.
-- Trace Density3D registration, selection and fallback paths; confirm that the default remains Normal and that existing worlds are not silently switched.
-- Inspect the source tree at the current branch head before relying on paths or findings from an earlier audited revision.
-- Add behavior-level tests and real PE 0.14.3 client verification before promoting any experimental feature status.
+- Continue Density3D biome/feature determinism and cross-chunk structure placement review.
+- Complete PHP plugin compatibility cache publication/failure-path review and add failure-injection tests.
+- Complete Server Mod lifecycle failure rollback tests, including failures during onLoad and onEnable.
+- Continue Level block update, lighting, collision and AI hot-path review.
+- Benchmark generation, population, lighting, serialization and disk persistence separately before changing concurrency or queue limits.
 
 This note is a state reconciliation, not a claim that the remaining source audit or runtime validation is complete.
