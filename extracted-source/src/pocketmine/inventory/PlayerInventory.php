@@ -77,16 +77,46 @@ class PlayerInventory extends BaseInventory{
 		return $this->itemInHandIndex;
 	}
 
-	public function setHeldItemIndex($index){
+	/**
+	 * Sets the selected hotbar index.
+	 *
+	 * Optional slot mapping follows the Genisys PE protocol behaviour. The raw
+	 * client slot is converted from protocol inventory coordinates (9..44) to
+	 * the server inventory index. Omitting the optional arguments preserves the
+	 * legacy TerraCore/PocketMine API behaviour.
+	 *
+	 * @param int      $index
+	 * @param bool     $sendToHolder
+	 * @param int|null $slotMapping
+	 */
+	public function setHeldItemIndex($index, $sendToHolder = true, $slotMapping = null){
+		if($slotMapping !== null){
+			$slotMapping -= $this->getHotbarSize();
+		}
 		if($index >= 0 and $index < $this->getHotbarSize()){
 			$this->itemInHandIndex = $index;
-			/*
-			if($this->getHolder() instanceof Player){
+			if($slotMapping !== null){
+				if($slotMapping < 0 or $slotMapping >= $this->getSize()){
+					$slotMapping = -1;
+				}
+				$item = $this->getItem($slotMapping);
+				if($this->getHolder() instanceof Player){
+					Server::getInstance()->getPluginManager()->callEvent($ev = new PlayerItemHeldEvent($this->getHolder(), $item, $slotMapping, $index));
+					if($ev->isCancelled()){
+						$this->sendHeldItem($this->getHolder());
+						$this->sendContents($this->getHolder());
+						return;
+					}
+				}
+				if(($key = array_search($slotMapping, $this->hotbar)) !== false and $slotMapping !== -1){
+					$this->hotbar[$key] = $this->hotbar[$this->itemInHandIndex];
+				}
+				$this->hotbar[$this->itemInHandIndex] = $slotMapping;
+			}
+			$this->sendHeldItem($this->getHolder()->getViewers());
+			if($sendToHolder){
 				$this->sendHeldItem($this->getHolder());
 			}
-
-			$this->sendHeldItem($this->getHolder()->getViewers());
-			*/
 		}
 	}
 
