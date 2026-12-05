@@ -113,9 +113,11 @@ class PlayerInventory extends BaseInventory{
 				}
 				$this->hotbar[$this->itemInHandIndex] = $slotMapping;
 			}
-			$this->sendHeldItem($this->getHolder()->getViewers());
-			if($sendToHolder){
-				$this->sendHeldItem($this->getHolder());
+			if($slotMapping !== null){
+				$this->sendHeldItem($this->getHolder()->getViewers());
+				if($sendToHolder){
+					$this->sendHeldItem($this->getHolder());
+				}
 			}
 		}
 	}
