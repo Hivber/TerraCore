@@ -436,11 +436,52 @@ class Density3D extends Generator{
                 $endZ = ($riverCellZ + $direction[1]) * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
 
                 $width = 0.90 + min(2.60, sqrt(max(0.0, $accumulation - 4.0)) * 0.55);
+                $startHeight = $this->getHydrologyBaseHeight($riverCellX, $riverCellZ);
+                $endCellX = $riverCellX + $direction[0];
+                $endCellZ = $riverCellZ + $direction[1];
+                $endHeight = $this->getHydrologyBaseHeight($endCellX, $endCellZ);
+                $isRiverMouth = $startHeight > self::WATER_HEIGHT and $endHeight < self::WATER_HEIGHT;
+
+                // Confluences carry more water. At the coast, the channel
+                // widens and fans into two short distributaries on submerged
+                // cells, producing a small delta without inventing blocks.
+                if($isRiverMouth and $accumulation >= 8.0){
+                    $width += min(1.8, sqrt($accumulation) * 0.30);
+                }
+
                 $distance = $this->getSegmentDistance($x, $z, $startX, $startZ, $endX, $endZ);
+                $flowFactor = self::clamp(($accumulation - 3.0) / 8.0, 0.45, 1.0);
                 if($distance < $width){
                     $falloff = 1.0 - ($distance / $width);
-                    $flowFactor = self::clamp(($accumulation - 3.0) / 8.0, 0.45, 1.0);
                     $bestStrength = max($bestStrength, $falloff * $flowFactor);
+                }
+
+                if($isRiverMouth and $accumulation >= 8.0){
+                    $perpendicularX = -$direction[1];
+                    $perpendicularZ = $direction[0];
+                    foreach([-1, 1] as $side){
+                        $branchCellX = $endCellX + $perpendicularX * $side;
+                        $branchCellZ = $endCellZ + $perpendicularZ * $side;
+                        if($this->getHydrologyBaseHeight($branchCellX, $branchCellZ) >= self::WATER_HEIGHT + 2.0){
+                            continue;
+                        }
+
+                        $branchEndX = $branchCellX * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+                        $branchEndZ = $branchCellZ * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+                        $branchWidth = max(0.75, $width * 0.28);
+                        $branchDistance = $this->getSegmentDistance(
+                            $x,
+                            $z,
+                            $endX,
+                            $endZ,
+                            $branchEndX,
+                            $branchEndZ
+                        );
+                        if($branchDistance < $branchWidth){
+                            $branchFalloff = 1.0 - ($branchDistance / $branchWidth);
+                            $bestStrength = max($bestStrength, $branchFalloff * $flowFactor * 0.72);
+                        }
+                    }
                 }
             }
         }
