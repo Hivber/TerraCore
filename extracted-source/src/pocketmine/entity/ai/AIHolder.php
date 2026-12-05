@@ -528,6 +528,70 @@ class AIHolder{
 		return true;
 	}
 
+	/**
+	 * Selects the closest visible target first, then briefly remembers the
+	 * last player actually seen by the mob. If memory expires and all current
+	 * candidates remain occluded, preserve the legacy nearest-player fallback.
+	 *
+	 * @return Player|false
+	 */
+	public function selectHostileTarget(Entity $observer, $range, array &$state, $memorySeconds = 2.5){
+		$position = new Vector3($observer->getX(), $observer->getY(), $observer->getZ());
+		$nearestHatred = false;
+		$nearestDistance = PHP_INT_MAX;
+		$visibleHatred = false;
+		$visibleDistance = PHP_INT_MAX;
+		$rememberedHatred = false;
+		$rememberedDistance = PHP_INT_MAX;
+		$rememberedName = isset($state["lastSeenTarget"]) ? $state["lastSeenTarget"] : null;
+
+		foreach($observer->getViewers() as $player){
+			if(!($player instanceof Player)){
+				continue;
+			}
+
+			$candidateDistance = $player->distance($position);
+			if($candidateDistance > $range){
+				continue;
+			}
+
+			if($candidateDistance < $nearestDistance){
+				$nearestHatred = $player;
+				$nearestDistance = $candidateDistance;
+			}
+
+			if($rememberedName !== null and $player->getName() === $rememberedName
+				and $candidateDistance < $rememberedDistance){
+				$rememberedHatred = $player;
+				$rememberedDistance = $candidateDistance;
+			}
+
+			if($candidateDistance < $visibleDistance and $this->hasLineOfSight($observer, $player)){
+				$visibleHatred = $player;
+				$visibleDistance = $candidateDistance;
+			}
+		}
+
+		$now = microtime(true);
+		if($visibleHatred instanceof Player){
+			$state["lastSeenTarget"] = $visibleHatred->getName();
+			$state["lastSeenAt"] = $now;
+			return $visibleHatred;
+		}
+
+		if($rememberedHatred instanceof Player and isset($state["lastSeenAt"])
+			and ($now - $state["lastSeenAt"]) <= max(0.0, (float) $memorySeconds)){
+			return $rememberedHatred;
+		}
+
+		if(isset($state["lastSeenAt"]) and ($now - $state["lastSeenAt"]) > max(0.0, (float) $memorySeconds)){
+			unset($state["lastSeenTarget"], $state["lastSeenAt"]);
+		}
+
+		return $nearestHatred instanceof Player ? $nearestHatred : false;
+	}
+
+
 	public function willMove(Entity $entity){
 		foreach($entity->getViewers() as $viewer){
 			if($entity->distance($viewer->getLocation()) <= 32) return true;
