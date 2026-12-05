@@ -500,3 +500,12 @@ A concrete storage corruption defect was found in `RegionLoader::cleanGarbage()`
 The cleanup routine now builds a sorted list of complete chunk allocations, validates bounds and overlap, copies the full allocated sector range when moving a chunk, updates the location table once per chunk, updates `lastSector`, and truncates at the correct final sector. Empty/invalid zero-length entries are removed before decompression. When slow cleanup recompression requires more sectors than before, the location table's sector count is now updated together with its new start offset.
 
 Added `tests/mcregion-compaction.php` to construct a fragmented region containing a two-sector chunk followed by a one-sector chunk, run compaction, and verify both multi-sector payload preservation and the relocated chunk. The test is included in the PHP 7.2 CI workflow.
+
+
+## Thirteenth-pass world-generation random stream determinism
+
+The current Density3D generator reseeds its per-worker `Random` instance from world seed and chunk coordinates before terrain generation and population. A source scan of the standard populators found two exceptions: `Flower::populate()` chose flower types with global `mt_rand()`, and `NetherLava` used global `mt_rand()` both for feature occurrence and lava spread decisions. Those calls bypassed the per-chunk random stream, making results depend on process-global RNG state and undermining reproducible chunk generation.
+
+Fixed both populators to use the supplied seeded `Random` object. NetherLava retains the active Random instance for recursive lava spread within the same population call. Added `tests/populator-determinism.php` and included it in the PHP 7.2 CI workflow; it rejects remaining global RNG calls in these two paths and checks repeatable seeded streams.
+
+This pass did not establish that every random call across all server subsystems must be deterministic: runtime random ticking, mob AI and gameplay randomness are intentionally separate from world-generation population.

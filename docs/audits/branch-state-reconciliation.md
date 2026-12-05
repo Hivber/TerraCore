@@ -34,7 +34,7 @@ Verified from the current source branch:
 
 ## Required next source-level checks
 
-- Continue Density3D biome/feature determinism and cross-chunk structure placement review.
+- Continue Density3D biome/feature determinism and cross-chunk structure placement review; Flower and NetherLava now use the chunk-seeded Random stream instead of global mt_rand.
 - Complete PHP plugin compatibility cache publication/failure-path review and add failure-injection tests.
 - Complete Server Mod lifecycle failure rollback tests, including failures during onLoad and onEnable; onLoad failure and onEnable/onDisable failure cleanup are now covered by rollback tests.
 - Continue Level block update, lighting, collision and AI hot-path review; McRegion multi-sector compaction corruption is now fixed and regression-tested.
