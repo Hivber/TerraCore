@@ -107,9 +107,44 @@ if(strpos($riverMethod, '$this->riverNoise') !== false or strpos($riverMethod, '
     throw new RuntimeException("River strength still depends on decorative Perlin channel fields");
 }
 
+foreach([
+    'private function getColumnSurface',
+    'private function getBiomeTreeType',
+    'private function populateBiomeTrees',
+    'private function populateBiomePlants',
+    '$chunk->getBiomeId($x, $z)',
+    'Biome::getBiome($dominantBiomeId)->populateChunk($this->level, $chunkX, $chunkZ, $this->random, true)',
+    'ObjectTree::growTree(',
+    'Sapling::SPRUCE',
+    'Sapling::BIRCH',
+    'Sapling::JUNGLE',
+    'Block::TALL_GRASS',
+    'Block::DEAD_BUSH',
+    'Block::CACTUS',
+    'Block::SUGARCANE_BLOCK',
+    '$baseX + $x + $direction[0]'
+] as $required){
+    if(strpos($densitySource, $required) === false){
+        throw new RuntimeException("Per-column biome population is missing: " . $required);
+    }
+}
+
 $managerSource = file_get_contents($root . "/src/pocketmine/level/SimpleChunkManager.php");
 $registerTaskSource = file_get_contents($root . "/src/pocketmine/level/generator/GeneratorRegisterTask.php");
 $biomeSource = file_get_contents($root . "/src/pocketmine/level/generator/biome/Biome.php");
+foreach([
+    'public function populateChunk(ChunkManager $level, $chunkX, $chunkZ, Random $random, $skipSurfaceFeatures = false)',
+    'if($skipSurfaceFeatures and in_array(get_class($populator), $surfaceFeatureClasses, true))',
+    'Tree::class',
+    'Flower::class',
+    'pocketmine\\level\\generator\\populator\\TallGrass',
+    'pocketmine\\level\\generator\\populator\\Cactus'
+] as $required){
+    if(strpos($biomeSource, $required) === false){
+        throw new RuntimeException("Biome surface-feature filtering is missing: " . $required);
+    }
+}
+
 
 foreach([
     [$managerSource, "public function isGenerationOptionEnabled", "Worker chunk manager has no generation-option accessor"],
