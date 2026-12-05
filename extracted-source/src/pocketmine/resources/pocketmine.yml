@@ -47,7 +47,7 @@ memory:
 
  max-chunks:
   # 每位玩家允许加载的区块上限；会覆盖 chunk-sending.max-chunks。
-  trigger-limit: 28
+  trigger-limit: 1089
   # 达到上限时是否回收区块。
   trigger-chunk-collect: true
   # 低内存时是否触发区块回收。
@@ -100,7 +100,8 @@ chunk-sending:
  cache-chunks: true
 
 chunk-ticking:
- # 每 Tick 最多抽样处理的区块数量；配合 16 区块模拟半径使用。
+ # 旧版兼容预算字段；正数允许区块 Tick，0 可关闭区块 Tick。
+ # 现在按模拟半径处理范围内全部已加载区块，不再用该值随机抽样。
  per-tick: 256
  # 玩家周围参与随机 Tick/实体更新调度的模拟半径，单位为区块。
  tick-radius: 16
