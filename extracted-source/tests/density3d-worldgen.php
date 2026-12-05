@@ -83,11 +83,28 @@ foreach([
     '$climate["humidity"] < 0.25',
     'Biome::BEACH',
     'Block::GRAVEL',
-    'Block::STONE'
+    'Block::STONE',
+    'const HYDROLOGY_CELL_SIZE = 8',
+    'private function getHydrologyBaseHeight',
+    'private function getHydrologyFlowDirection',
+    'private function getHydrologyAccumulation',
+    'private function getRiverHorizontalStrength',
+    'floor($x / self::HYDROLOGY_CELL_SIZE)',
+    'floor($z / self::HYDROLOGY_CELL_SIZE)',
+    '$this->getRiverStrength($worldX, self::WATER_HEIGHT, $worldZ)',
+    '$climate["riverStrength"] > 0.58',
+    '$climate["riverStrength"] * self::clamp((100.0 - $y) / 38.0, 0.0, 1.0)'
 ] as $required){
     if(strpos($densitySource, $required) === false){
         throw new RuntimeException("Shared climate / 3D density integration is missing: " . $required);
     }
 }
 
-echo "Density3D climate and deterministic-noise regression checks passed" . PHP_EOL;
+$riverMethodStart = strpos($densitySource, "private function getRiverStrength");
+$riverMethodEnd = strpos($densitySource, "private function getLakeStrength", $riverMethodStart);
+$riverMethod = substr($densitySource, $riverMethodStart, $riverMethodEnd - $riverMethodStart);
+if(strpos($riverMethod, '$this->riverNoise') !== false or strpos($riverMethod, '$this->riverBranchNoise') !== false){
+    throw new RuntimeException("River strength still depends on decorative Perlin channel fields");
+}
+
+echo "Density3D climate, D8 hydrology and deterministic-noise regression checks passed" . PHP_EOL;
