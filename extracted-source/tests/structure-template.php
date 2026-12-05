@@ -8,6 +8,9 @@ namespace pocketmine\block{
     class Block{
         const SANDSTONE = 24;
         const STILL_WATER = 9;
+        const MOSS_STONE = 48;
+        const COBBLESTONE = 4;
+        const TORCH = 50;
     }
 }
 
@@ -22,6 +25,12 @@ namespace{
     if($template->getSizeX() !== 5 or $template->getSizeY() !== 5
         or $template->getSizeZ() !== 5 or $template->getBlockCount() !== 74){
         throw new RuntimeException("Desert well template dimensions or block count changed unexpectedly");
+    }
+
+    $ruin = VanillaStructureTemplates::mossyRuin();
+    if($ruin->getSizeX() !== 5 or $ruin->getSizeY() !== 3
+        or $ruin->getSizeZ() !== 5 or $ruin->getBlockCount() !== 38){
+        throw new RuntimeException("Mossy ruin template dimensions or block count changed unexpectedly");
     }
 
     for($rotation = 0; $rotation < 4; ++$rotation){
@@ -80,7 +89,7 @@ namespace{
         }
     }
 
-    foreach(["Block::SANDSTONE", "Block::STILL_WATER", "new StructureTemplate(5, 5, 5, $blocks)"] as $required){
+    foreach(["Block::SANDSTONE", "Block::STILL_WATER", "Block::MOSS_STONE", "Block::COBBLESTONE", "Block::TORCH", "new StructureTemplate(5, 5, 5, $blocks)", "new StructureTemplate(5, 3, 5, $blocks)"] as $required){
         if(strpos($vanillaTemplateSource, $required) === false){
             throw new RuntimeException("Legacy desert well template is missing: " . $required);
         }
@@ -89,6 +98,8 @@ namespace{
     foreach([
         "private function populateBiomeStructures",
         "VanillaStructureTemplates::desertWell()",
+        "private function populateForestRuin",
+        "VanillaStructureTemplates::mossyRuin()",
         '$surface[1] !== Block::SAND',
         '$surface[0] !== $surfaceY',
         '$this->populateBiomeStructures($chunk, $chunkX, $chunkZ)'
