@@ -123,8 +123,8 @@ if(substr_count($caveMethod, "->noise3D(") !== 4){
 $generationStart = strpos($densitySource, "public function generateChunk(");
 $generationEnd = strpos($densitySource, "private function getColumnSurface", $generationStart);
 $generationMethod = substr($densitySource, $generationStart, $generationEnd - $generationStart);
-if(strpos($generationMethod, "if(($y & 3) === 1)") === false
-    or strpos($generationMethod, "elseif($y <= self::WATER_HEIGHT and $this->isWaterAt") === false){
+if(strpos($generationMethod, 'if(($y & 3) === 1)') === false
+    or strpos($generationMethod, 'elseif($y <= self::WATER_HEIGHT and $this->isWaterAt') === false){
     throw new RuntimeException("Generation must cache low-frequency rock strata and retain below-sea-level water fill");
 }
 
