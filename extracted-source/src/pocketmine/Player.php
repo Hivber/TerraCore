@@ -2668,6 +2668,14 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 					break;
 				}
 
+				// Optional Windows 10 Edition compatibility: use the Genisys
+				// hotbar mapping semantics. Keep the legacy PE 0.14 path untouched
+				// unless the operator explicitly enables the experimental switch.
+				if($this->server->isExperimentalFeatureEnabled("windows10-client-compatibility")){
+					$this->inventory->setHeldItemIndex($packet->selectedSlot, false, $packet->slot);
+					break;
+				}
+
 				if($packet->slot === 0x28 or $packet->slot === 0 or $packet->slot === 255){ //0 for 0.8.0 compatibility
 					$packet->slot = -1; //Air
 				}else{
