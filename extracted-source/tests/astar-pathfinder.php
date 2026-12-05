@@ -90,6 +90,25 @@ foreach([
     }
 }
 
+foreach([
+    "public static function getWanderWaypoint",
+    "self::getNextWaypoint($level, $from, $goal, $state, $maxNodes, $maxDistance)"
+] as $required){
+    if(strpos($navigatorSource, $required) === false){
+        throw new RuntimeException("Passive mob wander navigation is missing: " . $required);
+    }
+}
+
+foreach(["CowAI.php", "ChickenAI.php"] as $aiFile){
+    $aiSource = file_get_contents(dirname(__DIR__) . "/src/pocketmine/entity/ai/" . $aiFile);
+    if(strpos($aiSource, "MobNavigator::getWanderWaypoint") === false){
+        throw new RuntimeException($aiFile . " is not connected to A* wander navigation");
+    }
+    if(strpos($aiSource, "ifjump(") === false){
+        throw new RuntimeException($aiFile . " lost its legacy movement fallback");
+    }
+}
+
 foreach(["ZombieAI.php", "SkeletonAI.php", "CreeperAI.php"] as $aiFile){
     $aiSource = file_get_contents(dirname(__DIR__) . "/src/pocketmine/entity/ai/" . $aiFile);
     if(strpos($aiSource, "MobNavigator::getNextWaypoint") === false
