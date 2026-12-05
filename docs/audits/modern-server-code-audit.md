@@ -171,3 +171,70 @@ The async completion collector processes finished tasks on the main thread. The 
 ## Additional confirmed reference pattern
 
 The inspected PowerNukkitX density cache is explicitly cleared at the start of the terrain stage and released in a `finally` block. Its generation manager tracks pending and in-flight work separately and refills work according to low/high watermarks derived from executor parallelism. These are reference patterns, not drop-in replacements for the pthreads-based PHP runtime.
+
+
+## Third-pass network, provider and storage review
+
+Additional source files inspected:
+- `network/Network.php`
+- `network/RakLibInterface.php`
+- `level/format/mcregion/McRegion.php`
+- `level/format/mcregion/RegionLoader.php`
+- `level/format/anvil/RegionLoader.php`
+- `level/format/leveldb/LevelDB.php`
+- relevant `Level.php` chunk request, callback, unload and garbage-collection paths.
+
+### 1. Main-thread chunk request preparation is unbounded per pass
+
+`Level::processChunkRequest()` currently:
+1. Iterates all pending chunk-send entries not already marked in-flight.
+2. Computes each entry's nearest connected requester distance.
+3. Sorts the entire request list with `usort()`.
+4. Iterates the sorted list and submits every remaining request in the same call.
+
+There is no per-call submission budget in this function. This creates an O(n log n) sorting step and potentially O(n) task creation/copying on the main thread when the queue grows. This is a confirmed code property and a plausible tick-time hotspot, not yet a measured bottleneck.
+
+A safer future design is a configurable per-tick work budget plus a priority structure that avoids sorting the entire pending set on every pass. The budget must be adaptive and must not starve distant chunks; nearest-player priority, shared requests and cached chunks must remain correct. Before changing it, record queue depth, sort time, number submitted, completion rate and tick duration.
+
+### 2. Chunk sending has several distinct CPU and memory stages
+
+- Provider `ChunkRequestTask` copies the chunk to fast-binary on the main thread.
+- Worker reconstructs the chunk, assembles block arrays and packed metadata.
+- Main-thread callback fans out the payload to all connected requesters for that chunk.
+- `Player::sendChunk()` and packet batching then prepare the network payload.
+- RakLib queues encapsulated packets for delivery.
+
+The Level cache fast path can avoid repeated payload preparation for shared chunks, but cache use is conditional on memory-manager policy. It must be measured together with cache eviction and player fan-out.
+
+### 3. Network packet batching
+
+`Network::processBatch()` inflates incoming compressed batches on the main thread (with a 64 MiB output cap) and decodes/dispatches each embedded packet sequentially. Outgoing packet batching is triggered in `RakLibInterface::putPacket()` for sufficiently large non-immediate packets, using `Network::$BATCH_THRESHOLD`.
+
+This creates separate profiling targets:
+- incoming inflate time and decompressed bytes;
+- embedded packet count and decode/dispatch time;
+- outgoing batch construction and compression time;
+- RakLib queue wait, packet throughput, retransmission and bandwidth.
+
+The existing 64 MiB inflate cap is a hard output limit, not a complete CPU-time budget. Any future network hardening must preserve the legacy PE protocol and avoid rejecting valid 0.14.3 traffic.
+
+### 4. Storage backends differ materially
+
+- McRegion stores chunks in 32x32 region files with sector allocation and compressed chunk NBT. Its slow cleanup path can scan all 1024 region slots, decode and recompress chunk payloads, compact sectors and rewrite location tables. It is maintenance work and should not run on a latency-sensitive tick without a bounded scheduling policy.
+- LevelDB stores terrain, flags and metadata under coordinate-prefixed keys. Terrain reads/writes call the LevelDB extension synchronously in the provider. The chunk provider does not use the same async send serialization task as McRegion in the inspected path; it assembles the network payload directly.
+- Anvil inherits the region loader with a different file extension and chunk decoder.
+
+This means storage performance and chunk send performance depend on the selected provider. Benchmarks must identify the provider and separate disk read/write, compression, NBT decode and packet payload preparation.
+
+### 5. Chunk unload/save path
+
+The Level unload path may synchronously save changed chunks, tiles or entities through the provider before removing them from memory. Chunk garbage collection also traverses loaded chunks and provider chunks. This can produce tick-time I/O and serialization spikes during exploration or mass unloads. The next review should inspect autosave scheduling, provider region-cache eviction, LevelDB write options and memory-manager pressure handling before proposing async writes.
+
+## Audit status update
+
+- [x] First-pass worldgen and async generation source review.
+- [x] Second-pass worker pool and chunk serialization review.
+- [x] Third-pass chunk request prioritization, packet batching and storage backend review.
+- [ ] Measure queue and network behavior under reproducible player movement / view-distance tests.
+- [ ] Complete autosave, region-cache eviction, LevelDB options and memory manager review.
+- [ ] Complete remaining gameplay, entities, blocks, biomes, structures, plugins and Mods.
