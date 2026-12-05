@@ -32,6 +32,7 @@ use pocketmine\Server;
 class SimpleTransactionGroup implements TransactionGroup{
 	private $creationTime;
 	protected $hasExecuted = false;
+	protected $isExecuting = false;
 	/** @var Player */
 	protected $source = null;
 
@@ -134,6 +135,19 @@ class SimpleTransactionGroup implements TransactionGroup{
 	}
 
 	public function execute(){
+		if($this->hasExecuted() or $this->isExecuting){
+			return false;
+		}
+
+		$this->isExecuting = true;
+		try{
+			return $this->executeInternal();
+		}finally{
+			$this->isExecuting = false;
+		}
+	}
+
+	private function executeInternal(){
 		if($this->hasExecuted() or !$this->canExecute()){
 			return false;
 		}
