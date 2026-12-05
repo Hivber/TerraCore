@@ -131,3 +131,43 @@ These licenses are not interchangeable. Any direct code reuse requires file-leve
 2. Trace chunk providers and storage: region format, NBT/fast-binary conversion, compression, save/load and garbage collection.
 3. Trace RakLib/network batching and chunk send queues, then establish a baseline before adjusting queue sizes.
 4. Design a separate 3D density/cell prototype and behavioral tests before replacing the active generator.
+
+
+## Second-pass async and chunk serialization review
+
+Additional TerraCore files inspected:
+- `scheduler/AsyncPool.php`
+- `scheduler/AsyncWorker.php`
+- `scheduler/AsyncTask.php`
+- `scheduler/ServerScheduler.php`
+- `level/format/mcregion/ChunkRequestTask.php`
+- `level/format/anvil/ChunkRequestTask.php`
+
+### Worker pool observations
+
+- `AsyncPool::submitTask()` initially chooses a worker, then scans worker usage counters and selects a worker with the lowest assigned-task count. This is task-count balancing, not runtime-cost or queue-latency balancing.
+- `collectTasks()` scans the task registry and invokes completed tasks' `onCompletion()` methods synchronously on the main thread. A burst of completed chunk tasks can therefore create a main-thread callback spike even if worker execution is fast.
+- Each `AsyncWorker` enables GC and sets its memory limit to unlimited. This may be intentional for legacy workloads, but it means memory safety depends on task/cache lifecycle and global process monitoring rather than a per-worker PHP memory cap.
+- `AsyncTask::getFromThreadStore()` and `saveToThreadStore()` use a worker-local global store. Generator registration and worker reuse must be audited together to verify that per-level generator instances and their caches are released when levels close or workers are reconfigured.
+- Worker selection currently counts assigned tasks, not their estimated CPU or memory cost. Terrain generation, chunk serialization and file I/O can have very different runtimes, so task-count balance is not equivalent to balanced work.
+
+### Chunk serialization observations
+
+Both inspected provider chunk-send tasks serialize the chunk with `toFastBinary()` in the task constructor (main thread), reconstruct it on the worker, concatenate block ID/data/light arrays, pack height-map and biome-color arrays, append extra block data and tile NBT, then return the payload to the main thread callback.
+
+This is a concrete candidate for profiling:
+- main-thread `toFastBinary()` duration and bytes copied;
+- worker `fromFastBinary()` duration;
+- array concatenation and `pack()` duration;
+- payload size and subsequent compression cost;
+- main-thread completion callback duration and send-queue wait.
+
+The code proves these copies and conversions exist; it does not yet prove they dominate runtime. Measure before replacing formats or moving ownership across threads.
+
+### Scheduler callback pressure
+
+The async completion collector processes finished tasks on the main thread. The next review must inspect how frequently it runs in the server tick loop and whether completion bursts can delay packet handling, player ticks or world updates. A bounded completion budget may be worth evaluating, but changing it without understanding callback ordering could break task lifecycle guarantees.
+
+## Additional confirmed reference pattern
+
+The inspected PowerNukkitX density cache is explicitly cleared at the start of the terrain stage and released in a `finally` block. Its generation manager tracks pending and in-flight work separately and refills work according to low/high watermarks derived from executor parallelism. These are reference patterns, not drop-in replacements for the pthreads-based PHP runtime.
