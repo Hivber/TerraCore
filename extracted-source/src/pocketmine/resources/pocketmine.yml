@@ -20,7 +20,7 @@ settings:
  # Tick 测量值小于或等于此值时才加入性能报告（默认 20）。
  profile-report-trigger: 20
  # 异步任务工作线程数；用于插件异步任务、世界生成、压缩和网络通信。
- # auto 会尝试检测 CPU 核心数，失败时通常回退为 2。
+ # auto 默认使用逻辑 CPU 核心数减 1，为主线程和系统调度保留一个核心。
  async-workers: auto
 
 memory:
@@ -105,11 +105,10 @@ chunk-ticking:
  clear-tick-list: true
 
 chunk-generation:
- # 等待生成的区块任务上限；8 可避免多个异步工作线程长期空闲。
- queue-size: 8
+ # 等待生成的区块任务上限；现代多核设备可保持足够的任务供给。
+ queue-size: 24
  # 等待地形填充/装饰的区块任务上限；每项任务可能同时生成周围区块。
- # 4 在 ARM64 多核设备上提高并行度，同时控制同时驻留的生成任务数量。
- population-queue-size: 4
+ population-queue-size: 8
 
 ticks-per:
  animal-spawns: 400

@@ -105,6 +105,13 @@ foreach([
     'floor($x / self::HYDROLOGY_CELL_SIZE)',
     'floor($z / self::HYDROLOGY_CELL_SIZE)',
     '$this->getRiverStrength($worldX, self::WATER_HEIGHT, $worldZ)',
+    'private function getCachedRiverHorizontalStrength',
+    'const RIVER_SAMPLE_SPACING = 4',
+    '$this->getCachedRiverHorizontalStrength($x, $z)',
+    '$mountainPotential = $climate["peaks"] * 0.76',
+    '$ridgeField = $climate["weirdness"]',
+    '$fineRelief = $detail * 2.0',
+    '$density -= $riverStrength * (1.5 + 7.0 * $riverDepthProfile)',
     '$climate["riverStrength"] > 0.58',
     '$climate["riverStrength"] * self::clamp((100.0 - $y) / 38.0, 0.0, 1.0)'
 ] as $required){
@@ -118,6 +125,13 @@ $caveMethodEnd = strpos($densitySource, "private function getDensity", $caveMeth
 $caveMethod = substr($densitySource, $caveMethodStart, $caveMethodEnd - $caveMethodStart);
 if(substr_count($caveMethod, "->noise3D(") !== 4){
     throw new RuntimeException("Cave generation must not evaluate more than four 3D noise fields per solid voxel");
+}
+
+$densityMethodStart = strpos($densitySource, "private function getDensity");
+$densityMethodEnd = strpos($densitySource, "private function isAquiferWaterAt", $densityMethodStart);
+$densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd - $densityMethodStart);
+if(substr_count($densityMethod, "->noise3D(") !== 1){
+    throw new RuntimeException("Terrain density must use one bounded 3D relief field per voxel");
 }
 
 $generationStart = strpos($densitySource, "public function generateChunk(");
@@ -155,6 +169,11 @@ foreach([
     if(strpos($densitySource, $required) === false){
         throw new RuntimeException("Per-column biome population is missing: " . $required);
     }
+}
+
+$serverSource = file_get_contents($root . "/src/pocketmine/Server.php");
+if(strpos($serverSource, '$poolSize = max(1, $processors - 1)') === false){
+    throw new RuntimeException("Automatic async worker sizing must reserve at most one CPU core");
 }
 
 $levelSource = file_get_contents($root . "/src/pocketmine/level/Level.php");

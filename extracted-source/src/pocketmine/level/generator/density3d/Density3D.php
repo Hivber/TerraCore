@@ -42,6 +42,7 @@ class Density3D extends Generator{
     const HYDROLOGY_CELL_SIZE = 8;
     const HYDROLOGY_ACCUMULATION_RADIUS = 3;
     const HYDROLOGY_MAX_FLOW_STEPS = 12;
+    const RIVER_SAMPLE_SPACING = 4;
 
     /** @var ChunkManager */
     private $level;
@@ -97,6 +98,8 @@ class Density3D extends Generator{
     private $hydrologyFlowCache = [];
     /** @var array */
     private $hydrologyAccumulationCache = [];
+    /** @var array */
+    private $riverSampleCache = [];
 
     /** @var Perlin */
     private $temperatureNoise;
@@ -159,6 +162,7 @@ class Density3D extends Generator{
         $this->hydrologyHeightCache = [];
         $this->hydrologyFlowCache = [];
         $this->hydrologyAccumulationCache = [];
+        $this->riverSampleCache = [];
         $random->setSeed($level->getSeed());
 
         /*
@@ -435,7 +439,8 @@ class Density3D extends Generator{
                 $endX = ($riverCellX + $direction[0]) * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
                 $endZ = ($riverCellZ + $direction[1]) * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
 
-                $width = 0.90 + min(2.60, sqrt(max(0.0, $accumulation - 4.0)) * 0.55);
+                // Broader banks avoid narrow, canyon-like cuts on PE 0.14 terrain.
+                $width = 2.40 + min(4.80, sqrt(max(0.0, $accumulation - 4.0)) * 0.80);
                 $startHeight = $this->getHydrologyBaseHeight($riverCellX, $riverCellZ);
                 $endCellX = $riverCellX + $direction[0];
                 $endCellZ = $riverCellZ + $direction[1];
@@ -446,7 +451,7 @@ class Density3D extends Generator{
                 // widens and fans into two short distributaries on submerged
                 // cells, producing a small delta without inventing blocks.
                 if($isRiverMouth and $accumulation >= 8.0){
-                    $width += min(1.8, sqrt($accumulation) * 0.30);
+                    $width += min(2.4, sqrt($accumulation) * 0.35);
                 }
 
                 $distance = $this->getSegmentDistance($x, $z, $startX, $startZ, $endX, $endZ);
@@ -490,12 +495,47 @@ class Density3D extends Generator{
     }
 
     /**
+     * Samples the expensive D8 river field on a four-block lattice and
+     * bilinearly interpolates between cached samples. Hydrology remains
+     * deterministic in absolute world coordinates while avoiding repeated
+     * watershed evaluation for every column in a chunk.
+     */
+    private function getCachedRiverHorizontalStrength($x, $z){
+        $spacing = self::RIVER_SAMPLE_SPACING;
+        $gridX = (int) floor($x / $spacing);
+        $gridZ = (int) floor($z / $spacing);
+        $fractionX = ($x - $gridX * $spacing) / $spacing;
+        $fractionZ = ($z - $gridZ * $spacing) / $spacing;
+
+        $sample = function($sampleGridX, $sampleGridZ) use ($spacing){
+            $key = $sampleGridX . ":" . $sampleGridZ;
+            if(!array_key_exists($key, $this->riverSampleCache)){
+                $this->rememberHydrologyValue(
+                    $this->riverSampleCache,
+                    $key,
+                    $this->getRiverHorizontalStrength($sampleGridX * $spacing, $sampleGridZ * $spacing)
+                );
+            }
+            return $this->riverSampleCache[$key];
+        };
+
+        $northWest = $sample($gridX, $gridZ);
+        $northEast = $sample($gridX + 1, $gridZ);
+        $southWest = $sample($gridX, $gridZ + 1);
+        $southEast = $sample($gridX + 1, $gridZ + 1);
+        $north = $northWest + ($northEast - $northWest) * $fractionX;
+        $south = $southWest + ($southEast - $southWest) * $fractionX;
+
+        return $north + ($south - $north) * $fractionZ;
+    }
+
+    /**
      * D8 drainage-based river strength. The vertical profile keeps the river
      * valley volumetric while the horizontal centerline stays identical for
      * every Y sample in a world column.
      */
     private function getRiverStrength($x, $y, $z){
-        $horizontal = $this->getRiverHorizontalStrength($x, $z);
+        $horizontal = $this->getCachedRiverHorizontalStrength($x, $z);
         if($horizontal <= 0.0){
             return 0.0;
         }
@@ -622,10 +662,10 @@ class Density3D extends Generator{
 
         // The shared 2D fields establish broad landforms; 3D samples add
         // vertical structure and local relief without changing biome borders.
-        $mountain = $this->mountainNoise->noise3D($sampleX, $y * 0.34, $sampleZ, true);
-        $ridge = $this->ridgeNoise->noise3D($sampleX, $y * 0.48, $sampleZ, true);
+        // Broad landforms use shared climate fields. Only fine relief remains
+        // a 3D density perturbation, preserving volumetric terrain while
+        // preventing large vertical noise swings from cutting sheer shelves.
         $detail = $this->detailNoise->noise3D($sampleX, $y * 0.72, $sampleZ, true);
-        $erosionDetail = $this->erosionNoise->noise3D($sampleX, $y * 0.27, $sampleZ, true);
 
         $continent = $climate["continentalness"];
         $continentalMass = $continent * 43.0;
@@ -636,18 +676,17 @@ class Density3D extends Generator{
         // mountain noise still perturbs it, but at a bounded amplitude so
         // the density field cannot repeatedly switch between air and rock
         // and create detached horizontal land shelves.
-        $mountainPotential = $climate["peaks"] * 0.68
-            + $climate["peaksAndValleys"] * 0.08
-            + $mountain * 0.12;
+        $mountainPotential = $climate["peaks"] * 0.76
+            + $climate["peaksAndValleys"] * 0.24;
         $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
-        $ridgeField = $ridge * 0.30 + $climate["weirdness"] * 0.70;
+        $ridgeField = $climate["weirdness"];
         $ridgeShape = pow(self::clamp(1.0 - abs($ridgeField), 0.0, 1.0), 2.05);
         $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
 
         // Erosion is a shared geographic climate value with a 3D modifier.
-        $erosion = $climate["erosion"] * 0.82 + $erosionDetail * 0.18;
+        $erosion = $climate["erosion"];
         $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
-        $fineRelief = $detail * 3.2;
+        $fineRelief = $detail * 2.0;
 
         // Ocean columns use an explicit seabed envelope. The previous
         // additive depth subtraction could push deep-ocean density below
@@ -670,7 +709,7 @@ class Density3D extends Generator{
         // Incised river valleys widen toward their lower banks and beds.
         $riverStrength = $climate["riverStrength"] * self::clamp((100.0 - $y) / 38.0, 0.0, 1.0);
         $riverDepthProfile = self::clamp((75.0 - $y) / 22.0, 0.0, 1.0);
-        $density -= $riverStrength * (2.5 + 16.0 * $riverDepthProfile);
+        $density -= $riverStrength * (1.5 + 7.0 * $riverDepthProfile);
 
         // Lake basins are broad depressions, not isolated random air pockets.
         $lakeStrength = $climate["lakeStrength"];

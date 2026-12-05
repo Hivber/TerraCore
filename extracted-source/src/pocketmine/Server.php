@@ -2003,12 +2003,10 @@ $this->aboutstring = "\n
 			$this->logger->info($this->getLanguage()->translateString("pocketmine.server.start", [TextFormat::AQUA . $this->getVersion(). TextFormat::WHITE]));
 
 			if(($poolSize = $this->getProperty("settings.async-workers", "auto")) === "auto"){
-				$poolSize = ServerScheduler::$WORKERS;
-				$processors = Utils::getCoreCount() - 2;
-
-				if($processors > 0){
-					$poolSize = max(1, $processors);
-				}
+				// Modern multi-core devices devote all but one logical CPU to
+				// asynchronous work instead of reserving two cores.
+				$processors = Utils::getCoreCount();
+				$poolSize = max(1, $processors - 1);
 			}
 
 			ServerScheduler::$WORKERS = $poolSize;
