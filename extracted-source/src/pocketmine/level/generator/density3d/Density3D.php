@@ -4,8 +4,8 @@
  * TerraCore full volumetric 3D terrain generator.
  *
  * Terrain shape, geological distortion, erosion, caves and hydrology are
- * sampled as 3D density fields in absolute world coordinates. Climate fields
- * are used only for biome selection; no 2D height map is used.
+ * sampled as 3D density fields in absolute world coordinates. Shared climate
+ * fields guide broad landforms and biome selection; no 2D height map is used.
  */
 
 namespace pocketmine\level\generator\density3d;
@@ -324,7 +324,9 @@ class Density3D extends Generator{
 
         // Broad uplift regions follow the same peaks field used by biome
         // selection; 3D variation roughens the ridges through the volume.
-        $mountainPotential = $climate["peaks"] * 0.72 + $mountain * 0.28;
+        $mountainPotential = $climate["peaks"] * 0.68
+            + $climate["peaksAndValleys"] * 0.08
+            + $mountain * 0.24;
         $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
         $ridgeField = $ridge * 0.72 + $climate["weirdness"] * 0.28;
         $ridgeShape = pow(self::clamp(1.0 - abs($ridgeField), 0.0, 1.0), 2.05);
@@ -466,11 +468,13 @@ class Density3D extends Generator{
         $baseZ = $chunkZ << 4;
         $generateCaves = ($this->level instanceof Level) && $this->level->getServer()->generateCavesEnabled;
 
+        $climateSamples = [];
         for($x = 0; $x < 16; ++$x){
             for($z = 0; $z < 16; ++$z){
                 $worldX = $baseX + $x;
                 $worldZ = $baseZ + $z;
                 $climate = $this->getClimateSample($worldX, $worldZ);
+                $climateSamples[$x][$z] = $climate;
                 $biome = $this->getBiomeAt($worldX, $worldZ, $climate);
 
                 $chunk->setBiomeId($x, $z, $biome->getId());
@@ -509,6 +513,7 @@ class Density3D extends Generator{
             for($z = 0; $z < 16; ++$z){
                 $worldX = $baseX + $x;
                 $worldZ = $baseZ + $z;
+                $climate = $climateSamples[$x][$z];
                 $temperature = $climate["temperature"];
                 if($temperature > 0.38){
                     continue;
@@ -560,8 +565,8 @@ class Density3D extends Generator{
         $x = 127;
         $z = 127;
 
+        $climate = $this->getClimateSample($x, $z);
         for($y = 126; $y > 1; --$y){
-            $climate = $this->getClimateSample($x, $z);
             if($this->getDensity($x, $y, $z, $climate) > 0.0 and !$this->isWaterAt($x, $y + 1, $z, $climate)){
                 return new Vector3(127.5, min(125, $y + 2), 127.5);
             }
