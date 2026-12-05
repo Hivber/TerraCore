@@ -1,0 +1,83 @@
+<?php
+/*
+ * Regression tests for validated, rotatable, chunk-bounded structure templates.
+ */
+
+require_once dirname(__DIR__) . "/src/pocketmine/level/generator/structure/StructureTemplate.php";
+require_once dirname(__DIR__) . "/src/pocketmine/level/generator/structure/VanillaStructureTemplates.php";
+
+use pocketmine\level\generator\structure\StructureTemplate;
+use pocketmine\level\generator\structure\VanillaStructureTemplates;
+
+$template = VanillaStructureTemplates::desertWell();
+if($template->getSizeX() !== 5 or $template->getSizeY() !== 5
+    or $template->getSizeZ() !== 5 or $template->getBlockCount() !== 74){
+    throw new RuntimeException("Desert well template dimensions or block count changed unexpectedly");
+}
+
+for($rotation = 0; $rotation < 4; ++$rotation){
+    $occupied = [];
+    for($x = 0; $x < 5; ++$x){
+        for($z = 0; $z < 5; ++$z){
+            $point = StructureTemplate::transformPosition($x, $z, 5, 5, $rotation);
+            if($point[0] < 0 or $point[0] > 4 or $point[1] < 0 or $point[1] > 4){
+                throw new RuntimeException("Rotated structure coordinate escaped its footprint");
+            }
+            $key = $point[0] . ":" . $point[1];
+            if(isset($occupied[$key])){
+                throw new RuntimeException("Structure rotation produced overlapping horizontal coordinates");
+            }
+            $occupied[$key] = true;
+        }
+    }
+    if(count($occupied) !== 25){
+        throw new RuntimeException("Structure rotation lost footprint coordinates");
+    }
+}
+
+$invalidRejected = false;
+try{
+    new StructureTemplate(5, 5, 5, [[5, 0, 0, 24, 0]]);
+}catch(InvalidArgumentException $e){
+    $invalidRejected = true;
+}
+if(!$invalidRejected){
+    throw new RuntimeException("Out-of-bounds template blocks were accepted");
+}
+
+$duplicateRejected = false;
+try{
+    new StructureTemplate(1, 1, 1, [[0, 0, 0, 1, 0], [0, 0, 0, 2, 0]]);
+}catch(InvalidArgumentException $e){
+    $duplicateRejected = true;
+}
+if(!$duplicateRejected){
+    throw new RuntimeException("Duplicate template coordinates were accepted");
+}
+
+$root = dirname(__DIR__);
+$templateSource = file_get_contents($root . "/src/pocketmine/level/generator/structure/StructureTemplate.php");
+$densitySource = file_get_contents($root . "/src/pocketmine/level/generator/density3d/Density3D.php");
+foreach([
+    'or $localX > 15',
+    'or $localZ > 15',
+    'or $worldY < 1 or $worldY > 126',
+    '$chunk->setBlock('
+] as $required){
+    if(strpos($templateSource, $required) === false){
+        throw new RuntimeException("Structure chunk/height boundary protection is missing: " . $required);
+    }
+}
+foreach([
+    "private function populateBiomeStructures",
+    "VanillaStructureTemplates::desertWell()",
+    '$surface[1] !== Block::SAND',
+    '$surface[0] !== $surfaceY',
+    '$this->populateBiomeStructures($chunk, $chunkX, $chunkZ)'
+] as $required){
+    if(strpos($densitySource, $required) === false){
+        throw new RuntimeException("Desert structure integration is missing: " . $required);
+    }
+}
+
+echo "Structure template and desert well tests passed" . PHP_EOL;
