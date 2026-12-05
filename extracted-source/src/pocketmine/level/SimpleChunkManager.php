@@ -34,14 +34,38 @@ class SimpleChunkManager implements ChunkManager{
 
 	protected $seed;
 	protected $waterHeight = 0;
+	/** @var bool[] */
+	protected $generationOptions = [];
 
-	public function __construct($seed, $waterHeight = 0){
+	/**
+	 * @param int $seed
+	 * @param int $waterHeight
+	 * @param bool[] $generationOptions
+	 */
+	public function __construct($seed, $waterHeight = 0, array $generationOptions = []){
 		$this->seed = $seed;
 		$this->waterHeight = $waterHeight;
+
+		foreach(["caves", "ores", "trees"] as $option){
+			if(array_key_exists($option, $generationOptions)){
+				$this->generationOptions[$option] = (bool) $generationOptions[$option];
+			}
+		}
 	}
 
 	public function getWaterHeight() : int{
 		return $this->waterHeight;
+	}
+
+	/**
+	 * Returns a generation toggle captured on the main thread and copied
+	 * into worker-local chunk managers. The default preserves legacy manager
+	 * behavior for callers which do not supply generation options.
+	 */
+	public function isGenerationOptionEnabled($name, $default = true) : bool{
+		return array_key_exists($name, $this->generationOptions)
+			? $this->generationOptions[$name]
+			: (bool) $default;
 	}
 
 	/**
