@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">TerraCore Icon</title>
+  <desc id="desc">A voxel grass-and-stone world cube wrapped by a blue orbital river around a glowing cyan core.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#142f4a"/>
+      <stop offset=".55" stop-color="#102033"/>
+      <stop offset="1" stop-color="#091520"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d5ff81"/>
+      <stop offset=".5" stop-color="#67d84b"/>
+      <stop offset="1" stop-color="#23874b"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a77548"/>
+      <stop offset="1" stop-color="#4d3326"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#815535"/>
+      <stop offset="1" stop-color="#292c32"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c5ffff"/>
+      <stop offset=".5" stop-color="#22cfff"/>
+      <stop offset="1" stop-color="#1260d0"/>
+    </linearGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="92" fill="url(#bg)" stroke="#6b8497" stroke-width="8"/>
+  <path d="M52 366 C118 402 394 402 460 347" fill="none" stroke="#1d7199" stroke-width="2" opacity=".4"/>
+  <circle cx="94" cy="94" r="3" fill="#b5eeff"/>
+  <circle cx="412" cy="113" r="3" fill="#b5eeff"/>
+  <circle cx="420" cy="395" r="2.5" fill="#b5eeff"/>
+  <path d="M79 282 C103 139 374 109 434 231 C463 292 347 395 203 384 C105 378 45 329 79 282" fill="none" stroke="#0ca6eb" stroke-width="15" opacity=".9"/>
+  <path d="M79 282 C103 139 374 109 434 231 C463 292 347 395 203 384 C105 378 45 329 79 282" fill="none" stroke="#b6f9ff" stroke-width="3"/>
+  <path d="M94 351 C174 411 347 397 418 318" fill="none" stroke="#65e85b" stroke-width="7" stroke-linecap="round"/>
+  <g stroke="#142333" stroke-width="9" stroke-linejoin="round">
+    <path d="M256 72 L394 150 L256 231 L118 150 Z" fill="url(#top)"/>
+    <path d="M118 150 L256 231 L256 410 L118 329 Z" fill="url(#left)"/>
+    <path d="M394 150 L256 231 L256 410 L394 329 Z" fill="url(#right)"/>
+  </g>
+  <g opacity=".32" stroke="#e6ffbd" stroke-width="3">
+    <path d="M166 122 L304 203 M211 97 L350 177"/>
+  </g>
+  <g filter="url(#glow)">
+    <path d="M256 181 L300 206 L256 232 L212 206 Z" fill="url(#core)" stroke="#e6ffff" stroke-width="5"/>
+    <path d="M256 190 L282 206 L256 221 L230 206 Z" fill="#efffff" opacity=".56"/>
+  </g>
+  <path d="M160 256 L199 279 L199 326 L160 303 Z" fill="#6f442c" opacity=".65"/>
+  <path d="M316 278 L358 253 L358 300 L316 326 Z" fill="#4d3528" opacity=".65"/>
+</svg>
