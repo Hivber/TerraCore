@@ -19,6 +19,7 @@ use pocketmine\block\Gravel;
 use pocketmine\block\IronOre;
 use pocketmine\block\LapisOre;
 use pocketmine\block\RedstoneOre;
+use pocketmine\block\Sapling;
 use pocketmine\block\Stone;
 use pocketmine\level\ChunkManager;
 use pocketmine\level\Level;
@@ -26,6 +27,7 @@ use pocketmine\level\SimpleChunkManager;
 use pocketmine\level\generator\biome\Biome;
 use pocketmine\level\generator\Generator;
 use pocketmine\level\generator\noise\Perlin;
+use pocketmine\level\generator\object\Tree as ObjectTree;
 use pocketmine\level\generator\object\OreType;
 use pocketmine\level\generator\populator\GroundCover;
 use pocketmine\level\generator\populator\Ore;
@@ -925,6 +927,284 @@ class Density3D extends Generator{
         }
     }
 
+    /**
+     * Finds the visible support block for one column after terrain and ground
+     * cover generation. Leaves and snow layers are transparent to the scan;
+     * fluids are returned as a non-plantable surface.
+     *
+     * @return int[] [y, blockId]
+     */
+    private function getColumnSurface($chunk, $x, $z){
+        for($y = 126; $y > 0; --$y){
+            $id = $chunk->getBlockId($x, $y, $z);
+            if($id === Block::AIR or $id === Block::LEAVES or $id === Block::LEAVES2 or $id === Block::SNOW_LAYER){
+                continue;
+            }
+
+            return [$y, $id];
+        }
+
+        return [0, Block::BEDROCK];
+    }
+
+    /**
+     * Returns the vanilla tree species appropriate for a column's biome.
+     * Species are restricted to saplings and tree types supported by PE 0.14.
+     *
+     * @return int|null
+     */
+    private function getBiomeTreeType($biomeId){
+        switch($biomeId){
+            case Biome::FOREST:
+            case Biome::FOREST_HILLS:
+            case Biome::ROOFED_FOREST:
+            case Biome::SWAMP:
+            case Biome::SAVANNA:
+            case Biome::SAVANNA_PLATEAU:
+            case Biome::PLAINS:
+                return Sapling::OAK;
+
+            case Biome::BIRCH_FOREST:
+            case Biome::BIRCH_FOREST_HILLS:
+                return Sapling::BIRCH;
+
+            case Biome::TAIGA:
+            case Biome::TAIGA_HILLS:
+            case Biome::COLD_TAIGA:
+            case Biome::COLD_TAIGA_HILLS:
+            case Biome::MEGA_TAIGA:
+            case Biome::MEGA_TAIGA_HILLS:
+                return Sapling::SPRUCE;
+
+            case Biome::JUNGLE:
+            case Biome::JUNGLE_HILLS:
+            case Biome::JUNGLE_EDGE:
+                return Sapling::JUNGLE;
+        }
+
+        return null;
+    }
+
+    /**
+     * Places trees using the biome assigned to each individual column rather
+     * than the dominant biome for the whole chunk. Tree roots stay far enough
+     * from chunk edges to keep their vanilla canopy inside the owning chunk.
+     */
+    private function populateBiomeTrees($chunk, $chunkX, $chunkZ){
+        if(!$this->isGenerationOptionEnabled("trees", true)){
+            return;
+        }
+
+        $baseX = $chunkX << 4;
+        $baseZ = $chunkZ << 4;
+
+        for($x = 3; $x <= 12; ++$x){
+            for($z = 3; $z <= 12; ++$z){
+                $biomeId = $chunk->getBiomeId($x, $z);
+                $treeType = $this->getBiomeTreeType($biomeId);
+                if($treeType === null){
+                    continue;
+                }
+
+                $treeChance = 0;
+                switch($biomeId){
+                    case Biome::TAIGA:
+                    case Biome::TAIGA_HILLS:
+                    case Biome::COLD_TAIGA:
+                    case Biome::COLD_TAIGA_HILLS:
+                    case Biome::MEGA_TAIGA:
+                    case Biome::MEGA_TAIGA_HILLS:
+                        $treeChance = 82;
+                        break;
+                    case Biome::FOREST:
+                    case Biome::FOREST_HILLS:
+                    case Biome::ROOFED_FOREST:
+                    case Biome::BIRCH_FOREST:
+                    case Biome::BIRCH_FOREST_HILLS:
+                        $treeChance = 48;
+                        break;
+                    case Biome::JUNGLE:
+                    case Biome::JUNGLE_HILLS:
+                    case Biome::JUNGLE_EDGE:
+                        $treeChance = 34;
+                        break;
+                    case Biome::SWAMP:
+                        $treeChance = 20;
+                        break;
+                    case Biome::SAVANNA:
+                    case Biome::SAVANNA_PLATEAU:
+                        $treeChance = 12;
+                        break;
+                    case Biome::PLAINS:
+                        $treeChance = 5;
+                        break;
+                }
+
+                if($treeChance <= 0 or $this->random->nextBoundedInt(1000) >= $treeChance){
+                    continue;
+                }
+
+                $surface = $this->getColumnSurface($chunk, $x, $z);
+                $surfaceY = $surface[0];
+                $surfaceId = $surface[1];
+                if($surfaceY < 1 or !in_array($surfaceId, [Block::GRASS, Block::DIRT, Block::PODZOL], true)){
+                    continue;
+                }
+
+                $worldX = $baseX + $x;
+                $worldZ = $baseZ + $z;
+                ObjectTree::growTree(
+                    $this->level,
+                    $worldX,
+                    $surfaceY + 1,
+                    $worldZ,
+                    $this->random,
+                    $treeType
+                );
+            }
+        }
+    }
+
+    /**
+     * Places small surface features by per-column biome. This prevents a
+     * forest or plains majority vote from painting vegetation across adjacent
+     * desert, taiga, swamp and jungle columns.
+     */
+    private function populateBiomePlants($chunk, $chunkX, $chunkZ){
+        $baseX = $chunkX << 4;
+        $baseZ = $chunkZ << 4;
+
+        for($x = 0; $x < 16; ++$x){
+            for($z = 0; $z < 16; ++$z){
+                $biomeId = $chunk->getBiomeId($x, $z);
+                $surface = $this->getColumnSurface($chunk, $x, $z);
+                $surfaceY = $surface[0];
+                $surfaceId = $surface[1];
+                $plantY = $surfaceY + 1;
+
+                if($surfaceY < 1 or $plantY > 126 or $chunk->getBlockId($x, $plantY, $z) !== Block::AIR){
+                    continue;
+                }
+
+                if($biomeId === Biome::DESERT or $biomeId === Biome::DESERT_HILLS){
+                    if($surfaceId === Block::SAND and $this->random->nextBoundedInt(100) < 8){
+                        $chunk->setBlockId($x, $plantY, $z, Block::DEAD_BUSH);
+                    }
+                    if($surfaceId === Block::SAND and $this->random->nextBoundedInt(1000) < 4){
+                        $worldX = $baseX + $x;
+                        $worldZ = $baseZ + $z;
+                        $clear = true;
+                        foreach([[-1, 0], [1, 0], [0, -1], [0, 1]] as $direction){
+                            if($chunk->getBlockId($x + $direction[0], $plantY, $z + $direction[1]) !== Block::AIR){
+                                $clear = false;
+                                break;
+                            }
+                        }
+                        if($clear){
+                            $height = 1 + $this->random->nextBoundedInt(2);
+                            for($offset = 0; $offset < $height and $plantY + $offset <= 126; ++$offset){
+                                $chunk->setBlockId($x, $plantY + $offset, $z, Block::CACTUS);
+                            }
+                        }
+                    }
+                    continue;
+                }
+
+                if($surfaceId !== Block::GRASS and $surfaceId !== Block::PODZOL){
+                    continue;
+                }
+
+                $grassChance = 0;
+                $flowerChance = 0;
+                switch($biomeId){
+                    case Biome::PLAINS:
+                        $grassChance = 11;
+                        $flowerChance = 5;
+                        break;
+                    case Biome::FOREST:
+                    case Biome::FOREST_HILLS:
+                    case Biome::ROOFED_FOREST:
+                        $grassChance = 12;
+                        $flowerChance = 2;
+                        break;
+                    case Biome::BIRCH_FOREST:
+                    case Biome::BIRCH_FOREST_HILLS:
+                        $grassChance = 10;
+                        $flowerChance = 3;
+                        break;
+                    case Biome::JUNGLE:
+                    case Biome::JUNGLE_HILLS:
+                    case Biome::JUNGLE_EDGE:
+                        $grassChance = 17;
+                        $flowerChance = 3;
+                        break;
+                    case Biome::SAVANNA:
+                    case Biome::SAVANNA_PLATEAU:
+                        $grassChance = 8;
+                        $flowerChance = 1;
+                        break;
+                    case Biome::TAIGA:
+                    case Biome::TAIGA_HILLS:
+                    case Biome::COLD_TAIGA:
+                    case Biome::COLD_TAIGA_HILLS:
+                    case Biome::MEGA_TAIGA:
+                    case Biome::MEGA_TAIGA_HILLS:
+                        $grassChance = 7;
+                        $flowerChance = 1;
+                        break;
+                    case Biome::SWAMP:
+                        $grassChance = 10;
+                        $flowerChance = 2;
+                        break;
+                }
+
+                if($grassChance > 0 and $this->random->nextBoundedInt(100) < $grassChance){
+                    $chunk->setBlock($x, $plantY, $z, Block::TALL_GRASS, 1);
+                    continue;
+                }
+
+                if($flowerChance > 0 and $this->random->nextBoundedInt(100) < $flowerChance){
+                    $flowerId = $this->random->nextBoundedInt(3) === 0 ? Block::DANDELION : Block::RED_FLOWER;
+                    $chunk->setBlock($x, $plantY, $z, $flowerId, 0);
+                }
+            }
+        }
+
+        // Sugarcane is tied to actual adjacent water, not merely a plains
+        // majority biome. Only PE 0.14 reed blocks are written.
+        for($x = 0; $x < 16; ++$x){
+            for($z = 0; $z < 16; ++$z){
+                $biomeId = $chunk->getBiomeId($x, $z);
+                if(!in_array($biomeId, [Biome::PLAINS, Biome::SWAMP, Biome::JUNGLE], true)){
+                    continue;
+                }
+
+                $surface = $this->getColumnSurface($chunk, $x, $z);
+                $surfaceY = $surface[0];
+                $surfaceId = $surface[1];
+                $plantY = $surfaceY + 1;
+                if($surfaceY < 1 or $plantY > 125 or $chunk->getBlockId($x, $plantY, $z) !== Block::AIR
+                    or !in_array($surfaceId, [Block::GRASS, Block::DIRT, Block::SAND], true)
+                    or $this->random->nextBoundedInt(1000) >= 12){
+                    continue;
+                }
+
+                $adjacentWater = false;
+                foreach([[-1, 0], [1, 0], [0, -1], [0, 1]] as $direction){
+                    $waterId = $chunk->getBlockId($x + $direction[0], $surfaceY + 1, $z + $direction[1]);
+                    if($waterId === Block::WATER or $waterId === Block::STILL_WATER){
+                        $adjacentWater = true;
+                        break;
+                    }
+                }
+
+                if($adjacentWater){
+                    $chunk->setBlockId($x, $plantY, $z, Block::SUGARCANE_BLOCK);
+                }
+            }
+        }
+    }
+
     public function populateChunk($chunkX, $chunkZ){
         $this->random->setSeed(0x3d71a9b5 ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
 
@@ -949,8 +1229,13 @@ class Density3D extends Generator{
         arsort($biomeCounts, SORT_NUMERIC);
         $dominantBiomeId = key($biomeCounts);
         if($dominantBiomeId !== null){
-            Biome::getBiome($dominantBiomeId)->populateChunk($this->level, $chunkX, $chunkZ, $this->random);
+            // Preserve non-surface features from the legacy biome system;
+            // column vegetation is generated below from each stored biome ID.
+            Biome::getBiome($dominantBiomeId)->populateChunk($this->level, $chunkX, $chunkZ, $this->random, true);
         }
+
+        $this->populateBiomeTrees($chunk, $chunkX, $chunkZ);
+        $this->populateBiomePlants($chunk, $chunkX, $chunkZ);
     }
 
     public function getSpawn(){
