@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title desc">
+  <title id="title">TerraCore</title>
+  <desc id="desc">TerraCore voxel world logo with a grass-and-stone cube, flowing water and cyan orbital core.</desc>
+  <defs>
+    <linearGradient id="grass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c9ff72"/>
+      <stop offset=".42" stop-color="#72d84a"/>
+      <stop offset="1" stop-color="#258d48"/>
+    </linearGradient>
+    <linearGradient id="dirtLeft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9d6d42"/>
+      <stop offset="1" stop-color="#513923"/>
+    </linearGradient>
+    <linearGradient id="dirtRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#795033"/>
+      <stop offset="1" stop-color="#302b2b"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".48" stop-color="#dce8ef"/>
+      <stop offset="1" stop-color="#9badba"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a9ffff"/>
+      <stop offset=".5" stop-color="#21c8ff"/>
+      <stop offset="1" stop-color="#1268d8"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-40%" width="160%" height="190%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feOffset dy="8" result="offset"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- orbital water/energy paths -->
+  <ellipse cx="165" cy="183" rx="145" ry="62" transform="rotate(-22 165 183)" fill="none" stroke="#15c9ff" stroke-width="12" opacity=".9"/>
+  <ellipse cx="165" cy="183" rx="145" ry="62" transform="rotate(-22 165 183)" fill="none" stroke="#b3faff" stroke-width="3" opacity=".95"/>
+  <path d="M36 238 C82 273 221 285 288 221" fill="none" stroke="#73ee68" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+
+  <!-- isometric terrain cube -->
+  <g filter="url(#shadow)" stroke="#142331" stroke-width="5" stroke-linejoin="round">
+    <path d="M165 42 L286 108 L165 176 L44 108 Z" fill="url(#grass)"/>
+    <path d="M44 108 L165 176 L165 317 L44 249 Z" fill="url(#dirtLeft)"/>
+    <path d="M286 108 L165 176 L165 317 L286 249 Z" fill="url(#dirtRight)"/>
+    <path d="M165 42 L286 108 L165 176 L44 108 Z" fill="none"/>
+    <path d="M165 176 L165 317" fill="none" opacity=".4"/>
+  </g>
+  <g opacity=".32" stroke="#e2ffb4" stroke-width="2">
+    <path d="M85 86 L204 152 M124 64 L244 131 M45 108 L165 176 L286 108"/>
+  </g>
+  <g opacity=".45" stroke="#d49c64" stroke-width="2">
+    <path d="M44 154 L165 222 L165 266 L44 198 M286 154 L165 222 L165 266 L286 198"/>
+  </g>
+  <!-- glowing core and river -->
+  <path d="M111 124 C141 143 171 150 199 136 C220 126 236 118 252 122" fill="none" stroke="#5ce9ff" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M111 124 C141 143 171 150 199 136 C220 126 236 118 252 122" fill="none" stroke="#efffff" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M165 125 L190 139 L165 154 L140 139 Z" fill="url(#cyan)" stroke="#e2ffff" stroke-width="3" filter="url(#glow)"/>
+  <path d="M165 131 L181 140 L165 149 L149 140 Z" fill="#ffffff" opacity=".72"/>
+
+  <!-- wordmark -->
+  <g filter="url(#shadow)">
+    <text x="365" y="226" font-family="Trebuchet MS, Arial, sans-serif" font-size="126" font-weight="900" letter-spacing="-5" fill="url(#silver)" stroke="#142534" stroke-width="13" paint-order="stroke">TerraCore</text>
+    <text x="371" y="295" font-family="Arial, sans-serif" font-size="29" font-weight="700" letter-spacing="10" fill="#38d9ff">PE 0.14.x SERVER</text>
+    <path d="M370 319 H1123" stroke="#2abfe9" stroke-width="3" opacity=".8"/>
+    <text x="371" y="356" font-family="Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="4" fill="#9bb8c8">CLASSIC CLIENT  ·  MODERN WORLD</text>
+  </g>
+</svg>
