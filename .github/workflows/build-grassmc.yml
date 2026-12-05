@@ -185,6 +185,27 @@ jobs:
           (cd package && zip -qr ../TerraCore-0.14X-Termux-ARM64.zip .)
           sha256sum TerraCore-0.14X-Termux-ARM64.zip > TerraCore-0.14X-Termux-ARM64.zip.sha256
 
+      - name: Validate launcher scripts and Termux package integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n launcher start.sh install.sh
+          grep -q 'PHP_URL=' launcher
+          grep -q 'pthreads sockets curl yaml sqlite3 zlib' launcher
+          grep -q 'bash "\$ROOT/start.sh"' launcher
+          grep -q 'read_management_setting' launcher
+          grep -q 'max-restarts' launcher
+          grep -q 'auto-restart' launcher
+          sha256sum -c PocketMine-MP.phar.sha256
+          sha256sum -c TerraCore-0.14X-Termux-ARM64.zip.sha256
+          unzip -t TerraCore-0.14X-Termux-ARM64.zip
+          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'launcher'
+          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'start.sh'
+          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'install.sh'
+          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'PocketMine-MP.phar'
+          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'bin/php'
+          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'php.ini'
+          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'server.properties'
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
