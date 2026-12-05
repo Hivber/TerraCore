@@ -1,0 +1,83 @@
+<?php
+/*
+ * Regression checks for TerraCore's deterministic 3D noise and shared
+ * climate-driven terrain sampler. Runtime terrain still needs client testing.
+ */
+$root = dirname(__DIR__);
+
+require_once $root . "/src/pocketmine/utils/Random.php";
+require_once $root . "/src/pocketmine/level/generator/noise/Noise.php";
+require_once $root . "/src/pocketmine/level/generator/noise/Perlin.php";
+
+use pocketmine\level\generator\noise\Noise;
+use pocketmine\level\generator\noise\Perlin;
+use pocketmine\utils\Random;
+
+$floorCases = [
+    [-257.1, -258],
+    [-2.0, -2],
+    [-1.01, -2],
+    [-1.0, -1],
+    [-0.001, -1],
+    [0.0, 0],
+    [0.999, 0],
+    [1.0, 1],
+    [256.75, 256]
+];
+
+foreach($floorCases as $case){
+    $actual = Noise::floor($case[0]);
+    if($actual !== $case[1]){
+        throw new RuntimeException("Noise floor regression at " . $case[0] . ": expected " . $case[1] . ", got " . $actual);
+    }
+}
+
+$noiseA = new Perlin(new Random(140314), 4, 0.50, 1 / 128);
+$noiseB = new Perlin(new Random(140314), 4, 0.50, 1 / 128);
+$noiseA->setOffset(0, 0, 0);
+$noiseB->setOffset(0, 0, 0);
+
+$samples = [
+    [-2048.25, 12.5, -1024.75],
+    [-16.0, 63.0, -0.001],
+    [-0.0001, 31.25, 7.75],
+    [0.0, 31.25, 7.75],
+    [15.9999, 80.0, 16.0001],
+    [1024.5, 96.0, 2048.25]
+];
+
+foreach($samples as $point){
+    $first = $noiseA->noise3D($point[0], $point[1], $point[2], true);
+    $second = $noiseB->noise3D($point[0], $point[1], $point[2], true);
+    if(!is_finite($first) or $first !== $second){
+        throw new RuntimeException("3D noise is not deterministic at " . implode(",", $point));
+    }
+}
+
+$left = $noiseA->noise3D(-0.000001, 31.25, -4.75, true);
+$right = $noiseA->noise3D(0.000001, 31.25, -4.75, true);
+if(abs($left - $right) > 0.001){
+    throw new RuntimeException("Perlin noise is discontinuous across the zero-coordinate lattice boundary");
+}
+
+$densitySource = file_get_contents($root . "/src/pocketmine/level/generator/density3d/Density3D.php");
+foreach([
+    "private function getClimateSample",
+    '"continentalness" => $continentalness',
+    '"erosion" => $erosion',
+    '"weirdness" => $weirdness',
+    '"peaksAndValleys" => $peaksAndValleys',
+    '"temperature" => $temperature',
+    '"humidity" => $humidity',
+    '$climate["continentalness"]',
+    '$climate["peaksAndValleys"]',
+    '$climateSamples[$x][$z]',
+    '$this->getDensity($worldX, $y, $worldZ, $climate)',
+    '$this->isWaterAt($worldX, $y, $worldZ, $climate)'
+] as $required){
+    if(strpos($densitySource, $required) === false){
+        throw new RuntimeException("Shared climate / 3D density integration is missing: " . $required);
+    }
+}
+
+echo "Density3D climate and deterministic-noise regression checks passed" . PHP_EOL;
