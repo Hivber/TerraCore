@@ -34,7 +34,7 @@ class PhpPluginCompatibility{
 		$key = hash("sha256", $hash . "|" . PHP_VERSION_ID . "|" . self::PARSER_VERSION . "|" . self::CACHE_FORMAT);
 		$target = rtrim($cacheRoot, "/\\") . DIRECTORY_SEPARATOR . $key;
 		$marker = $target . DIRECTORY_SEPARATOR . ".terracore-compat";
-		if(is_file($marker) and trim((string) @file_get_contents($marker)) === $key){
+		if(!is_link($target) and is_file($marker) and trim((string) @file_get_contents($marker)) === $key){
 			return $target;
 		}
 		if(!is_dir($cacheRoot) and !@mkdir($cacheRoot, 0755, true) and !is_dir($cacheRoot)){
@@ -160,6 +160,11 @@ class PhpPluginCompatibility{
 	}
 
 	private static function removeTree($path){
+		// Never traverse a symlink when cleaning a cache path.
+		if(is_link($path)){
+			@unlink($path);
+			return;
+		}
 		if(!is_dir($path)){
 			if(is_file($path)) @unlink($path);
 			return;

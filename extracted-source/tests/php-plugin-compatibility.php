@@ -73,4 +73,24 @@ if(!$versionRejected){
     throw new RuntimeException("An unsatisfied declared PHP version requirement was not rejected");
 }
 
+
+$outside = $root . "-outside";
+@mkdir($outside, 0755, true);
+$sentinel = $outside . DIRECTORY_SEPARATOR . "keep.txt";
+file_put_contents($sentinel, "outside cache must remain untouched");
+$symlinkCache = $root . "-symlink-cache";
+@mkdir($symlinkCache, 0755, true);
+$cacheKey = hash("sha256", hash_file("sha256", $archive) . "|" . PHP_VERSION_ID . "|4.19.5|1");
+$symlinkTarget = $symlinkCache . DIRECTORY_SEPARATOR . $cacheKey;
+if(!symlink($outside, $symlinkTarget)){
+    throw new RuntimeException("Unable to create symlink cache regression fixture");
+}
+$symlinkPrepared = PhpPluginCompatibility::prepare($archive, $symlinkCache);
+if(is_link($symlinkTarget) or !is_dir($symlinkTarget) or !is_file($symlinkPrepared . DIRECTORY_SEPARATOR . ".terracore-compat")){
+    throw new RuntimeException("Compatibility cache did not safely replace a symlink target");
+}
+if(!is_file($sentinel) or file_get_contents($sentinel) !== "outside cache must remain untouched"){
+    throw new RuntimeException("Compatibility cache cleanup traversed a symlink and modified an external directory");
+}
+
 echo "PHP plugin compatibility tests passed\n";
