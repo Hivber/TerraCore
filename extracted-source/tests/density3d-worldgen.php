@@ -131,6 +131,11 @@ if(substr_count($densityMethod, "->noise3D(") !== 1){
     throw new RuntimeException("Terrain density must use one bounded 3D relief field per voxel");
 }
 
+if(strpos($densityMethod, '$y * 0.72') === false
+    or strpos($densityMethod, ') * 4.5;') === false){
+    throw new RuntimeException("Terrain density must apply a meaningful non-zero-Y 3D displacement, not a 2D height-map surface");
+}
+
 $generationStart = strpos($densitySource, "public function generateChunk(");
 $generationEnd = strpos($densitySource, "private function getColumnSurface", $generationStart);
 $generationMethod = substr($densitySource, $generationStart, $generationEnd - $generationStart);
