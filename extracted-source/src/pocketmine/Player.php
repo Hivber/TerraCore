@@ -2546,6 +2546,7 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 				if($this->server->chunkRadius != -1){
 					$radius = min($radius, max(2, (int) $this->server->chunkRadius));
 				}
+				$this->viewDistance = (2 * $radius + 1) * (2 * $radius + 1);
 				$pk = new ChunkRadiusUpdatePacket();
 				$pk->radius = $radius;
 				$this->dataPacket($pk);
