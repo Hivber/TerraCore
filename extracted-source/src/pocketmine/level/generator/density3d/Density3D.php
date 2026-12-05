@@ -209,6 +209,52 @@ class Density3D extends Generator{
     }
 
     /**
+     * Samples the shared world-space climate and landform fields once per
+     * horizontal column. Terrain density, biome selection, surface rules and
+     * fluid placement consume the same values so their borders agree.
+     *
+     * The large-scale climate fields are deliberately two-dimensional, as in
+     * modern multi-parameter world generation. The final terrain density is
+     * still evaluated in three dimensions and is not a height-map generator.
+     *
+     * @return array
+     */
+    private function getClimateSample($worldX, $worldZ){
+        $coordinates = $this->getWarpedCoordinates($worldX, self::WATER_HEIGHT, $worldZ);
+        $sampleX = $coordinates[0];
+        $sampleZ = $coordinates[1];
+
+        $temperature = self::clamp(
+            0.50 + $this->temperatureNoise->noise2D($worldX, $worldZ, true) * 0.34,
+            0.0, 1.0
+        );
+        $humidity = self::clamp(
+            0.50 + $this->rainfallNoise->noise2D($worldX, $worldZ, true) * 0.34,
+            0.0, 1.0
+        );
+
+        $continentalness = $this->continentNoise->noise2D($sampleX, $sampleZ, true);
+        $erosion = $this->erosionNoise->noise2D($sampleX, $sampleZ, true);
+        $weirdness = $this->ridgeNoise->noise2D($sampleX, $sampleZ, true);
+        $peaks = $this->mountainNoise->noise2D($sampleX, $sampleZ, true);
+        $peaksAndValleys = 1.0 - 2.0 * abs($weirdness);
+        $riverStrength = $this->getRiverStrength($sampleX, self::WATER_HEIGHT, $sampleZ);
+
+        return [
+            "sampleX" => $sampleX,
+            "sampleZ" => $sampleZ,
+            "temperature" => $temperature,
+            "humidity" => $humidity,
+            "continentalness" => $continentalness,
+            "erosion" => $erosion,
+            "weirdness" => $weirdness,
+            "peaks" => $peaks,
+            "peaksAndValleys" => $peaksAndValleys,
+            "riverStrength" => $riverStrength
+        ];
+    }
+
+    /**
      * Returns natural stone metadata from 3D geological strata. Granite,
      * diorite and andesite form irregular underground bodies rather than being
      * scattered uniformly through the world by a surface-oriented height test.
@@ -258,25 +304,34 @@ class Density3D extends Generator{
      * Samples the complete 3D density field in absolute world coordinates.
      * Positive values are solid rock; negative values are open volume.
      */
-    private function getDensity($x, $y, $z){
-        $coordinates = $this->getWarpedCoordinates($x, $y, $z);
-        $sampleX = $coordinates[0];
-        $sampleZ = $coordinates[1];
+    private function getDensity($x, $y, $z, array $climate = null){
+        if($climate === null){
+            $climate = $this->getClimateSample($x, $z);
+        }
 
-        $continent = $this->continentNoise->noise3D($sampleX, $y * 0.20, $sampleZ, true);
+        $sampleX = $climate["sampleX"];
+        $sampleZ = $climate["sampleZ"];
+
+        // The shared 2D fields establish broad landforms; 3D samples add
+        // vertical structure and local relief without changing biome borders.
         $mountain = $this->mountainNoise->noise3D($sampleX, $y * 0.34, $sampleZ, true);
         $ridge = $this->ridgeNoise->noise3D($sampleX, $y * 0.48, $sampleZ, true);
         $detail = $this->detailNoise->noise3D($sampleX, $y * 0.72, $sampleZ, true);
-        $erosion = $this->erosionNoise->noise3D($sampleX, $y * 0.27, $sampleZ, true);
+        $erosionDetail = $this->erosionNoise->noise3D($sampleX, $y * 0.27, $sampleZ, true);
 
+        $continent = $climate["continentalness"];
         $continentalMass = $continent * 43.0;
 
-        // Broad uplift regions are narrowed into connected mountain ridges.
-        $mountainMask = self::clamp(($mountain + 0.16) * 1.55, 0.0, 1.0);
-        $ridgeShape = pow(self::clamp(1.0 - abs($ridge), 0.0, 1.0), 2.05);
+        // Broad uplift regions follow the same peaks field used by biome
+        // selection; 3D variation roughens the ridges through the volume.
+        $mountainPotential = $climate["peaks"] * 0.72 + $mountain * 0.28;
+        $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
+        $ridgeField = $ridge * 0.72 + $climate["weirdness"] * 0.28;
+        $ridgeShape = pow(self::clamp(1.0 - abs($ridgeField), 0.0, 1.0), 2.05);
         $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
 
-        // Weathering softens exposed massifs and introduces irregular valleys.
+        // Erosion is a shared geographic climate value with a 3D modifier.
+        $erosion = $climate["erosion"] * 0.70 + $erosionDetail * 0.30;
         $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
         $fineRelief = $detail * 6.8;
 
@@ -287,7 +342,6 @@ class Density3D extends Generator{
             - $weathering;
 
         // Continental shelves descend gradually into deep ocean basins.
-        // This creates shallow coastal shelves and deeper offshore floors.
         $oceanStrength = self::clamp((-0.025 - $continent) / 0.52, 0.0, 1.0);
         $oceanDepthProfile = self::clamp((91.0 - $y) / 34.0, 0.0, 1.0);
         $density -= $oceanStrength * (18.0 + 34.0 * $oceanStrength) * $oceanDepthProfile;
@@ -310,7 +364,7 @@ class Density3D extends Generator{
      * Ordinary underground caves remain air instead of being flooded merely
      * because they happen to be below the global sea level.
      */
-    private function isWaterAt($x, $y, $z){
+    private function isWaterAt($x, $y, $z, array $climate = null){
         $generateCaves = ($this->level instanceof Level) && $this->level->getServer()->generateCavesEnabled;
         if($generateCaves and $y >= 12 and $y <= 38){
             $chamber = $this->caveChamberNoise->noise3D($x, $y * 0.25, $z, true);
@@ -324,12 +378,14 @@ class Density3D extends Generator{
             return false;
         }
 
-        $coordinates = $this->getWarpedCoordinates($x, $y, $z);
-        $sampleX = $coordinates[0];
-        $sampleZ = $coordinates[1];
+        if($climate === null){
+            $climate = $this->getClimateSample($x, $z);
+        }
 
-        $continent = $this->continentNoise->noise3D($sampleX, $y * 0.20, $sampleZ, true);
-        if($continent < -0.025){
+        $sampleX = $climate["sampleX"];
+        $sampleZ = $climate["sampleZ"];
+
+        if($climate["continentalness"] < -0.025){
             return true;
         }
 
@@ -349,23 +405,16 @@ class Density3D extends Generator{
      * mountain samples provide geographic context; the climate fields do not
      * determine block density or terrain height.
      */
-    private function getBiomeAt($worldX, $worldZ){
-        $temperature = self::clamp(
-            0.50 + $this->temperatureNoise->noise2D($worldX, $worldZ, true) * 0.34,
-            0.0, 1.0
-        );
-        $rainfall = self::clamp(
-            0.50 + $this->rainfallNoise->noise2D($worldX, $worldZ, true) * 0.34,
-            0.0, 1.0
-        );
+    private function getBiomeAt($worldX, $worldZ, array $climate = null){
+        if($climate === null){
+            $climate = $this->getClimateSample($worldX, $worldZ);
+        }
 
-        $coordinates = $this->getWarpedCoordinates($worldX, self::WATER_HEIGHT, $worldZ);
-        $sampleX = $coordinates[0];
-        $sampleZ = $coordinates[1];
-
-        $continent = $this->continentNoise->noise3D($sampleX, self::WATER_HEIGHT * 0.20, $sampleZ, true);
-        $mountain = $this->mountainNoise->noise3D($sampleX, self::WATER_HEIGHT * 0.34, $sampleZ, true);
-        $riverStrength = $this->getRiverStrength($sampleX, self::WATER_HEIGHT, $sampleZ);
+        $temperature = $climate["temperature"];
+        $rainfall = $climate["humidity"];
+        $continent = $climate["continentalness"];
+        $mountain = $climate["peaks"];
+        $riverStrength = $climate["riverStrength"];
 
         if($continent < -0.48){
             $biomeId = $temperature < 0.22 ? Biome::FROZEN_OCEAN : Biome::DEEP_OCEAN;
@@ -421,7 +470,8 @@ class Density3D extends Generator{
             for($z = 0; $z < 16; ++$z){
                 $worldX = $baseX + $x;
                 $worldZ = $baseZ + $z;
-                $biome = $this->getBiomeAt($worldX, $worldZ);
+                $climate = $this->getClimateSample($worldX, $worldZ);
+                $biome = $this->getBiomeAt($worldX, $worldZ, $climate);
 
                 $chunk->setBiomeId($x, $z, $biome->getId());
                 $color = $biome->getColor();
@@ -429,7 +479,7 @@ class Density3D extends Generator{
                 $chunk->setBlockId($x, 0, $z, Block::BEDROCK);
 
                 for($y = 1; $y <= 127; ++$y){
-                    $density = $this->getDensity($worldX, $y, $worldZ);
+                    $density = $this->getDensity($worldX, $y, $worldZ, $climate);
                     $solid = $density > 0.0;
 
                     if($solid and $generateCaves and $y > 7 and $y < 121){
@@ -445,7 +495,7 @@ class Density3D extends Generator{
                         }else{
                             $chunk->setBlock($x, $y, $z, Block::STONE, $rockMeta);
                         }
-                    }elseif($this->isWaterAt($worldX, $y, $worldZ)){
+                    }elseif($this->isWaterAt($worldX, $y, $worldZ, $climate)){
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
                 }
@@ -459,10 +509,7 @@ class Density3D extends Generator{
             for($z = 0; $z < 16; ++$z){
                 $worldX = $baseX + $x;
                 $worldZ = $baseZ + $z;
-                $temperature = self::clamp(
-                    0.50 + $this->temperatureNoise->noise2D($worldX, $worldZ, true) * 0.34,
-                    0.0, 1.0
-                );
+                $temperature = $climate["temperature"];
                 if($temperature > 0.38){
                     continue;
                 }
@@ -514,7 +561,8 @@ class Density3D extends Generator{
         $z = 127;
 
         for($y = 126; $y > 1; --$y){
-            if($this->getDensity($x, $y, $z) > 0.0 and !$this->isWaterAt($x, $y + 1, $z)){
+            $climate = $this->getClimateSample($x, $z);
+            if($this->getDensity($x, $y, $z, $climate) > 0.0 and !$this->isWaterAt($x, $y + 1, $z, $climate)){
                 return new Vector3(127.5, min(125, $y + 2), 127.5);
             }
         }
