@@ -185,6 +185,55 @@ PHP
 		throw new \RuntimeException("Server Mod loader did not reject a missing hard dependency");
 	}
 
+
+	$loadFailureRoot = $root . "-load-failure";
+	$loadFailureMod = $loadFailureRoot . DIRECTORY_SEPARATOR . "mods" . DIRECTORY_SEPARATOR . "loadfailure";
+	@mkdir($loadFailureMod . DIRECTORY_SEPARATOR . "src", 0777, true);
+	$loadFailureManifest = [
+		"id" => "example:loadfailure",
+		"name" => "Load failure fixture",
+		"version" => "1.0.0",
+		"api" => "1.0.0",
+		"client_compatibility" => "vanilla-pe-0.14",
+		"main" => "FixtureFailingLoadMod",
+		"entry" => "src/Main.php",
+		"depend" => [],
+		"softdepend" => []
+	];
+	file_put_contents($loadFailureMod . "/mod.json", json_encode($loadFailureManifest));
+	file_put_contents($loadFailureMod . "/src/Main.php", <<<'PHP'
+<?php
+class FixtureFailingLoadMod implements \pocketmine\mod\ServerMod{
+	public function onLoad(\pocketmine\Server $server){
+		$GLOBALS["server_mod_manager"]->registerService("example:loadfailure", "example:loadfailure-service", "1.0.0", new \stdClass());
+		throw new \RuntimeException("intentional load failure");
+	}
+	public function onEnable(\pocketmine\Server $server){}
+	public function onDisable(\pocketmine\Server $server){
+		$GLOBALS["server_mod_events"][] = "loadfailure:disable";
+	}
+}
+PHP
+	);
+	$loadFailureServer = new \pocketmine\Server($loadFailureRoot . DIRECTORY_SEPARATOR, $logger);
+	$loadFailureManager = new \pocketmine\mod\ServerModManager($loadFailureServer);
+	$GLOBALS["server_mod_manager"] = $loadFailureManager;
+	$loadFailureRejected = false;
+	try{
+		$loadFailureManager->loadAll();
+	}catch(\RuntimeException $e){
+		$loadFailureRejected = strpos($e->getMessage(), "load failed") !== false;
+	}
+	if(!$loadFailureRejected){
+		throw new \RuntimeException("Server Mod onLoad failure did not abort initialization");
+	}
+	if($loadFailureManager->getService("example:loadfailure-service", "1.0.0") !== null){
+		throw new \RuntimeException("Service registered during failed onLoad survived rollback");
+	}
+	if(in_array("loadfailure:disable", $GLOBALS["server_mod_events"], true)){
+		throw new \RuntimeException("onDisable must not be called for a Mod that never enabled");
+	}
+
 	$failureRoot = $root . "-enable-failure";
 	$failureMod = $failureRoot . DIRECTORY_SEPARATOR . "mods" . DIRECTORY_SEPARATOR . "failure";
 	@mkdir($failureMod . DIRECTORY_SEPARATOR . "src", 0777, true);
@@ -244,5 +293,6 @@ PHP
 	serverModFixtureRemoveDirectory($root);
 	serverModFixtureRemoveDirectory($brokenRoot);
 	serverModFixtureRemoveDirectory($failureRoot);
+	serverModFixtureRemoveDirectory($loadFailureRoot);
 	echo "Server Mod loader tests passed\n";
 }
