@@ -2537,11 +2537,17 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 				}
 				break;
 			case ProtocolInfo::REQUEST_CHUNK_RADIUS_PACKET:
-				/*if($this->spawned){
-					$this->viewDistance = $packet->radius ** 2;
-				}*/
+				// PE 0.14 clients request a radius, but the server owns the
+				// effective limit. Keep the internal chunk budget and the
+				// radius acknowledged to the client in sync.
+				$serverRadius = $this->server->getViewDistanceRadius();
+				$requestedRadius = max(2, (int) $packet->radius);
+				$radius = min($serverRadius, $requestedRadius);
+				if($this->server->chunkRadius != -1){
+					$radius = min($radius, max(2, (int) $this->server->chunkRadius));
+				}
 				$pk = new ChunkRadiusUpdatePacket();
-				$pk->radius = ($this->server->chunkRadius != -1) ? $this->server->chunkRadius : $packet->radius;
+				$pk->radius = $radius;
 				$this->dataPacket($pk);
 				break;
 			case ProtocolInfo::PLAYER_INPUT_PACKET:
