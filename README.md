@@ -209,9 +209,9 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 
 生成器只影响新世界或新生成区块，不会自动重建已有区块。请使用新的测试世界验证。
 
-**设置 mods=true 后没有加载 Mod**
+**设置 mods 后没有加载 Mod**
 
-这是预留配置。当前 TerraCore 没有 Mod Loader。
+请确认修改的是 `experimental.yml` 中的 `experimental.mods: true`，而不是 `genisys.yml` 中的旧 `mods` 项；修改后必须完全重启服务器。
 
 **客户端进入世界时崩溃**
 

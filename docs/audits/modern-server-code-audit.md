@@ -488,6 +488,6 @@ Fixed all six copies of the three threshold bands in the two methods. Added `tes
 
 The previous `disableAll()` removed Mod-owned service registrations only after a successful `onDisable()`. If that callback threw, the Mod stayed marked enabled and its service references remained registered. Also, Mods that registered services during `onLoad()` but failed before enablement were skipped by shutdown cleanup.
 
-Fixed cleanup using a `finally` path for every instantiated Mod. The enabled state is reset and all services owned by that Mod are removed regardless of whether `onDisable()` succeeds or whether the Mod reached enablement. Added a lifecycle failure fixture where `onEnable()` and `onDisable()` both throw; the test asserts startup abort, rollback attempt, disabled state and service removal.
+Fixed cleanup using a `finally` path for every instantiated Mod. The enabled state is reset and all services owned by that Mod are removed regardless of whether `onDisable()` succeeds or whether the Mod reached enablement. Added lifecycle failure fixtures where `onLoad()` throws after registering a service, and where `onEnable()` and `onDisable()` both throw. Tests assert startup abort, rollback attempt, disabled state, no onDisable call before enable, and service removal.
 
 The test fixture itself still requires the current full CI run to confirm PHP 7.2 execution and archive handling.
