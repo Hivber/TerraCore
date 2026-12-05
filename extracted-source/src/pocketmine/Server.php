@@ -1923,7 +1923,7 @@ $this->aboutstring = "\n
 §b  TerraCore §7| §fMinecraft PE 0.14.x Server
 §7  Core version: §f" . $this->getPocketMineVersion() . "
 §7  Codename: §f" . $this->getCodename() . "
-§7  Supported client: §f" . \\pocketmine\\MINECRAFT_VERSION . "
+§7  Supported client: §f" . \pocketmine\MINECRAFT_VERSION . "
 §7  Project: §bhttps://github.com/Hivber/TerraCore
 \n";
 			$this->about();
