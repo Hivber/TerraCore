@@ -483,6 +483,49 @@ class AIHolder{
 	 * 判断某生物周边32格内是否有玩家存在
 	 * 控制僵尸是否移动（自由行走模式）
 	 */
+	/**
+	 * Checks voxel line of sight between a mob and a player. Transparent and
+	 * pass-through blocks do not occlude vision; solid opaque blocks do.
+	 * The bounded ray prevents pathological costs for distant targets.
+	 */
+	public function hasLineOfSight(Entity $observer, Player $target) : bool{
+		if($observer->getLevel() !== $target->getLevel()){
+			return false;
+		}
+
+		$start = new Vector3($observer->getX(), $observer->getY() + 1.0, $observer->getZ());
+		$end = new Vector3($target->getX(), $target->getY() + 1.5, $target->getZ());
+		$deltaX = $end->x - $start->x;
+		$deltaY = $end->y - $start->y;
+		$deltaZ = $end->z - $start->z;
+		$distance = sqrt($deltaX * $deltaX + $deltaY * $deltaY + $deltaZ * $deltaZ);
+
+		if($distance > 48.0){
+			return false;
+		}
+
+		$steps = max(1, (int) ceil($distance * 4.0));
+		if($steps > 192){
+			return false;
+		}
+
+		$level = $observer->getLevel();
+		for($step = 1; $step < $steps; ++$step){
+			$ratio = $step / $steps;
+			$sample = new Vector3(
+				$start->x + $deltaX * $ratio,
+				$start->y + $deltaY * $ratio,
+				$start->z + $deltaZ * $ratio
+			);
+			$block = $level->getBlock($sample);
+			if(!$block->isTransparent() and !$block->canPassThrough()){
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	public function willMove(Entity $entity){
 		foreach($entity->getViewers() as $viewer){
 			if($entity->distance($viewer->getLocation()) <= 32) return true;
