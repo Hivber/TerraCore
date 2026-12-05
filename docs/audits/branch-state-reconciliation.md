@@ -46,3 +46,8 @@ This note is a state reconciliation, not a claim that the remaining source audit
 ## Lighting status still open
 
 The current branch still has no dynamic skylight propagation: `Level::updateBlockSkyLight()` is empty, and chunk skylight population only fills direct vertical columns. This is recorded as an unresolved functional limitation, not a completed audit item. A proper repair needs cross-chunk propagation/removal and block-opacity handling; a column-only patch would be incomplete.
+
+
+## Storage maintenance state
+
+McRegion compaction now preserves full multi-sector chunks, updates allocations when compression expands or shrinks, rejects overlapping sector ranges before moving data, and has regression coverage. The existing provider garbage-collection path only evicts idle region handles; automatic scheduling of the slow compaction routine remains unimplemented.

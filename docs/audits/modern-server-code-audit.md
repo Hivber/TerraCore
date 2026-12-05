@@ -523,3 +523,20 @@ The lighting review found a functional gap that is intentionally left open rathe
 A correct repair must handle direct-sky column attenuation, lateral six-neighbor propagation/removal, block opacity, chunk boundaries and neighboring chunk readiness. Recomputing only one column would make block edits more correct in open sky but still leave stale light under overhangs and at chunk edges; it is not being presented as a complete lighting fix. This remains an open source modification and gameplay-validation item.
 
 Other explicit legacy TODOs remain in vehicle/lava movement and chunk regeneration. They need independent compatibility and behavior tests before changing the original PE 0.14 semantics.
+
+
+## Fifteenth-pass McRegion allocation shrink and overlap validation
+
+The McRegion repair now covers both directions of recompression size change. When a chunk recompresses to fewer sectors, its location-table allocation is reduced before compaction; when it grows, it is moved to a new contiguous allocation and the new sector count is stored. The compactor now validates the complete sorted source ranges before writing, rejecting both duplicate starts and partial overlaps so it cannot mistake an overlapping chunk for a valid contiguous destination.
+
+The regression test now covers:
+- moving a multi-sector chunk without losing its second sector;
+- moving a later chunk across a reclaimed gap;
+- shrinking a two-sector compressed chunk to one sector and reclaiming the unused sector;
+- rejecting overlapping location-table allocations without modifying the source file.
+
+The maintenance routine `RegionLoader::doSlowCleanUp()` is not called by the inspected normal `McRegion::doGarbageCollection()` path; that provider path closes idle region handles. The compaction repair protects the maintenance routine when invoked, but does not claim automatic periodic region compaction is currently scheduled.
+
+### CI runtime maintenance
+
+The build workflow now uses Node 24 actions (`actions/checkout@v5`, `actions/upload-artifact@v6`, `softprops/action-gh-release@v3`) and Composer 2.2.33 LTS, which includes the GitHub token parsing/disclosure fix. The latest full build run completed successfully without the prior Node 20 or Composer token-parsing warnings.
