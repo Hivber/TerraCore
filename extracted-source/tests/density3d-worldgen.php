@@ -54,6 +54,17 @@ foreach($samples as $point){
     }
 }
 
+$axisSample = [137.25, 42.5, -91.75];
+$base3D = $noiseA->noise3D($axisSample[0], $axisSample[1], $axisSample[2], true);
+$vertical3D = $noiseA->noise3D($axisSample[0], $axisSample[1] + 19.0, $axisSample[2], true);
+$horizontalX3D = $noiseA->noise3D($axisSample[0] + 19.0, $axisSample[1], $axisSample[2], true);
+$horizontalZ3D = $noiseA->noise3D($axisSample[0], $axisSample[1], $axisSample[2] + 19.0, true);
+if(abs($base3D - $vertical3D) < 0.000001
+    or abs($base3D - $horizontalX3D) < 0.000001
+    or abs($base3D - $horizontalZ3D) < 0.000001){
+    throw new RuntimeException("3D terrain noise must respond independently to X, Y and Z coordinates");
+}
+
 $left = $noiseA->noise3D(-0.000001, 31.25, -4.75, true);
 $right = $noiseA->noise3D(0.000001, 31.25, -4.75, true);
 if(abs($left - $right) > 0.001){
