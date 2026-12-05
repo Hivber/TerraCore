@@ -8,14 +8,14 @@ $levelSource = file_get_contents($root . "/src/pocketmine/level/Level.php");
 
 foreach([
     "private function getChunkRequestPriority",
-    "Level::getXZ($index, $chunkX, $chunkZ)",
-    "($chunkX << 4) + 8",
-    "($chunkZ << 4) + 8",
+    'Level::getXZ($index, $chunkX, $chunkZ)',
+    '($chunkX << 4) + 8',
+    '($chunkZ << 4) + 8',
     '$player instanceof Player',
     '$player->isConnected()',
     '$player->getX() - $centerX',
     '$player->getZ() - $centerZ',
-    "usort($requests",
+    'usort($requests',
     '$this->getChunkRequestPriority($index, $players)',
     '$this->provider->requestChunkTask($x, $z)'
 ] as $required){
@@ -24,7 +24,7 @@ foreach([
     }
 }
 
-$sortPosition = strpos($levelSource, "usort($requests");
+$sortPosition = strpos($levelSource, 'usort($requests');
 $submitPosition = strpos($levelSource, '$this->provider->requestChunkTask($x, $z)');
 if($sortPosition === false or $submitPosition === false or $sortPosition >= $submitPosition){
     throw new RuntimeException("Chunk requests are submitted before distance priority sorting");
