@@ -5,14 +5,14 @@
 
 $root = dirname(__DIR__);
 $source = file_get_contents($root . "/src/pocketmine/inventory/SimpleTransactionGroup.php");
-$executeStart = strpos($source, "public function execute()");
+$executeStart = strpos($source, 'public function execute()');
 if($executeStart === false){
     throw new RuntimeException("SimpleTransactionGroup::execute is missing");
 }
 $executeSource = substr($source, $executeStart);
-$eventPosition = strpos($executeSource, "callEvent($ev = new InventoryTransactionEvent($this))");
+$eventPosition = strpos($executeSource, 'callEvent($ev = new InventoryTransactionEvent($this))');
 $revalidationPosition = strpos($executeSource, 'if($ev->isCancelled() or !$this->canExecute())');
-$identitySnapshotPosition = strpos($executeSource, "$identityPools = [];");
+$identitySnapshotPosition = strpos($executeSource, '$identityPools = [];');
 $firstMutationPosition = strpos($executeSource, '$transaction->getInventory()->setItem(');
 
 if($eventPosition === false or $revalidationPosition === false
