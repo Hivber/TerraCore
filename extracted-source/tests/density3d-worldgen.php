@@ -73,7 +73,17 @@ foreach([
     '$climate["peaksAndValleys"]',
     '$climateSamples[$x][$z]',
     '$this->getDensity($worldX, $y, $worldZ, $climate)',
-    '$this->isWaterAt($worldX, $y, $worldZ, $climate)'
+    '$this->isWaterAt($worldX, $y, $worldZ, $climate)',
+    "private function getTerrainSurfaceHeight",
+    "private function applySurfaceRules",
+    '$this->getTerrainSurfaceHeight($neighbor[2], $neighbor[3])',
+    '$this->applySurfaceRules($chunk, $chunkX, $chunkZ, $climateSamples, $surfaceHeights)',
+    '$surfaceHeights[$x][$z] = $topSolidY',
+    '$snowLine = (int) floor(68.0 + $temperature * 64.0)',
+    '$climate["humidity"] < 0.25',
+    'Biome::BEACH',
+    'Block::GRAVEL',
+    'Block::STONE'
 ] as $required){
     if(strpos($densitySource, $required) === false){
         throw new RuntimeException("Shared climate / 3D density integration is missing: " . $required);
