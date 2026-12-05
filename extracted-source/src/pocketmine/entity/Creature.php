@@ -60,10 +60,10 @@ abstract class Creature extends Living{
 					$this->motionY *= -0.5;
 				}
 
-				$this->updateMovement();
 			}
 		}
-		parent::entityBaseTick();
+		// Entity::onUpdate() performs the single base tick and movement update.
+		// Calling either here as well advances timers twice and duplicates movement packets.
 		return parent::onUpdate($tick);
 	}
 

@@ -19,7 +19,7 @@ TerraCore 是基于上游项目进行维护和修改的衍生项目；品牌名�
 | Realistic 连续高度图地形 | 实验性，默认关闭 |
 | Density3D 三维密度场地形 | 第一阶段实验原型，默认关闭 |
 | 插件系统 | 保留原有 Genisys / PocketMine 插件机制 |
-| Mods | 仅有预留配置，当前没有 Mod 加载器 |
+| Server Mods | 已实现独立服务端 Mod Loader；实验性开关默认关闭 |
 | 末地、红石、第二版僵尸 AI | 需要额外实验性开关，默认关闭 |
 
 **注意：** CI 构建成功只表示自动化构建和静态检查通过，不等于所有插件、地图、设备或游戏内功能均已完成兼容性验证。
@@ -68,7 +68,7 @@ Realistic 属于实验性实现。当前版本增加了独立温度/降雨场、
 
 - `plugins: true`：按原有机制加载 `plugins/` 目录中的插件。
 - `plugins: false`：跳过插件加载，不会删除插件文件。
-- `mods: true/false`：当前仅为预留配置；核心没有 Mod Loader，不会加载 Mods。
+- `experimental.yml` 中的 `experimental.mods: true/false`：控制独立 Server Mod Loader；默认关闭，开启后从数据目录 `mods/` 加载文件夹 Mod 和 `.phar` Mod。Mod 是受信任的服务器端 PHP 代码，不是沙箱；启用前必须确认来源可信。
 
 插件可能具有独立的版本、协议和运行环境要求。请先在测试服务器验证第三方插件，不要假定所有旧版 PocketMine 插件都能直接运行。
 
@@ -142,7 +142,7 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 
 - `newterrain`：预留项，不启用 Realistic。
 - `plugins`：实际控制插件加载。
-- `mods`：预留项，当前没有 Mod Loader。
+- `experimental.mods`：控制实验性 Server Mod Loader，默认关闭；`genisys.yml` 中的旧 `mods` 项不作为启用开关。
 - `nether.allow-nether`：控制原有下界功能。
 - `ender.allow-ender`：仅在实验性末地总开关开启后才允许末地初始化。
 - `redstone.enable`：仅在实验性红石总开关开启后才允许红石系统启用。
@@ -159,7 +159,7 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 | 开关 | 额外条件 | 已知限制与风险 |
 |---|---|---|
 | `experimental.realistic-terrain` | 无额外配置 | 海陆比例、山脉形态、河谷分布仍需实测 |
-| `experimental.density3d-terrain` | 无额外配置 | 第一阶段 3D 密度场原型；水文整合、洞穴、地表和性能仍需实测 |
+| `experimental.mods` | 无额外配置 | 独立服务端 Mod Loader；Mod 是可信 PHP 代码，不是沙箱，加载失败会中止启动 |\n| `experimental.density3d-terrain` | 无额外配置 | 实验性 3D 密度场生成器；完整地形质量、区块连续性和性能仍需实测 |
 | `experimental.ender-dimension` | 还需 `ender.allow-ender: true` | 末地内容和传送逻辑不完整 |
 | `experimental.advanced-zombie-ai` | 还需 `ai.enable: true` 且 `ai.zombie: 2` | 寻路/行为异常、卡顿或 CPU 开销增加 |
 | `experimental.redstone-system` | 还需 `redstone.enable: true` | 电路行为异常、区块 Tick 增加或性能下降 |

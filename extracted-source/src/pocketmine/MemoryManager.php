@@ -127,7 +127,9 @@ class MemoryManager{
 	}
 
 	public function canUseChunkCache(){
-		return !($this->lowMemory and $this->chunkTrigger);
+		// The configuration value is disable-chunk-cache: when true, caching
+		// must remain disabled even when the server is not under memory pressure.
+		return !$this->chunkCache and !($this->lowMemory and $this->chunkTrigger);
 	}
 
 	public function getViewDistance($distance){
