@@ -1260,6 +1260,63 @@ class Density3D extends Generator{
         );
     }
 
+    /**
+     * Low-frequency woodland ruins share the same template engine as desert
+     * wells. The 5x5 area must have one flat grassy/forest floor level.
+     */
+    private function populateForestRuin($chunk, $chunkX, $chunkZ){
+        if($this->random->nextBoundedInt(384) !== 0){
+            return;
+        }
+
+        $originX = 5 + $this->random->nextBoundedInt(6);
+        $originZ = 5 + $this->random->nextBoundedInt(6);
+        $surfaceY = null;
+        $forestBiomes = [
+            Biome::FOREST,
+            Biome::FOREST_HILLS,
+            Biome::BIRCH_FOREST,
+            Biome::BIRCH_FOREST_HILLS,
+            Biome::TAIGA,
+            Biome::TAIGA_HILLS,
+            Biome::COLD_TAIGA,
+            Biome::COLD_TAIGA_HILLS
+        ];
+
+        for($x = $originX; $x < $originX + 5; ++$x){
+            for($z = $originZ; $z < $originZ + 5; ++$z){
+                if(!in_array($chunk->getBiomeId($x, $z), $forestBiomes, true)){
+                    return;
+                }
+
+                $surface = $this->getColumnSurface($chunk, $x, $z);
+                if(!in_array($surface[1], [Block::GRASS, Block::DIRT, Block::PODZOL], true)){
+                    return;
+                }
+
+                if($surfaceY === null){
+                    $surfaceY = $surface[0];
+                }elseif($surface[0] !== $surfaceY){
+                    return;
+                }
+            }
+        }
+
+        if($surfaceY === null or $surfaceY < 58 or $surfaceY > 108){
+            return;
+        }
+
+        VanillaStructureTemplates::mossyRuin()->place(
+            $chunk,
+            $chunkX,
+            $chunkZ,
+            ($chunkX << 4) + $originX,
+            $surfaceY,
+            ($chunkZ << 4) + $originZ,
+            $this->random->nextBoundedInt(4)
+        );
+    }
+
     public function populateChunk($chunkX, $chunkZ){
         $this->random->setSeed(0x3d71a9b5 ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
 
@@ -1290,6 +1347,7 @@ class Density3D extends Generator{
         }
 
         $this->populateBiomeStructures($chunk, $chunkX, $chunkZ);
+        $this->populateForestRuin($chunk, $chunkX, $chunkZ);
         $this->populateBiomeTrees($chunk, $chunkX, $chunkZ);
         $this->populateBiomePlants($chunk, $chunkX, $chunkZ);
     }
