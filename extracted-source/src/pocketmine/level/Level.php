@@ -990,24 +990,30 @@ class Level implements ChunkManager, Metadatable{
 			return;
 		}
 
-		$chunksPerLoader = min(200, max(1, (int) ((($this->chunksPerTick - count($this->loaders)) / count($this->loaders)) + 0.5)));
-		// Sample the complete configured simulation radius. The per-tick
-		// budget controls how many chunks are processed, not the radius.
-		$randRange = $this->chunkTickRadius;
+		// Tick every loaded chunk inside the configured simulation square.
+		// This replaces the legacy random 3-chunk sampling, which could not
+		// provide a real 16-chunk simulation distance.
+		$radius = $this->chunkTickRadius;
 
 		foreach($this->loaders as $loader){
-			$chunkX = $loader->getX() >> 4;
-			$chunkZ = $loader->getZ() >> 4;
+			$centerX = $loader->getX() >> 4;
+			$centerZ = $loader->getZ() >> 4;
 
-			$index = Level::chunkHash($chunkX, $chunkZ);
-			$existingLoaders = max(0, isset($this->chunkTickList[$index]) ? $this->chunkTickList[$index] : 0);
-			$this->chunkTickList[$index] = $existingLoaders + 1;
-			for($chunk = 0; $chunk < $chunksPerLoader; ++$chunk){
-				$dx = mt_rand(-$randRange, $randRange);
-				$dz = mt_rand(-$randRange, $randRange);
-				$hash = Level::chunkHash($dx + $chunkX, $dz + $chunkZ);
-				if(!isset($this->chunkTickList[$hash]) and isset($this->chunks[$hash])){
-					$this->chunkTickList[$hash] = -1;
+			for($dx = -$radius; $dx <= $radius; ++$dx){
+				for($dz = -$radius; $dz <= $radius; ++$dz){
+					$chunkX = $centerX + $dx;
+					$chunkZ = $centerZ + $dz;
+					$hash = Level::chunkHash($chunkX, $chunkZ);
+					if(!isset($this->chunks[$hash])){
+						continue;
+					}
+
+					if($dx === 0 and $dz === 0){
+						$existingLoaders = max(0, isset($this->chunkTickList[$hash]) ? $this->chunkTickList[$hash] : 0);
+						$this->chunkTickList[$hash] = $existingLoaders + 1;
+					}elseif(!isset($this->chunkTickList[$hash])){
+						$this->chunkTickList[$hash] = -1;
+					}
 				}
 			}
 		}
