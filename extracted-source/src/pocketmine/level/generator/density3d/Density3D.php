@@ -461,6 +461,102 @@ class Density3D extends Generator{
         return Biome::getBiome($biomeId);
     }
 
+    /**
+     * Finds the highest solid density sample at an absolute world column.
+     * This is used only for surface rules and slope measurement; it does not
+     * replace the volumetric density field with a height-map terrain model.
+     */
+    private function getTerrainSurfaceHeight($worldX, $worldZ){
+        $climate = $this->getClimateSample($worldX, $worldZ);
+        for($y = 127; $y > 0; --$y){
+            if($this->getDensity($worldX, $y, $worldZ, $climate) > 0.0){
+                return $y;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * Applies local surface rules after biome ground cover. Cardinal slope
+     * samples cross chunk edges in absolute coordinates so the result is
+     * deterministic and does not develop artificial chunk-border seams.
+     */
+    private function applySurfaceRules($chunk, $chunkX, $chunkZ, array $climateSamples, array $surfaceHeights){
+        $baseX = $chunkX << 4;
+        $baseZ = $chunkZ << 4;
+        $externalHeights = [];
+
+        for($x = 0; $x < 16; ++$x){
+            for($z = 0; $z < 16; ++$z){
+                $surfaceY = $surfaceHeights[$x][$z];
+                if($surfaceY <= 0){
+                    continue;
+                }
+
+                $worldX = $baseX + $x;
+                $worldZ = $baseZ + $z;
+                $slope = 0;
+                $neighbors = [
+                    [$x - 1, $z, $worldX - 1, $worldZ],
+                    [$x + 1, $z, $worldX + 1, $worldZ],
+                    [$x, $z - 1, $worldX, $worldZ - 1],
+                    [$x, $z + 1, $worldX, $worldZ + 1]
+                ];
+
+                foreach($neighbors as $neighbor){
+                    $localX = $neighbor[0];
+                    $localZ = $neighbor[1];
+                    if($localX >= 0 and $localX < 16 and $localZ >= 0 and $localZ < 16){
+                        $neighborY = $surfaceHeights[$localX][$localZ];
+                    }else{
+                        $key = $neighbor[2] . ":" . $neighbor[3];
+                        if(!isset($externalHeights[$key])){
+                            $externalHeights[$key] = $this->getTerrainSurfaceHeight($neighbor[2], $neighbor[3]);
+                        }
+                        $neighborY = $externalHeights[$key];
+                    }
+
+                    $slope = max($slope, abs($surfaceY - $neighborY));
+                }
+
+                $biomeId = $chunk->getBiomeId($x, $z);
+                $climate = $climateSamples[$x][$z];
+
+                if($biomeId === Biome::BEACH or $biomeId === Biome::COLD_BEACH){
+                    $surfaceBlock = ($slope >= 4 or ($biomeId === Biome::COLD_BEACH and $climate["humidity"] < 0.35))
+                        ? Block::GRAVEL
+                        : Block::SAND;
+                    $chunk->setBlockId($x, $surfaceY, $z, $surfaceBlock);
+                    continue;
+                }
+
+                if($biomeId === Biome::STONE_BEACH){
+                    $chunk->setBlockId($x, $surfaceY, $z, $slope >= 3 ? Block::STONE : Block::GRAVEL);
+                    continue;
+                }
+
+                $isMesa = $biomeId === Biome::MESA
+                    or $biomeId === Biome::MESA_PLATEAU
+                    or $biomeId === Biome::MESA_PLATEAU_F;
+                $isDesert = $biomeId === Biome::DESERT or $biomeId === Biome::DESERT_HILLS;
+
+                // Expose bedrock where steep, high terrain would not retain
+                // a stable soil mantle. Arid sedimentary biomes keep their
+                // own sand/clay surface profiles.
+                if(!$isMesa and !$isDesert and $slope >= 6 and $surfaceY >= 74){
+                    $chunk->setBlockId($x, $surfaceY, $z, Block::STONE);
+                    if($slope >= 9 and $surfaceY > 2){
+                        $belowId = $chunk->getBlockId($x, $surfaceY - 1, $z);
+                        if($belowId === Block::DIRT or $belowId === Block::GRASS){
+                            $chunk->setBlockId($x, $surfaceY - 1, $z, Block::STONE);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public function generateChunk($chunkX, $chunkZ){
         $this->random->setSeed(0x3d71a9b5 ^ ($chunkX << 8) ^ $chunkZ ^ $this->level->getSeed());
         $chunk = $this->level->getChunk($chunkX, $chunkZ);
@@ -469,6 +565,7 @@ class Density3D extends Generator{
         $generateCaves = ($this->level instanceof Level) && $this->level->getServer()->generateCavesEnabled;
 
         $climateSamples = [];
+        $surfaceHeights = [];
         for($x = 0; $x < 16; ++$x){
             for($z = 0; $z < 16; ++$z){
                 $worldX = $baseX + $x;
@@ -481,6 +578,7 @@ class Density3D extends Generator{
                 $color = $biome->getColor();
                 $chunk->setBiomeColor($x, $z, ($color >> 16) & 0xff, ($color >> 8) & 0xff, $color & 0xff);
                 $chunk->setBlockId($x, 0, $z, Block::BEDROCK);
+                $topSolidY = 0;
 
                 for($y = 1; $y <= 127; ++$y){
                     $density = $this->getDensity($worldX, $y, $worldZ, $climate);
@@ -493,6 +591,7 @@ class Density3D extends Generator{
                     }
 
                     if($solid){
+                        $topSolidY = $y;
                         $rockMeta = $this->getRockMeta($worldX, $y, $worldZ);
                         if($rockMeta === Stone::NORMAL){
                             $chunk->setBlockId($x, $y, $z, Block::STONE);
@@ -503,10 +602,13 @@ class Density3D extends Generator{
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
                 }
+
+                $surfaceHeights[$x][$z] = $topSolidY;
             }
         }
 
         $this->groundCover->populate($this->level, $chunkX, $chunkZ, $this->random);
+        $this->applySurfaceRules($chunk, $chunkX, $chunkZ, $climateSamples, $surfaceHeights);
 
         // Add a climate- and elevation-dependent snow line using vanilla blocks.
         for($x = 0; $x < 16; ++$x){
@@ -515,16 +617,17 @@ class Density3D extends Generator{
                 $worldZ = $baseZ + $z;
                 $climate = $climateSamples[$x][$z];
                 $temperature = $climate["temperature"];
-                if($temperature > 0.38){
+                if($temperature > 0.38 or $climate["humidity"] < 0.25){
                     continue;
                 }
+                $snowLine = (int) floor(68.0 + $temperature * 64.0);
 
                 for($y = 126; $y > 1; --$y){
                     $topId = $chunk->getBlockId($x, $y, $z);
                     if($topId === Block::AIR or Block::get($topId)->isTransparent()){
                         continue;
                     }
-                    if($y >= 92 and $chunk->getBlockId($x, $y + 1, $z) === Block::AIR){
+                    if($y >= $snowLine and $chunk->getBlockId($x, $y + 1, $z) === Block::AIR){
                         $chunk->setBlockId($x, $y + 1, $z, Block::SNOW_LAYER);
                     }
                     break;
