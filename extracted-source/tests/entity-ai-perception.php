@@ -22,7 +22,7 @@ foreach([
 }
 
 foreach([
-    "public function selectHostileTarget(Entity $observer, $range, array &$state, $memorySeconds = 2.5)",
+    'public function selectHostileTarget(Entity $observer, $range, array &$state, $memorySeconds = 2.5)',
     '$state["lastSeenTarget"] = $visibleHatred->getName()',
     '$state["lastSeenAt"] = $now',
     '$now - $state["lastSeenAt"]',
