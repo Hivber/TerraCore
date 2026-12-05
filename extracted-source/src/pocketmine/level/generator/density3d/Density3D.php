@@ -35,6 +35,9 @@ class Density3D extends Generator{
 
     const NAME = "Density3D";
     const WATER_HEIGHT = 62;
+    const HYDROLOGY_CELL_SIZE = 8;
+    const HYDROLOGY_ACCUMULATION_RADIUS = 3;
+    const HYDROLOGY_MAX_FLOW_STEPS = 12;
 
     /** @var ChunkManager */
     private $level;
@@ -78,6 +81,13 @@ class Density3D extends Generator{
     /** @var Perlin */
     private $lakeNoise;
 
+    /** @var array */
+    private $hydrologyHeightCache = [];
+    /** @var array */
+    private $hydrologyFlowCache = [];
+    /** @var array */
+    private $hydrologyAccumulationCache = [];
+
     /** @var Perlin */
     private $temperatureNoise;
     /** @var Perlin */
@@ -112,6 +122,9 @@ class Density3D extends Generator{
     public function init(ChunkManager $level, Random $random){
         $this->level = $level;
         $this->random = $random;
+        $this->hydrologyHeightCache = [];
+        $this->hydrologyFlowCache = [];
+        $this->hydrologyAccumulationCache = [];
         $random->setSeed($level->getSeed());
 
         /*
@@ -188,15 +201,229 @@ class Density3D extends Generator{
      * The Y component is retained so channels have real volumetric walls and
      * floors instead of being a 2D mask extruded vertically.
      */
+    /**
+     * Stores deterministic hydrology samples in a bounded per-generator cache.
+     * The cache is local to each generation worker and never changes results.
+     */
+    private function rememberHydrologyValue(array &$cache, $key, $value){
+        $cache[$key] = $value;
+        if(count($cache) > 8192){
+            reset($cache);
+            $oldestKey = key($cache);
+            if($oldestKey !== null){
+                unset($cache[$oldestKey]);
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * Returns a coarse landform elevation for a hydrology cell. It uses the
+     * same continentalness, peaks/valleys and erosion fields as terrain
+     * density, but samples only the broad fields to keep watershed analysis
+     * much cheaper than scanning every vertical block column.
+     */
+    private function getHydrologyBaseHeight($cellX, $cellZ){
+        $key = $cellX . ":" . $cellZ;
+        if(isset($this->hydrologyHeightCache[$key])){
+            return $this->hydrologyHeightCache[$key];
+        }
+
+        $worldX = $cellX * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+        $worldZ = $cellZ * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+        $coordinates = $this->getWarpedCoordinates($worldX, self::WATER_HEIGHT, $worldZ);
+        $sampleX = $coordinates[0];
+        $sampleZ = $coordinates[1];
+
+        $continentalness = $this->continentNoise->noise2D($sampleX, $sampleZ, true);
+        $peaks = $this->mountainNoise->noise2D($sampleX, $sampleZ, true);
+        $weirdness = $this->ridgeNoise->noise2D($sampleX, $sampleZ, true);
+        $erosion = $this->erosionNoise->noise2D($sampleX, $sampleZ, true);
+        $peaksAndValleys = 1.0 - 2.0 * abs($weirdness);
+
+        $mountainPotential = $peaks * 0.68 + $peaksAndValleys * 0.08;
+        $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
+        $ridgeShape = pow(self::clamp(1.0 - abs($weirdness), 0.0, 1.0), 2.05);
+        $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
+        $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
+
+        $height = self::clamp(
+            self::WATER_HEIGHT + $continentalness * 43.0 + $mountainMass - $weathering,
+            1.0, 126.0
+        );
+
+        return $this->rememberHydrologyValue($this->hydrologyHeightCache, $key, $height);
+    }
+
+    /**
+     * Adds a tiny coordinate-derived rank to resolve perfectly flat cells
+     * without introducing loops or dependence on chunk generation order.
+     */
+    private function getHydrologyRankedHeight($cellX, $cellZ){
+        $hash = (float) sprintf("%u", crc32($cellX . ":" . $cellZ));
+        return $this->getHydrologyBaseHeight($cellX, $cellZ) + ($hash / 4294967295.0) * 0.0001;
+    }
+
+    /**
+     * D8 flow direction: each coarse cell drains to its lowest of eight
+     * neighbors. Strictly decreasing ranked height guarantees an acyclic
+     * drainage graph, including on broad nearly-flat terrain.
+     *
+     * @return array|null
+     */
+    private function getHydrologyFlowDirection($cellX, $cellZ){
+        $key = $cellX . ":" . $cellZ;
+        if(array_key_exists($key, $this->hydrologyFlowCache)){
+            return $this->hydrologyFlowCache[$key];
+        }
+
+        $currentHeight = $this->getHydrologyRankedHeight($cellX, $cellZ);
+        $lowestHeight = $currentHeight;
+        $bestDirection = null;
+        $directions = [
+            [-1, -1], [0, -1], [1, -1],
+            [-1, 0],           [1, 0],
+            [-1, 1],  [0, 1],  [1, 1]
+        ];
+
+        foreach($directions as $direction){
+            $nextX = $cellX + $direction[0];
+            $nextZ = $cellZ + $direction[1];
+            $height = $this->getHydrologyRankedHeight($nextX, $nextZ);
+            if($height < $lowestHeight){
+                $lowestHeight = $height;
+                $bestDirection = $direction;
+            }
+        }
+
+        return $this->rememberHydrologyValue($this->hydrologyFlowCache, $key, $bestDirection);
+    }
+
+    /**
+     * Estimates local flow accumulation by tracing deterministic upstream
+     * cells through the D8 drainage graph. The fixed source window is centered
+     * on the queried cell, so adjacent chunks calculate exactly the same value
+     * for their shared border cells.
+     */
+    private function getHydrologyAccumulation($targetX, $targetZ){
+        $key = $targetX . ":" . $targetZ;
+        if(isset($this->hydrologyAccumulationCache[$key])){
+            return $this->hydrologyAccumulationCache[$key];
+        }
+
+        $radius = self::HYDROLOGY_ACCUMULATION_RADIUS;
+        $accumulation = 0.0;
+
+        for($sourceX = $targetX - $radius; $sourceX <= $targetX + $radius; ++$sourceX){
+            for($sourceZ = $targetZ - $radius; $sourceZ <= $targetZ + $radius; ++$sourceZ){
+                $worldX = $sourceX * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+                $worldZ = $sourceZ * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+                $humidity = self::clamp(
+                    0.50 + $this->rainfallNoise->noise2D($worldX, $worldZ, true) * 0.34,
+                    0.0, 1.0
+                );
+                $weight = 0.35 + $humidity * 0.65;
+
+                $flowX = $sourceX;
+                $flowZ = $sourceZ;
+                for($step = 0; $step <= self::HYDROLOGY_MAX_FLOW_STEPS; ++$step){
+                    if($flowX === $targetX and $flowZ === $targetZ){
+                        $accumulation += $weight;
+                        break;
+                    }
+
+                    if($step === self::HYDROLOGY_MAX_FLOW_STEPS){
+                        break;
+                    }
+
+                    $direction = $this->getHydrologyFlowDirection($flowX, $flowZ);
+                    if($direction === null){
+                        break;
+                    }
+
+                    $flowX += $direction[0];
+                    $flowZ += $direction[1];
+                }
+            }
+        }
+
+        return $this->rememberHydrologyValue($this->hydrologyAccumulationCache, $key, $accumulation);
+    }
+
+    /**
+     * Calculates horizontal distance from a point to a line segment between
+     * two neighboring hydrology-cell centers.
+     */
+    private function getSegmentDistance($x, $z, $startX, $startZ, $endX, $endZ){
+        $deltaX = $endX - $startX;
+        $deltaZ = $endZ - $startZ;
+        $lengthSquared = $deltaX * $deltaX + $deltaZ * $deltaZ;
+        if($lengthSquared <= 0.0){
+            return sqrt(($x - $startX) * ($x - $startX) + ($z - $startZ) * ($z - $startZ));
+        }
+
+        $projection = (($x - $startX) * $deltaX + ($z - $startZ) * $deltaZ) / $lengthSquared;
+        $projection = self::clamp($projection, 0.0, 1.0);
+        $nearestX = $startX + $projection * $deltaX;
+        $nearestZ = $startZ + $projection * $deltaZ;
+
+        return sqrt(($x - $nearestX) * ($x - $nearestX) + ($z - $nearestZ) * ($z - $nearestZ));
+    }
+
+    /**
+     * Converts accumulated D8 runoff into a continuous channel field. Channels
+     * follow downslope cell-to-cell segments and widen with contributing area.
+     */
+    private function getRiverHorizontalStrength($x, $z){
+        $cellX = (int) floor($x / self::HYDROLOGY_CELL_SIZE);
+        $cellZ = (int) floor($z / self::HYDROLOGY_CELL_SIZE);
+        $bestStrength = 0.0;
+
+        for($offsetX = -1; $offsetX <= 1; ++$offsetX){
+            for($offsetZ = -1; $offsetZ <= 1; ++$offsetZ){
+                $riverCellX = $cellX + $offsetX;
+                $riverCellZ = $cellZ + $offsetZ;
+                $accumulation = $this->getHydrologyAccumulation($riverCellX, $riverCellZ);
+                if($accumulation < 5.0){
+                    continue;
+                }
+
+                $direction = $this->getHydrologyFlowDirection($riverCellX, $riverCellZ);
+                if($direction === null){
+                    continue;
+                }
+
+                $startX = $riverCellX * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+                $startZ = $riverCellZ * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+                $endX = ($riverCellX + $direction[0]) * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+                $endZ = ($riverCellZ + $direction[1]) * self::HYDROLOGY_CELL_SIZE + self::HYDROLOGY_CELL_SIZE * 0.5;
+
+                $width = 0.90 + min(2.60, sqrt(max(0.0, $accumulation - 4.0)) * 0.55);
+                $distance = $this->getSegmentDistance($x, $z, $startX, $startZ, $endX, $endZ);
+                if($distance < $width){
+                    $falloff = 1.0 - ($distance / $width);
+                    $flowFactor = self::clamp(($accumulation - 3.0) / 8.0, 0.45, 1.0);
+                    $bestStrength = max($bestStrength, $falloff * $flowFactor);
+                }
+            }
+        }
+
+        return $bestStrength;
+    }
+
+    /**
+     * D8 drainage-based river strength. The vertical profile keeps the river
+     * valley volumetric while the horizontal centerline stays identical for
+     * every Y sample in a world column.
+     */
     private function getRiverStrength($x, $y, $z){
-        $main = $this->riverNoise->noise3D($x, $y * 0.36, $z, true);
-        $branch = $this->riverBranchNoise->noise3D($x + 173.0, $y * 0.42, $z - 113.0, true);
+        $horizontal = $this->getRiverHorizontalStrength($x, $z);
+        if($horizontal <= 0.0){
+            return 0.0;
+        }
 
-        $mainStrength = self::clamp((0.052 - abs($main)) / 0.052, 0.0, 1.0);
-        $branchField = abs($branch + $main * 0.34);
-        $branchStrength = self::clamp((0.027 - $branchField) / 0.027, 0.0, 1.0) * 0.72;
-
-        return max($mainStrength, $branchStrength);
+        return $horizontal * self::clamp((84.0 - $y) / 22.0, 0.0, 1.0);
     }
 
     /**
@@ -238,7 +465,7 @@ class Density3D extends Generator{
         $weirdness = $this->ridgeNoise->noise2D($sampleX, $sampleZ, true);
         $peaks = $this->mountainNoise->noise2D($sampleX, $sampleZ, true);
         $peaksAndValleys = 1.0 - 2.0 * abs($weirdness);
-        $riverStrength = $this->getRiverStrength($sampleX, self::WATER_HEIGHT, $sampleZ);
+        $riverStrength = $this->getRiverStrength($worldX, self::WATER_HEIGHT, $worldZ);
 
         return [
             "sampleX" => $sampleX,
@@ -349,7 +576,7 @@ class Density3D extends Generator{
         $density -= $oceanStrength * (18.0 + 34.0 * $oceanStrength) * $oceanDepthProfile;
 
         // Incised river valleys widen toward their lower banks and beds.
-        $riverStrength = $this->getRiverStrength($sampleX, $y, $sampleZ);
+        $riverStrength = $climate["riverStrength"] * self::clamp((100.0 - $y) / 38.0, 0.0, 1.0);
         $riverDepthProfile = self::clamp((75.0 - $y) / 22.0, 0.0, 1.0);
         $density -= $riverStrength * (2.5 + 16.0 * $riverDepthProfile);
 
@@ -391,7 +618,7 @@ class Density3D extends Generator{
             return true;
         }
 
-        if($y <= 59 and $this->getRiverStrength($sampleX, $y, $sampleZ) > 0.58){
+        if($y <= 59 and $climate["riverStrength"] > 0.58){
             return true;
         }
 
