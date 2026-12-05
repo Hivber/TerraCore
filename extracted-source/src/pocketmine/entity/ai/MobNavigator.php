@@ -41,6 +41,29 @@ class MobNavigator{
     }
 
     /**
+     * Requests a bounded path for a passive mob's current random-walk heading.
+     * The goal is projected several blocks in the chosen direction; normal
+     * path caching and unloaded-chunk safeguards still apply.
+     *
+     * @return Vector3|null
+     */
+    public static function getWanderWaypoint(Level $level, Vector3 $from, $directionX, $directionZ, array &$state, $maxNodes = 256, $maxDistance = 12){
+        $magnitude = sqrt($directionX * $directionX + $directionZ * $directionZ);
+        if($magnitude < 0.01){
+            return null;
+        }
+
+        $goalDistance = 7.0;
+        $goal = new Vector3(
+            $from->x + ($directionX / $magnitude) * $goalDistance,
+            $from->y,
+            $from->z + ($directionZ / $magnitude) * $goalDistance
+        );
+
+        return self::getNextWaypoint($level, $from, $goal, $state, $maxNodes, $maxDistance);
+    }
+
+    /**
      * Returns the next cached waypoint for a moving mob. Paths are rebuilt
      * when the target moves, the route is invalidated or the previous route
      * has been consumed. Failed searches are briefly throttled per mob.
