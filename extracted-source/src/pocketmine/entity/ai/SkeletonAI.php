@@ -215,17 +215,30 @@ class SkeletonAI{
 						$h_r = $this->hatred_r;  //仇恨半径
 						$pos = new Vector3($zo->getX(), $zo->getY(), $zo->getZ());
 						$hatred = false;
-						foreach ($zo->getViewers() as $p) {  //获取附近玩家
-							if ($p->distance($pos) <= $h_r) {  //玩家在仇恨半径内
-								if ($hatred === false) {
-									$hatred = $p;
-								} elseif ($hatred instanceof Player) {
-									if ($p->distance($pos) <= $hatred->distance($pos)) {  //比上一个更近
-										$hatred = $p;
-									}
-								}
+						$nearestHatred = false;
+						$nearestDistance = PHP_INT_MAX;
+						$visibleHatred = false;
+						$visibleDistance = PHP_INT_MAX;
+						foreach($zo->getViewers() as $p){
+							$candidateDistance = $p->distance($pos);
+							if($candidateDistance > $h_r){
+								continue;
+							}
+
+							if($candidateDistance < $nearestDistance){
+								$nearestHatred = $p;
+								$nearestDistance = $candidateDistance;
+							}
+
+							if($candidateDistance < $visibleDistance and $this->AIHolder->hasLineOfSight($zo, $p)){
+								$visibleHatred = $p;
+								$visibleDistance = $candidateDistance;
 							}
 						}
+
+						// Prefer the closest visible player. If every candidate is
+						// occluded, preserve the legacy nearest-player fallback.
+						$hatred = $visibleHatred instanceof Player ? $visibleHatred : $nearestHatred;
 						//echo ($zom['IsChasing']."\n");
 						if ($hatred == false or $this->dif == 0) {
 							$zom['IsChasing'] = false;
