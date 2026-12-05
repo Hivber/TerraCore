@@ -300,3 +300,38 @@ The server Mod manager explicitly treats Mods as trusted PHP code, validates man
 - [ ] Inspect Mod and Plugin lifecycle, PHAR extraction, compatibility cache and rollback paths.
 - [ ] Inspect entity ticking, block updates, lighting and collision hot paths.
 - [ ] Add instrumentation and behavioral tests before performance changes.
+
+
+## Fifth-pass generator lifecycle and configuration cross-check
+
+The configuration templates and call sites were cross-checked for the memory and chunk-generation settings.
+
+### Chunk-cache disable option is not wired into eligibility
+
+Both root `pocketmine.yml` and the bundled resource template set `memory.world-caches.disable-chunk-cache: true`. `MemoryManager::init()` stores this value in `$this->chunkCache`, but `canUseChunkCache()` never reads that field. It only checks whether low-memory mode is active and whether the low-memory chunk trigger is enabled.
+
+The actual Level payload cache has a separate `chunk-sending.cache-chunks` switch, default false. If an operator enables payload caching while leaving `disable-chunk-cache: true`, the MemoryManager option currently does not prevent it. This confirms a configuration wiring defect, although the default combination normally leaves the Level cache disabled. A targeted fix should be small, but should be made with a test that covers both switches and low-memory behavior.
+
+### Queue configuration is externally adjustable
+
+`Level` reads `chunk-generation.queue-size` and `chunk-generation.population-queue-size` from configuration (defaults 8 and 2). These are not hard-coded immutable limits. The population queue limit is independent of worker count, and each population job reserves a 3x3 neighborhood. Performance testing must therefore vary generation queue size, population queue size and worker count independently rather than treating the number of worker threads as the only concurrency control.
+
+### Legacy generator interpolation
+
+The original `Generator::getFastNoise3D()` builds a coarse 3D noise lattice and interpolates it across the chunk. The legacy Normal generator uses a 16x128x16 volume with sampling intervals 4x8x4. This is an important performance/quality trade-off: the 3D field is sampled at a much coarser resolution and interpolated, rather than evaluating full-resolution noise at every voxel.
+
+The current Density3D path needs equivalent per-field profiling: number of raw noise evaluations, cache hits/misses, hydrology samples, density evaluations and voxel writes per chunk. A new density-function graph should support both scalar evaluation and bulk region filling, with benchmark evidence for each field's sampling resolution.
+
+### Generator worker lifetime
+
+Generator registration creates one generator and one `SimpleChunkManager` in each worker's thread-local store. Unregistration schedules a task that nulls both store entries. This design reuses initialized generator state across tasks on a worker, which avoids rebuilding noise objects for every chunk. However, worker reuse also means generator-local caches persist across multiple chunks until they are cleared or the generator is unregistered. Density3D explicitly clears its hydrology caches in `init()`, but the audit still needs to verify cache bounds and cleanup across long-lived worker reuse.
+
+## Updated audit status
+
+- [x] Cross-check memory cache configuration against both configuration templates and Level call sites.
+- [x] Inspect generator registration/unregistration and legacy 3D noise interpolation.
+- [ ] Confirm all Density3D caches have explicit bounds/eviction and safe per-worker lifetimes.
+- [ ] Complete worldgen feature catalog and deterministic cross-chunk placement review.
+- [ ] Complete entity, block update, lighting and collision audit.
+- [ ] Complete plugin / Mod lifecycle and compatibility failure-path review.
+- [ ] Add benchmark instrumentation and behavior-based regression tests.
