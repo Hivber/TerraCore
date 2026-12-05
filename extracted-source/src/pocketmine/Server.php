@@ -1719,9 +1719,9 @@ class Server{
 	 */
 	private function logExperimentalWarnings(){
 		$warnings = [
-			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置 genisys.yml 的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
+			"ender-dimension" => "实验性末地维度已获准启用；仍需同时设置扩展配置中的 ender.allow-ender=true，末地内容不完整，传送/区块兼容性未经全面验证。",
 			"advanced-zombie-ai" => "未完成的僵尸 AI v2 已获准启用；可能出现寻路异常、行为错误或额外 CPU 开销。",
-			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置 genisys.yml 的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。",
+			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置扩展配置中的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。",
 			"php-plugin-compatibility" => "实验性 PHP 插件语法兼容层已启用；仅将可安全转换的简单变量 ??= 降级为 PHP 7.2 语法，其他不兼容语法会明确拒绝。插件将解包到独立缓存，原始 PHAR 与插件数据目录不变；任何加载或启用失败都会立即中止启动。",
 			"mods" => "实验性服务端 Mods 已启用；mods/ 中的 PHP Mod 将以服务器进程权限执行，并可访问底层服务。Mod 不是沙箱；错误、恶意或不兼容的 Mod 可能损坏世界或导致服务器崩溃。任何 Mod 清单、依赖、加载或启用失败都会中止启动。"
 		];
@@ -2598,7 +2598,7 @@ private function lookupAddress($address) {
 		if($this->getAdvancedProperty("plugins", true) === true){
 			$this->pluginManager->loadPlugins($this->pluginPath);
 		}else{
-			$this->logger->info("插件加载已通过 genisys.yml 禁用。");
+			$this->logger->info("扩展配置中的插件加载开关已关闭。");
 		}
 		$this->enablePlugins(PluginLoadOrder::STARTUP);
 		$this->enablePlugins(PluginLoadOrder::POSTWORLD);

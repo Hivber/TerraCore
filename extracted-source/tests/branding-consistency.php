@@ -15,6 +15,7 @@ $checks = [
     'TerraCore config log' => ['正在加载 TerraCore 扩展配置...', true],
     'legacy config log removed' => ['正在加载 genisys.yml...', false],
     'legacy plugin-disabled log removed' => ['插件加载已通过 genisys.yml 禁用。', false],
+    'legacy experimental warning removed' => ['genisys.yml 的', false],
     'legacy config-update log removed' => ['您的genisys.yml需要更新', false]
 ];
 foreach($checks as $name => $check){
