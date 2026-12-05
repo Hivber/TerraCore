@@ -74,6 +74,7 @@ jobs:
           php -d phar.readonly=0 extracted-source/tests/php-plugin-compatibility.php
           php extracted-source/tests/item-identity-registry.php
           php extracted-source/tests/enchantment-system.php
+          php extracted-source/tests/density3d-worldgen.php
           php -d phar.readonly=0 extracted-source/tests/server-mod-loader.php
 
       - name: Validate TerraCore YAML configuration templates
