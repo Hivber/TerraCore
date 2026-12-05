@@ -66,7 +66,7 @@ class Flower extends Populator{
 			$z = $random->nextRange($chunkZ * 16, $chunkZ * 16 + 15);
 			$y = $this->getHighestWorkableBlock($x, $z);
 			if($y !== -1 and $this->canFlowerStay($x, $y, $z)){
-				$type = mt_rand(0, $endNum);
+				$type = $random->nextBoundedInt($endNum + 1);
 				$this->level->setBlockIdAt($x, $y, $z, $this->flowerTypes[$type][0]);
 				$this->level->setBlockDataAt($x, $y, $z, $this->flowerTypes[$type][1]);
 			}

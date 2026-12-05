@@ -28,6 +28,7 @@ use pocketmine\utils\Random;
 class NetherLava extends Populator{
 	/** @var ChunkManager */
 	private $level;
+	private $random;
 	private $randomAmount;
 	private $baseAmount;
 
@@ -40,7 +41,8 @@ class NetherLava extends Populator{
 	}
 
 	public function populate(ChunkManager $level, $chunkX, $chunkZ, Random $random){
-		if(mt_rand(0, 100) < 5){
+		$this->random = $random;
+		if($random->nextBoundedInt(101) < 5){
 			$this->level = $level;
 			$amount = $random->nextRange(0, $this->randomAmount + 1) + $this->baseAmount;
 			for($i = 0; $i < $amount; ++$i){
@@ -92,7 +94,7 @@ class NetherLava extends Populator{
 				}
 			}
 
-			if($decay < 8 and $k < 8 and $k > 1 and mt_rand(0, 4) !== 0){
+			if($decay < 8 and $k < 8 and $k > 1 and $this->random->nextBoundedInt(5) !== 0){
 				$k = $decay;
 			}
 
