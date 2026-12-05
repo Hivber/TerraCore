@@ -491,3 +491,12 @@ The previous `disableAll()` removed Mod-owned service registrations only after a
 Fixed cleanup using a `finally` path for every instantiated Mod. The enabled state is reset and all services owned by that Mod are removed regardless of whether `onDisable()` succeeds or whether the Mod reached enablement. Added lifecycle failure fixtures where `onLoad()` throws after registering a service, and where `onEnable()` and `onDisable()` both throw. Tests assert startup abort, rollback attempt, disabled state, no onDisable call before enable, and service removal.
 
 The test fixture itself still requires the current full CI run to confirm PHP 7.2 execution and archive handling.
+
+
+## Twelfth-pass McRegion sector compaction
+
+A concrete storage corruption defect was found in `RegionLoader::cleanGarbage()`: the old sector map repeatedly stored each multi-sector chunk at its starting sector instead of recording every allocated sector. Compaction then moved only one 4 KiB sector, updated the location table as if the entire chunk had moved, and could truncate data belonging to the last multi-sector chunk. This is especially dangerous for large chunks whose compressed NBT occupies more than one sector.
+
+The cleanup routine now builds a sorted list of complete chunk allocations, validates bounds and overlap, copies the full allocated sector range when moving a chunk, updates the location table once per chunk, updates `lastSector`, and truncates at the correct final sector. Empty/invalid zero-length entries are removed before decompression. When slow cleanup recompression requires more sectors than before, the location table's sector count is now updated together with its new start offset.
+
+Added `tests/mcregion-compaction.php` to construct a fragmented region containing a two-sector chunk followed by a one-sector chunk, run compaction, and verify both multi-sector payload preservation and the relocated chunk. The test is included in the PHP 7.2 CI workflow.

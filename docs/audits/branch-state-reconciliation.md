@@ -37,7 +37,7 @@ Verified from the current source branch:
 - Continue Density3D biome/feature determinism and cross-chunk structure placement review.
 - Complete PHP plugin compatibility cache publication/failure-path review and add failure-injection tests.
 - Complete Server Mod lifecycle failure rollback tests, including failures during onLoad and onEnable; onLoad failure and onEnable/onDisable failure cleanup are now covered by rollback tests.
-- Continue Level block update, lighting, collision and AI hot-path review.
+- Continue Level block update, lighting, collision and AI hot-path review; McRegion multi-sector compaction corruption is now fixed and regression-tested.
 - Benchmark generation, population, lighting, serialization and disk persistence separately before changing concurrency or queue limits.
 
 This note is a state reconciliation, not a claim that the remaining source audit or runtime validation is complete.
