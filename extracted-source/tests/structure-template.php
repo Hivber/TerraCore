@@ -89,7 +89,7 @@ namespace{
         }
     }
 
-    foreach(["Block::SANDSTONE", "Block::STILL_WATER", "Block::MOSS_STONE", "Block::COBBLESTONE", "Block::TORCH", "new StructureTemplate(5, 5, 5, $blocks)", "new StructureTemplate(5, 3, 5, $blocks)"] as $required){
+    foreach(["Block::SANDSTONE", "Block::STILL_WATER", "Block::MOSS_STONE", "Block::COBBLESTONE", "Block::TORCH", 'new StructureTemplate(5, 5, 5, $blocks)', 'new StructureTemplate(5, 3, 5, $blocks)'] as $required){
         if(strpos($vanillaTemplateSource, $required) === false){
             throw new RuntimeException("Legacy desert well template is missing: " . $required);
         }
@@ -106,6 +106,25 @@ namespace{
     ] as $required){
         if(strpos($densitySource, $required) === false){
             throw new RuntimeException("Desert structure integration is missing: " . $required);
+        }
+    }
+
+    $biomeSource = file_get_contents($root . "/src/pocketmine/level/generator/biome/Biome.php");
+    $saplingSource = file_get_contents($root . "/src/pocketmine/block/Sapling.php");
+    $blockSource = file_get_contents($root . "/src/pocketmine/block/Block.php");
+
+    foreach([
+        [$densitySource, $biomeSource, "Biome"],
+        [$densitySource, $saplingSource, "Sapling"],
+        [$densitySource, $blockSource, "Block"]
+    ] as $check){
+        preg_match_all('/const\\\\s+([A-Z0-9_]+)\\\\s*=/', $check[1], $constantMatches);
+        $defined = array_fill_keys($constantMatches[1], true);
+        preg_match_all('/' . $check[2] . '::([A-Z0-9_]+)/', $check[0], $referenceMatches);
+        foreach(array_unique($referenceMatches[1]) as $constant){
+            if(!isset($defined[$constant])){
+                throw new RuntimeException($check[2] . " constant referenced by Density3D does not exist: " . $constant);
+            }
         }
     }
 
