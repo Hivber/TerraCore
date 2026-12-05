@@ -58,6 +58,8 @@ class Density3D extends Generator{
     /** @var Perlin */
     private $detailNoise;
     /** @var Perlin */
+    private $mountainReliefNoise;
+    /** @var Perlin */
     private $erosionNoise;
     /** @var Perlin */
     private $rockNoise;
@@ -204,6 +206,10 @@ class Density3D extends Generator{
         $this->aquiferLevelNoise = new Perlin($random, 3, 0.50, 1 / 620);
         $this->aquiferBarrierNoise = new Perlin($random, 3, 0.50, 1 / 104);
         $this->aquiferPressureNoise = new Perlin($random, 2, 0.50, 1 / 185);
+
+        // A dedicated volumetric mountain field adds broad, smooth X/Y/Z relief.
+        // It is appended to preserve all previously established seeded fields.
+        $this->mountainReliefNoise = new Perlin($random, 4, 0.50, 1 / 155);
 
         $this->groundCover = new GroundCover();
 
@@ -691,6 +697,8 @@ class Density3D extends Generator{
         $erosion = $climate["erosion"];
         $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
         $fineRelief = $detail * 2.0;
+        $mountainRelief = $this->mountainReliefNoise->noise3D($sampleX, $y * 0.65, $sampleZ, true)
+            * (1.5 + $mountainMask * 6.5);
 
         // Ocean columns use an explicit seabed envelope. The previous
         // additive depth subtraction could push deep-ocean density below
@@ -707,7 +715,8 @@ class Density3D extends Generator{
                 + $continentalMass
                 + $mountainMass
                 + $fineRelief
-                - $weathering;
+                - $weathering
+                + $mountainRelief;
         }
 
         // Incised river valleys widen toward their lower banks and beds.
