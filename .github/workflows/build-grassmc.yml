@@ -124,7 +124,7 @@ jobs:
           grep -Fq 'experimentalFlags["ender-dimension"]' extracted-source/src/pocketmine/Server.php
           grep -Fq 'experimentalFlags["advanced-zombie-ai"]' extracted-source/src/pocketmine/Server.php
           grep -Fq 'experimentalFlags["redstone-system"]' extracted-source/src/pocketmine/Server.php
-          grep -Fq 'experimentalFlags["windows10-client-compatibility"]' extracted-source/src/pocketmine/Server.php
+          grep -Fq '"windows10-client-compatibility" => isset($flags["windows10-client-compatibility"])' extracted-source/src/pocketmine/Server.php
 
       - name: Build PHAR from extracted source
         shell: bash
