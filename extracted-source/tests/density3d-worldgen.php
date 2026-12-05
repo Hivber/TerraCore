@@ -71,8 +71,16 @@ foreach([
     '"humidity" => $humidity',
     '$climate["continentalness"]',
     '$climate["peaksAndValleys"]',
+    '"lakeStrength" => $lakeStrength',
+    '$climate["lakeStrength"]',
+    '$this->getLakeStrength($sampleX, $sampleZ)',
     '$climateSamples[$x][$z]',
     '$this->getDensity($worldX, $y, $worldZ, $climate)',
+    '$surfaceAirStarted',
+    '$oceanFloorHeight = self::WATER_HEIGHT - 52.0 * $oceanStrength',
+    '$mountain * 0.12',
+    '$ridge * 0.30',
+    '$fineRelief = $detail * 3.2',
     '$this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)',
     "private function getTerrainSurfaceHeight",
     "private function applySurfaceRules",
@@ -103,6 +111,21 @@ foreach([
     if(strpos($densitySource, $required) === false){
         throw new RuntimeException("Shared climate / 3D density integration is missing: " . $required);
     }
+}
+
+$caveMethodStart = strpos($densitySource, "private function isCaveAt");
+$caveMethodEnd = strpos($densitySource, "private function getDensity", $caveMethodStart);
+$caveMethod = substr($densitySource, $caveMethodStart, $caveMethodEnd - $caveMethodStart);
+if(substr_count($caveMethod, "->noise3D(") !== 4){
+    throw new RuntimeException("Cave generation must not evaluate more than four 3D noise fields per solid voxel");
+}
+
+$generationStart = strpos($densitySource, "public function generateChunk(");
+$generationEnd = strpos($densitySource, "private function getColumnSurface", $generationStart);
+$generationMethod = substr($densitySource, $generationStart, $generationEnd - $generationStart);
+if(strpos($generationMethod, "if(($y & 3) === 1)") === false
+    or strpos($generationMethod, "elseif($y <= self::WATER_HEIGHT and $this->isWaterAt") === false){
+    throw new RuntimeException("Generation must cache low-frequency rock strata and retain below-sea-level water fill");
 }
 
 $riverMethodStart = strpos($densitySource, "private function getRiverStrength");

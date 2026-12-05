@@ -105,10 +105,11 @@ chunk-ticking:
  clear-tick-list: true
 
 chunk-generation:
- # 等待生成的区块队列最大长度。
- queue-size: 2
- # 等待地形填充/装饰的区块队列最大长度。
- population-queue-size: 2
+ # 等待生成的区块任务上限；8 可避免多个异步工作线程长期空闲。
+ queue-size: 8
+ # 等待地形填充/装饰的区块任务上限；每项任务可能同时生成周围区块。
+ # 4 在 ARM64 多核设备上提高并行度，同时控制同时驻留的生成任务数量。
+ population-queue-size: 4
 
 ticks-per:
  animal-spawns: 400

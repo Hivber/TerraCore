@@ -504,11 +504,12 @@ class Density3D extends Generator{
     }
 
     /**
-     * Broad positive basins are carved into the density field. This field is
-     * 3D, so lake floors and walls remain part of the same volumetric terrain.
+     * Samples the lake-basin field once per horizontal column. The source is
+     * still a 3D noise slice, while the depth profile in getDensity() gives
+     * the basin a continuous floor and avoids per-voxel resampling.
      */
-    private function getLakeStrength($x, $y, $z){
-        $basin = $this->lakeNoise->noise3D($x, $y * 0.20, $z, true);
+    private function getLakeStrength($x, $z){
+        $basin = $this->lakeNoise->noise3D($x, self::WATER_HEIGHT * 0.20, $z, true);
         return self::clamp(($basin - 0.055) / 0.17, 0.0, 1.0);
     }
 
@@ -543,6 +544,10 @@ class Density3D extends Generator{
         $peaks = $this->mountainNoise->noise2D($sampleX, $sampleZ, true);
         $peaksAndValleys = 1.0 - 2.0 * abs($weirdness);
         $riverStrength = $this->getRiverStrength($worldX, self::WATER_HEIGHT, $worldZ);
+        // Lake basins are sampled once per horizontal column. Their vertical
+        // profile is applied by getDensity(), avoiding one 3D noise call for
+        // every Y voxel and keeping water and terrain on the same basin field.
+        $lakeStrength = $this->getLakeStrength($sampleX, $sampleZ);
 
         return [
             "sampleX" => $sampleX,
@@ -554,7 +559,8 @@ class Density3D extends Generator{
             "weirdness" => $weirdness,
             "peaks" => $peaks,
             "peaksAndValleys" => $peaksAndValleys,
-            "riverStrength" => $riverStrength
+            "riverStrength" => $riverStrength,
+            "lakeStrength" => $lakeStrength
         ];
     }
 
@@ -591,17 +597,15 @@ class Density3D extends Generator{
         $tunnel = abs($this->caveTunnelNoise->noise3D($x, $y * 0.62, $z, true));
         $branch = abs($this->caveNoise->noise3D($x + 61.0, $y * 0.48, $z - 37.0, true));
         $detail = abs($this->caveDetailNoise->noise3D($x, $y * 0.72, $z, true));
-
-        $wormCave = $tunnel < 0.052 and $branch < 0.19 and $detail < 0.42;
-
         $chamber = $this->caveChamberNoise->noise3D($x, $y * 0.25, $z, true);
-        $chamberEdge = abs($this->caveNoise->noise3D($x - 83.0, $y * 0.31, $z + 127.0, true));
-        $largeChamber = $chamber > 0.30 and $chamberEdge < 0.36;
 
-        $legacyCave = abs($this->caveNoise->noise3D($x, $y * 0.42, $z, true)) < 0.105
-            and $detail < 0.34;
+        // Reuse the branch field as the chamber boundary. The old cave test
+        // evaluated six 3D noise fields for every solid voxel and its broad
+        // legacy mask produced oversized connected cavities.
+        $wormCave = $tunnel < 0.052 and $branch < 0.19 and $detail < 0.42;
+        $largeChamber = $chamber > 0.30 and $branch < 0.36;
 
-        return $wormCave or $largeChamber or $legacyCave;
+        return $wormCave or $largeChamber;
     }
 
     /**
@@ -628,29 +632,40 @@ class Density3D extends Generator{
 
         // Broad uplift regions follow the same peaks field used by biome
         // selection; 3D variation roughens the ridges through the volume.
+        // Keep the large-scale mountain envelope stable along Y. 3D
+        // mountain noise still perturbs it, but at a bounded amplitude so
+        // the density field cannot repeatedly switch between air and rock
+        // and create detached horizontal land shelves.
         $mountainPotential = $climate["peaks"] * 0.68
             + $climate["peaksAndValleys"] * 0.08
-            + $mountain * 0.24;
+            + $mountain * 0.12;
         $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
-        $ridgeField = $ridge * 0.72 + $climate["weirdness"] * 0.28;
+        $ridgeField = $ridge * 0.30 + $climate["weirdness"] * 0.70;
         $ridgeShape = pow(self::clamp(1.0 - abs($ridgeField), 0.0, 1.0), 2.05);
         $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
 
         // Erosion is a shared geographic climate value with a 3D modifier.
-        $erosion = $climate["erosion"] * 0.70 + $erosionDetail * 0.30;
+        $erosion = $climate["erosion"] * 0.82 + $erosionDetail * 0.18;
         $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
-        $fineRelief = $detail * 6.8;
+        $fineRelief = $detail * 3.2;
 
-        $density = self::WATER_HEIGHT - $y
-            + $continentalMass
-            + $mountainMass
-            + $fineRelief
-            - $weathering;
-
-        // Continental shelves descend gradually into deep ocean basins.
+        // Ocean columns use an explicit seabed envelope. The previous
+        // additive depth subtraction could push deep-ocean density below
+        // zero even at Y=1, leaving water with no actual ocean floor.
         $oceanStrength = self::clamp((-0.025 - $continent) / 0.52, 0.0, 1.0);
-        $oceanDepthProfile = self::clamp((91.0 - $y) / 34.0, 0.0, 1.0);
-        $density -= $oceanStrength * (18.0 + 34.0 * $oceanStrength) * $oceanDepthProfile;
+        if($oceanStrength > 0.0){
+            $oceanFloorHeight = self::WATER_HEIGHT - 52.0 * $oceanStrength;
+            $density = $oceanFloorHeight - $y
+                + $mountainMass * (1.0 - 0.75 * $oceanStrength)
+                + $fineRelief * (1.0 - 0.50 * $oceanStrength)
+                - $weathering * (1.0 - 0.50 * $oceanStrength);
+        }else{
+            $density = self::WATER_HEIGHT - $y
+                + $continentalMass
+                + $mountainMass
+                + $fineRelief
+                - $weathering;
+        }
 
         // Incised river valleys widen toward their lower banks and beds.
         $riverStrength = $climate["riverStrength"] * self::clamp((100.0 - $y) / 38.0, 0.0, 1.0);
@@ -658,7 +673,7 @@ class Density3D extends Generator{
         $density -= $riverStrength * (2.5 + 16.0 * $riverDepthProfile);
 
         // Lake basins are broad depressions, not isolated random air pockets.
-        $lakeStrength = $this->getLakeStrength($sampleX, $y, $sampleZ);
+        $lakeStrength = $climate["lakeStrength"];
         $lakeDepthProfile = self::clamp((68.0 - $y) / 18.0, 0.0, 1.0);
         $density -= $lakeStrength * (1.5 + 11.0 * $lakeDepthProfile);
 
@@ -727,7 +742,7 @@ class Density3D extends Generator{
             return true;
         }
 
-        if($y <= 60 and $this->getLakeStrength($sampleX, $y, $sampleZ) > 0.68){
+        if($y <= 60 and $climate["lakeStrength"] > 0.68){
             return true;
         }
 
@@ -793,19 +808,23 @@ class Density3D extends Generator{
     }
 
     /**
-     * Finds the highest solid density sample at an absolute world column.
-     * This is used only for surface rules and slope measurement; it does not
-     * replace the volumetric density field with a height-map terrain model.
+     * Finds the first exterior air boundary above the bedrock-connected
+     * terrain body. Density remains three-dimensional inside the body (caves
+     * and geology are still volumetric), but an isolated upper density band
+     * cannot become a floating island or a false surface sample.
      */
     private function getTerrainSurfaceHeight($worldX, $worldZ){
         $climate = $this->getClimateSample($worldX, $worldZ);
-        for($y = 127; $y > 0; --$y){
+        $topSolidY = 0;
+        for($y = 1; $y <= 127; ++$y){
             if($this->getDensity($worldX, $y, $worldZ, $climate) > 0.0){
-                return $y;
+                $topSolidY = $y;
+            }elseif($topSolidY > 0 or $y === 1){
+                break;
             }
         }
 
-        return 0;
+        return $topSolidY;
     }
 
     /**
@@ -910,12 +929,25 @@ class Density3D extends Generator{
                 $chunk->setBiomeColor($x, $z, ($color >> 16) & 0xff, ($color >> 8) & 0xff, $color & 0xff);
                 $chunk->setBlockId($x, 0, $z, Block::BEDROCK);
                 $topSolidY = 0;
+                $surfaceAirStarted = false;
+                $rockMeta = Stone::NORMAL;
 
                 for($y = 1; $y <= 127; ++$y){
-                    $density = $this->getDensity($worldX, $y, $worldZ, $climate);
-                    $solid = $density > 0.0;
-                    $carvedCave = false;
+                    $densitySolid = false;
+                    if(!$surfaceAirStarted){
+                        $densitySolid = $this->getDensity($worldX, $y, $worldZ, $climate) > 0.0;
+                        if($densitySolid){
+                            $topSolidY = $y;
+                        }elseif($topSolidY > 0 or $y === 1){
+                            // The first exterior air sample ends the connected
+                            // surface body. Do not evaluate expensive 3D noise
+                            // above it; water below sea level is still filled.
+                            $surfaceAirStarted = true;
+                        }
+                    }
 
+                    $solid = $densitySolid and !$surfaceAirStarted;
+                    $carvedCave = false;
                     if($solid and $generateCaves and $y > 7 and $y < 121){
                         if($this->isCaveAt($worldX, $y, $worldZ)){
                             $solid = false;
@@ -924,14 +956,18 @@ class Density3D extends Generator{
                     }
 
                     if($solid){
-                        $topSolidY = $y;
-                        $rockMeta = $this->getRockMeta($worldX, $y, $worldZ);
+                        // The geological bands are low-frequency in Y. A
+                        // four-block vertical sampling interval preserves the
+                        // 3D strata while avoiding two noise calls per block.
+                        if(($y & 3) === 1){
+                            $rockMeta = $this->getRockMeta($worldX, $y, $worldZ);
+                        }
                         if($rockMeta === Stone::NORMAL){
                             $chunk->setBlockId($x, $y, $z, Block::STONE);
                         }else{
                             $chunk->setBlock($x, $y, $z, Block::STONE, $rockMeta);
                         }
-                    }elseif($this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)){
+                    }elseif($y <= self::WATER_HEIGHT and $this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)){
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
                 }
@@ -1401,10 +1437,9 @@ class Density3D extends Generator{
         $z = 127;
 
         $climate = $this->getClimateSample($x, $z);
-        for($y = 126; $y > 1; --$y){
-            if($this->getDensity($x, $y, $z, $climate) > 0.0 and !$this->isWaterAt($x, $y + 1, $z, $climate)){
-                return new Vector3(127.5, min(125, $y + 2), 127.5);
-            }
+        $surfaceY = $this->getTerrainSurfaceHeight($x, $z);
+        if($surfaceY > 0 and !$this->isWaterAt($x, $surfaceY + 1, $z, $climate)){
+            return new Vector3(127.5, min(125, $surfaceY + 2), 127.5);
         }
 
         return new Vector3(127.5, self::WATER_HEIGHT + 2, 127.5);
