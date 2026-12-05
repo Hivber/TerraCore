@@ -137,8 +137,8 @@ foreach([
     'if($skipSurfaceFeatures and in_array(get_class($populator), $surfaceFeatureClasses, true))',
     'Tree::class',
     'Flower::class',
-    'pocketmine\\level\\generator\\populator\\TallGrass',
-    'pocketmine\\level\\generator\\populator\\Cactus'
+    'TallGrass',
+    'Cactus'
 ] as $required){
     if(strpos($biomeSource, $required) === false){
         throw new RuntimeException("Biome surface-feature filtering is missing: " . $required);
