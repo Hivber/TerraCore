@@ -19,6 +19,7 @@ $checks = [
     "legacy packet slot normalization remains present" => strpos($player, '$packet->slot -= 9; //Get real block slot') !== false,
     "inventory API retains old one-argument calls" => strpos($inventory, 'function setHeldItemIndex($index, $sendToHolder = true, $slotMapping = null)') !== false,
     "inventory API supports Genisys slot mapping" => strpos($inventory, '$slotMapping -= $this->getHotbarSize();') !== false,
+    "legacy API sends no packet when optional mapping is omitted" => strpos($inventory, 'if($slotMapping !== null){') !== false,
     "root config defaults to false" => strpos($config, 'windows10-client-compatibility: false') !== false,
     "bundled template defaults to false" => strpos($template, 'windows10-client-compatibility: false') !== false,
 ];
