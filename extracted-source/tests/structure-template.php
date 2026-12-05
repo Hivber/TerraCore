@@ -12,11 +12,11 @@ namespace pocketmine\block{
 }
 
 namespace{
-    require_once dirname(__DIR__) . "/src/pocketmine/level/generator/structure/StructureTemplate.php";
-    require_once dirname(__DIR__) . "/src/pocketmine/level/generator/structure/VanillaStructureTemplates.php";
-
     use pocketmine\level\generator\structure\StructureTemplate;
     use pocketmine\level\generator\structure\VanillaStructureTemplates;
+
+    require_once dirname(__DIR__) . "/src/pocketmine/level/generator/structure/StructureTemplate.php";
+    require_once dirname(__DIR__) . "/src/pocketmine/level/generator/structure/VanillaStructureTemplates.php";
 
     $template = VanillaStructureTemplates::desertWell();
     if($template->getSizeX() !== 5 or $template->getSizeY() !== 5
