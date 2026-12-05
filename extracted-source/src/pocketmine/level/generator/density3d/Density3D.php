@@ -999,8 +999,11 @@ class Density3D extends Generator{
         $baseX = $chunkX << 4;
         $baseZ = $chunkZ << 4;
 
-        for($x = 3; $x <= 12; ++$x){
-            for($z = 3; $z <= 12; ++$z){
+        // PopulationTask locks a 3x3 chunk neighborhood, so tree canopies
+        // may safely cross into adjacent generated chunks without racing a
+        // neighboring population worker. Keep only a one-block root margin.
+        for($x = 1; $x <= 14; ++$x){
+            for($z = 1; $z <= 14; ++$z){
                 $biomeId = $chunk->getBiomeId($x, $z);
                 $treeType = $this->getBiomeTreeType($biomeId);
                 if($treeType === null){
