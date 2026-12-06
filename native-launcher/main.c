@@ -303,12 +303,12 @@ static int validate_phar(const char *php, const char *core_path) {
     encoded_path[out] = '\0';
     char code[PATH_MAX * 2 + 512];
     snprintf(code, sizeof(code),
-        "$p=new Phar(base64_decode('%s'));",
-    const char *code =
+        "$p=new Phar(base64_decode('%s'));"
         "if(!$p->offsetExists('src/pocketmine/PocketMine.php') || "
         "!$p->offsetExists('src/pocketmine/Server.php')) exit(21);"
         "$s=$p->getSignature(); if(!is_array($s) || "
-        "strtoupper(isset($s['hash_type'])?$s['hash_type']:'')!=='SHA-256') exit(22);";
+        "strtoupper(isset($s['hash_type'])?$s['hash_type']:'')!=='SHA-256') exit(22);",
+        encoded_path);
     return run_php_check(php, code);
 }
 
