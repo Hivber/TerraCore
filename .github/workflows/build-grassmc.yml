@@ -213,6 +213,12 @@ jobs:
           chmod 755 single-file-payload/bin/php
           (cd single-file-payload && tar --format=ustar -cf ../single-file-payload.tar PocketMine-MP.phar php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin/php)
           "$CLANG" -std=c11 -O2 -Wall -Wextra -Werror native-launcher/main.c -o TerraCore-0.14X-Android-ARM64
+          # Security regression guards: fail the build if critical hardening is removed.
+          grep -Fq 'O_NOFOLLOW | O_CLOEXEC' native-launcher/main.c
+          grep -Fq 'lock_info.st_uid != geteuid()' native-launcher/main.c
+          grep -Fq 'root_info.st_uid != geteuid()' native-launcher/main.c
+          grep -Fq 'active_child = (sig_atomic_t)child' native-launcher/main.c
+          grep -Fq 'received_signal != 0' native-launcher/main.c
           cat single-file-payload.tar >> TerraCore-0.14X-Android-ARM64
           python3 - <<'PY'
           import struct
