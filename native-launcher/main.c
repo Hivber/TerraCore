@@ -220,7 +220,7 @@ static int validate_phar(const char *php) {
         "if(!$p->offsetExists('src/pocketmine/PocketMine.php') || "
         "!$p->offsetExists('src/pocketmine/Server.php')) exit(21);"
         "$s=$p->getSignature(); if(!is_array($s) || "
-        "strtoupper($s['hash_type']??'')!=='SHA-256') exit(22);";
+        "strtoupper(isset($s['hash_type'])?$s['hash_type']:'')!=='SHA-256') exit(22);";
     return run_php_check(php, code);
 }
 
