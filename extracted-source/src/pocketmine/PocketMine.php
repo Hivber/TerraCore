@@ -407,7 +407,7 @@ namespace pocketmine {
 	$errors = 0;
 
 	if(php_sapi_name() !== "cli"){
-		$logger->critical("您必须使用CLI运行PocketMine-MP。");
+		$logger->critical("您必须使用 CLI 运行 TerraCore。");
 		++$errors;
 	}
 
@@ -483,7 +483,7 @@ namespace pocketmine {
 	}
 
 	/*if(\Phar::running(true) === ""){
-		$logger->warning("Non-packaged PocketMine-MP installation detected, do not use on production.");
+		$logger->warning("检测到非打包的 TerraCore 开发环境，请勿用于生产服务器。");
 	}*/
 
 	ThreadManager::init();
