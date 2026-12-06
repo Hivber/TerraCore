@@ -189,6 +189,12 @@ jobs:
           unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'PocketMine-MP.phar'
           unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'bin/php'
 
+      - name: Set up Java 17 for Android SDK tools
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Set up Android NDK for the single-file ARM64 executable
         uses: android-actions/setup-android@v3
 
@@ -231,8 +237,6 @@ jobs:
             TerraCore-0.14X-Termux-ARM64.zip.sha256
             TerraCore-0.14X-Android-ARM64
             TerraCore-0.14X-Android-ARM64.sha256
-            TerraCore-0.14X-Android-ARM64
-            TerraCore-0.14X-Android-ARM64.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -248,3 +252,5 @@ jobs:
           files: |
             TerraCore-0.14X-Termux-ARM64.zip
             TerraCore-0.14X-Termux-ARM64.zip.sha256
+            TerraCore-0.14X-Android-ARM64
+            TerraCore-0.14X-Android-ARM64.sha256
