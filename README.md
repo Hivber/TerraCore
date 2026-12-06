@@ -211,7 +211,7 @@ ZIP 启动器和单文件程序使用同一套 PHP 7.2.8 ZTS 运行环境要求�
 | `php.ini` | 随包 PHP 配置 |
 | `server.properties` | 端口、游戏模式、世界名称、玩家数量等基础属性 |
 | `genisys.yml` | TerraCore 扩展配置 |
-| `pocketmine.yml` | PocketMine 核心运行配置 |
+| `pocketmine.yml` | TerraCore 核心运行配置 |
 | `experimental.yml` | 实验性功能开关及风险说明 |
 | `plugins/` | 第三方插件目录 |
 | `mods/` | Server Mod Loader 的文件夹 Mod / PHAR 目录（需启用实验性开关） |
