@@ -24,6 +24,8 @@ on:
       - "genisys.yml"
       - "experimental.yml"
       - "README.md"
+      - "THIRD-PARTY-NOTICES.txt"
+      - "LICENSES/**"
       - "pocketmine.yml"
       - "server.properties"
       - "launcher"
@@ -168,7 +170,7 @@ jobs:
             $phar->setSignatureAlgorithm(Phar::SHA256);
           '
           test -s PocketMine-MP.phar
-          php -r '$p = new Phar("PocketMine-MP.phar"); foreach (["src/pocketmine/Server.php", "src/pocketmine/resources/experimental.yml", "THIRD-PARTY-NOTICES.txt", "LICENSE-LGPL-3.0-or-later.txt", "LICENSE-PHP-3.01.txt", "LICENSE-Apache-2.0-OpenSSL.txt", "LICENSE-BSD-3-Clause-PHP-Parser.txt", "LICENSE-MIT-Composer-Semver.txt"] as $file) { if (!$p->offsetExists($file)) { fwrite(STDERR, "Missing PHAR file: " . $file . PHP_EOL); exit(1); } }'
+          php -r '$p = new Phar("PocketMine-MP.phar"); foreach (["src/pocketmine/Server.php", "src/pocketmine/resources/experimental.yml", "THIRD-PARTY-NOTICES.txt", "LICENSE-LGPL-3.0-or-later.txt", "LICENSE-PHP-3.01.txt", "LICENSE-Apache-2.0-OpenSSL.txt", "LICENSE-BSD-3-Clause-PHP-Parser.txt", "LICENSE-MIT-Composer-Semver.txt"] as $file) { if (!$p->offsetExists($file)) { fwrite(STDERR, "Missing PHAR file: " . $file . PHP_EOL); exit(1); } } $source = $p["src/pocketmine/PocketMine.php"]->getContent(); foreach (["GNU Lesser General Public License", "PocketMine Team"] as $required) { if (strpos($source, $required) === false) { fwrite(STDERR, "Missing required source notice: " . $required . PHP_EOL); exit(1); } }'
           sha256sum PocketMine-MP.phar > PocketMine-MP.phar.sha256
 
       - name: Commit rebuilt PHAR to the pushed branch
