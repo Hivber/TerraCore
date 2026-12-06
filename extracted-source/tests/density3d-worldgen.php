@@ -142,6 +142,8 @@ foreach([
     '$mountainPotential = $climate["peaks"] * 0.76',
     '$ridgeShape = pow(',
     '$volumetricDisplacement = $continentalVolume',
+    '$ridgeProfile = 1.0 - abs($ridgeVolume)',
+    '$mountainMask * $ridgeShape * 36.0',
     '+ $mountainRelief',
     '$density -= $riverStrength * (1.5 + 7.0 * $riverDepthProfile)',
     '$climate["riverStrength"] > 0.58',

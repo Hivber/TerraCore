@@ -755,12 +755,12 @@ class Density3D extends Generator{
         // continuous to avoid stacked horizontal terraces.
         $mountainCore = $this->mountainVolumeNoise->noise3D(
             $sampleX, $y * 1.8, $sampleZ, true
-        ) * (3.0 + $mountainMask * 11.0);
+        ) * (4.0 + $mountainMask * 17.0);
         $ridgeVolume = $this->ridgeVolumeNoise->noise3D(
             $sampleX + 173.0, $y * 2.4, $sampleZ - 97.0, true
         );
-        $ridgeMass = (($ridgeVolume * 2.0) * $ridgeShape - 0.45)
-            * $mountainMask * 8.0;
+        $ridgeProfile = 1.0 - abs($ridgeVolume);
+        $ridgeMass = ($ridgeProfile - 0.35) * $ridgeShape * $mountainMask * 18.0;
         $erosionVolume = $this->erosionVolumeNoise->noise3D(
             $sampleX - 61.0, $y * 1.6, $sampleZ + 211.0, true
         ) * (1.5 + max(0.0, $climate["erosion"]) * 3.0);
@@ -769,7 +769,7 @@ class Density3D extends Generator{
         ) * 3.2;
         $mountainRelief = $this->mountainReliefNoise->noise3D(
             $sampleX, $y * 1.25, $sampleZ, true
-        ) * (2.0 + $mountainMask * 8.0);
+        ) * (2.0 + $mountainMask * 11.0);
 
         $volumetricDisplacement = $continentalVolume
             + $mountainCore
@@ -788,7 +788,10 @@ class Density3D extends Generator{
         }else{
             $density = self::WATER_HEIGHT - $y
                 + $continentalMass
-                + $mountainMask * $ridgeShape * 91.0
+                // Keep a modest horizontal mountain envelope; the XYZ
+                // mountain core and ridge fields now provide most of the
+                // mountain's actual relief and vertical structure.
+                + $mountainMask * $ridgeShape * 36.0
                 + $volumetricDisplacement;
         }
 
