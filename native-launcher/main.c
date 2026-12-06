@@ -21,7 +21,10 @@
 #define BLOCK_SIZE 512
 static const char *allowed[] = {
     "PocketMine-MP.phar.enc", "php.ini", "server.properties", "genisys.yml",
-    "pocketmine.yml", "experimental.yml", "bin/php", NULL
+    "pocketmine.yml", "experimental.yml", "THIRD-PARTY-NOTICES.txt",
+    "LICENSE-LGPL-3.0-or-later.txt", "LICENSE-PHP-3.01.txt",
+    "LICENSE-Apache-2.0-OpenSSL.txt", "LICENSE-BSD-3-Clause-PHP-Parser.txt",
+    "LICENSE-MIT-Composer-Semver.txt", "bin/php", NULL
 };
 
 static volatile sig_atomic_t active_child = -1;
