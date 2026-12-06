@@ -2,6 +2,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <sys/file.h>
 #include <sys/utsname.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -280,7 +281,7 @@ static int run_server(const char *php, int argc, char **argv) {
             puts("[TerraCore] 服务端已正常停止");
             return 0;
         }
-        if (WIFSIGNALED(status) && (WTERMSIG(status) == SIGINT || WTERMSIG(status) == SIGTERM)) {
+        if ((WIFSIGNALED(status) && (WTERMSIG(status) == SIGINT || WTERMSIG(status) == SIGTERM)) || exit_code == 130 || exit_code == 143) {
             puts("[TerraCore] 收到终止信号，不自动重启");
             return 128 + WTERMSIG(status);
         }
@@ -321,6 +322,11 @@ int main(int argc, char **argv) {
     if (separator == NULL) die("无法定位程序目录");
     *separator = '\0';
     if (chdir(executable) != 0) die("无法进入程序所在目录");
+
+    int lock_fd = open(".terracore-server.lock", O_RDWR | O_CREAT, 0600);
+    if (lock_fd < 0 || flock(lock_fd, LOCK_EX | LOCK_NB) != 0) {
+        die("检测到 TerraCore 已在运行，拒绝重复启动");
+    }
 
     int self = open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
     if (self < 0) die("无法读取内置安装数据");
