@@ -75,9 +75,11 @@ jobs:
           test -s LICENSES/BSD-3-Clause-PHP-Parser.txt
           test -s LICENSES/MIT-Composer-Semver.txt
           install -m 0644 THIRD-PARTY-NOTICES.txt extracted-source/THIRD-PARTY-NOTICES.txt
-          for license in LICENSES/*.txt; do
-            install -m 0644 "$license" "extracted-source/$(basename "$license")"
-          done
+          install -m 0644 LICENSES/LGPL-3.0-or-later.txt extracted-source/LICENSE-LGPL-3.0-or-later.txt
+          install -m 0644 LICENSES/PHP-3.01.txt extracted-source/LICENSE-PHP-3.01.txt
+          install -m 0644 LICENSES/Apache-2.0-OpenSSL.txt extracted-source/LICENSE-Apache-2.0-OpenSSL.txt
+          install -m 0644 LICENSES/BSD-3-Clause-PHP-Parser.txt extracted-source/LICENSE-BSD-3-Clause-PHP-Parser.txt
+          install -m 0644 LICENSES/MIT-Composer-Semver.txt extracted-source/LICENSE-MIT-Composer-Semver.txt
 
       - name: Validate PHP source syntax and regression tests
         shell: bash
@@ -166,7 +168,7 @@ jobs:
             $phar->setSignatureAlgorithm(Phar::SHA256);
           '
           test -s PocketMine-MP.phar
-          php -r '$p = new Phar("PocketMine-MP.phar"); if (!$p->offsetExists("src/pocketmine/Server.php") || !$p->offsetExists("src/pocketmine/resources/experimental.yml")) { exit(1); }'
+          php -r '$p = new Phar("PocketMine-MP.phar"); foreach (["src/pocketmine/Server.php", "src/pocketmine/resources/experimental.yml", "THIRD-PARTY-NOTICES.txt", "LICENSE-LGPL-3.0-or-later.txt", "LICENSE-PHP-3.01.txt", "LICENSE-Apache-2.0-OpenSSL.txt", "LICENSE-BSD-3-Clause-PHP-Parser.txt", "LICENSE-MIT-Composer-Semver.txt"] as $file) { if (!$p->offsetExists($file)) { fwrite(STDERR, "Missing PHAR file: " . $file . PHP_EOL); exit(1); } }'
           sha256sum PocketMine-MP.phar > PocketMine-MP.phar.sha256
 
       - name: Commit rebuilt PHAR to the pushed branch
@@ -252,7 +254,12 @@ jobs:
 
           mkdir -p single-file-payload
           cp -a PocketMine-MP.phar.enc php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin single-file-payload/
-          cp THIRD-PARTY-NOTICES.txt LICENSES/*.txt single-file-payload/
+          cp THIRD-PARTY-NOTICES.txt single-file-payload/
+          cp LICENSES/LGPL-3.0-or-later.txt single-file-payload/LICENSE-LGPL-3.0-or-later.txt
+          cp LICENSES/PHP-3.01.txt single-file-payload/LICENSE-PHP-3.01.txt
+          cp LICENSES/Apache-2.0-OpenSSL.txt single-file-payload/LICENSE-Apache-2.0-OpenSSL.txt
+          cp LICENSES/BSD-3-Clause-PHP-Parser.txt single-file-payload/LICENSE-BSD-3-Clause-PHP-Parser.txt
+          cp LICENSES/MIT-Composer-Semver.txt single-file-payload/LICENSE-MIT-Composer-Semver.txt
           chmod 755 single-file-payload/bin/php
           (cd single-file-payload && tar --format=ustar -cf ../single-file-payload.tar PocketMine-MP.phar.enc php.ini server.properties genisys.yml pocketmine.yml experimental.yml THIRD-PARTY-NOTICES.txt LICENSE-LGPL-3.0-or-later.txt LICENSE-PHP-3.01.txt LICENSE-Apache-2.0-OpenSSL.txt LICENSE-BSD-3-Clause-PHP-Parser.txt LICENSE-MIT-Composer-Semver.txt bin/php)
 
