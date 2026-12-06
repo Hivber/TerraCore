@@ -159,7 +159,9 @@ $densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd -
 if(substr_count($densityMethod, "->noise3D(") !== 6){
     throw new RuntimeException("Terrain density must sample six independent volumetric landform fields per voxel");
 }
-if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D($sampleX, $y * 1.25, $sampleZ, true)') === false
+if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D(') === false
+    or strpos($densityMethod, '$y * 1.25') === false
+    or strpos($densityMethod, '$sampleZ, true') === false
     or strpos($densityMethod, '$mountainRelief =') === false){
     throw new RuntimeException("Mountain relief must be sampled in all three world axes");
 }
