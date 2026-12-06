@@ -102,7 +102,7 @@ jobs:
             grep -q '^management:$' "$file"
           done
           for file in experimental.yml extracted-source/src/pocketmine/resources/experimental.yml; do
-            for key in php-plugin-compatibility mods newterrain ender-dimension advanced-zombie-ai redstone-system windows10-client-compatibility; do
+            for key in php-plugin-compatibility mods newterrain ender-dimension advanced-zombie-ai redstone-system windows10-client-compatibility save-encryption; do
               grep -q "^  ${key}: false$" "$file"
             done
             grep -Fq '三维密度场生成器 density3d' "$file"
@@ -127,6 +127,9 @@ jobs:
           grep -Fq 'experimentalFlags["advanced-zombie-ai"]' extracted-source/src/pocketmine/Server.php
           grep -Fq 'experimentalFlags["redstone-system"]' extracted-source/src/pocketmine/Server.php
           grep -Fq '"windows10-client-compatibility" => isset($flags["windows10-client-compatibility"])' extracted-source/src/pocketmine/Server.php
+          grep -Fq '"save-encryption" => isset($flags["save-encryption"])' extracted-source/src/pocketmine/Server.php
+          grep -Fq 'if($this->experimentalFlags["save-encryption"])' extracted-source/src/pocketmine/Server.php
+          grep -Fq 'save-encryption is not implemented' extracted-source/src/pocketmine/Server.php
 
       - name: Build PHAR from extracted source
         shell: bash
