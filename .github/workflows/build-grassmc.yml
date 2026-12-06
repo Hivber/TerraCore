@@ -168,27 +168,6 @@ jobs:
             echo "PHAR is already up to date"
           fi
 
-      - name: Assemble Termux ARM64 package
-        shell: bash
-        run: |
-          set -euo pipefail
-          rm -rf package
-          mkdir -p package
-          cp -a launcher start.sh install.sh PocketMine-MP.phar php.ini server.properties genisys.yml pocketmine.yml experimental.yml package/
-          cp -a bin package/
-          chmod 755 package/launcher package/start.sh package/install.sh package/bin/php
-          cp PocketMine-MP.phar.sha256 package/
-          (cd package && zip -qr ../TerraCore-0.14X-Termux-ARM64.zip .)
-          sha256sum TerraCore-0.14X-Termux-ARM64.zip > TerraCore-0.14X-Termux-ARM64.zip.sha256
-          sha256sum -c PocketMine-MP.phar.sha256
-          sha256sum -c TerraCore-0.14X-Termux-ARM64.zip.sha256
-          unzip -t TerraCore-0.14X-Termux-ARM64.zip
-          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'launcher'
-          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'start.sh'
-          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'install.sh'
-          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'PocketMine-MP.phar'
-          unzip -Z1 TerraCore-0.14X-Termux-ARM64.zip | grep -Fx 'bin/php'
-
       - name: Set up Java 17 for Android SDK tools
         uses: actions/setup-java@v4
         with:
@@ -228,6 +207,14 @@ jobs:
           grep -Fq 'root_info.st_uid != geteuid()' native-launcher/main.c
           grep -Fq 'active_child = (sig_atomic_t)child' native-launcher/main.c
           grep -Fq 'received_signal != 0' native-launcher/main.c
+          grep -Fq 'extract_core_to_private_temp' native-launcher/main.c
+          grep -Fq 'mkstemps(temporary_core_path, 5)' native-launcher/main.c
+          grep -Fq 'atexit(cleanup_temporary_core)' native-launcher/main.c
+          grep -Fq 'validate_phar("./bin/php", temporary_core_path)' native-launcher/main.c
+          if grep -Fq 'access("PocketMine-MP.phar"' native-launcher/main.c; then
+            echo "Core PHAR must not be checked from the server directory" >&2
+            exit 1
+          fi
           cat single-file-payload.tar >> TerraCore-0.14X-Android-ARM64
           python3 - <<'PY'
           import struct
@@ -281,10 +268,6 @@ jobs:
         with:
           name: TerraCore-0.14X-Termux-ARM64
           path: |
-            PocketMine-MP.phar
-            PocketMine-MP.phar.sha256
-            TerraCore-0.14X-Termux-ARM64.zip
-            TerraCore-0.14X-Termux-ARM64.zip.sha256
             TerraCore-0.14X-Android-ARM64
             TerraCore-0.14X-Android-ARM64.sha256
           if-no-files-found: error
@@ -300,7 +283,5 @@ jobs:
           make_latest: false
           generate_release_notes: true
           files: |
-            TerraCore-0.14X-Termux-ARM64.zip
-            TerraCore-0.14X-Termux-ARM64.zip.sha256
             TerraCore-0.14X-Android-ARM64
             TerraCore-0.14X-Android-ARM64.sha256
