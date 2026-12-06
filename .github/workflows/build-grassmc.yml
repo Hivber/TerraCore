@@ -274,7 +274,7 @@ jobs:
           retention-days: 30
 
       - name: Publish development release assets
-        if: github.event_name == 'push' && github.ref == 'refs/heads/grassmc-newterrain'
+        if: false # Re-enable only after authenticated encrypted payload protection passes runtime tests
         uses: softprops/action-gh-release@v3
         with:
           tag_name: terracore-dev-build-${{ github.run_number }}
