@@ -1,4 +1,4 @@
-name: Build TerraCore 0.14 PHAR and Termux ARM64 package
+name: Build TerraCore 0.14 encrypted Android ARM64 test candidate
 
 on:
   push:
@@ -318,12 +318,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish development release assets
-        if: false # Re-enable only after authenticated encrypted payload protection passes runtime tests
+      - name: Publish encrypted runtime-test prerelease assets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/grassmc-newterrain'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: terracore-dev-build-${{ github.run_number }}
-          name: TerraCore 0.14 development build ${{ github.run_number }}
+          name: TerraCore 0.14 encrypted runtime-test candidate ${{ github.run_number }}
           prerelease: true
           make_latest: false
           generate_release_notes: true
