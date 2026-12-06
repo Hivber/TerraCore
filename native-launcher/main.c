@@ -8,6 +8,8 @@
 #include <unistd.h>
 #include <limits.h>
 #include <stdint.h>
+#include <openssl/evp.h>
+#include <openssl/crypto.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,7 +20,7 @@
 #define TRAILER "TCRPAY01"
 #define BLOCK_SIZE 512
 static const char *allowed[] = {
-    "PocketMine-MP.phar", "php.ini", "server.properties", "genisys.yml",
+    "PocketMine-MP.phar.enc", "php.ini", "server.properties", "genisys.yml",
     "pocketmine.yml", "experimental.yml", "bin/php", NULL
 };
 
@@ -185,6 +187,53 @@ static void extract_one(int self, int rootfd, const char *name,
     if (is_php) close(dirfd);
 }
 
+static int decrypt_core_payload_to_fd(int self, off_t data_offset,
+                                            unsigned long long size, int output) {
+    if (size < 28) return -1; /* 12-byte nonce + 16-byte GCM tag */
+    unsigned char metadata[28];
+    unsigned char key[32];
+    unsigned char input[65536];
+    unsigned char plaintext[65536 + EVP_MAX_BLOCK_LENGTH];
+    EVP_CIPHER_CTX *ctx = NULL;
+    int result = -1;
+
+    for (size_t i = 0; i < sizeof(key); i++) {
+        key[i] = TERRACORE_CORE_KEY_MASKED[i] ^ TERRACORE_CORE_KEY_MASK[i];
+    }
+    if (read_at_all(self, metadata, sizeof(metadata), data_offset) != 0) goto cleanup;
+    ctx = EVP_CIPHER_CTX_new();
+    if (ctx == NULL) goto cleanup;
+    if (EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, NULL, NULL) != 1) goto cleanup;
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, 12, NULL) != 1) goto cleanup;
+    if (EVP_DecryptInit_ex(ctx, NULL, NULL, key, metadata) != 1) goto cleanup;
+
+    off_t offset = data_offset + 28;
+    unsigned long long remaining = size - 28;
+    while (remaining > 0) {
+        size_t amount = remaining > sizeof(input) ? sizeof(input) : (size_t)remaining;
+        int produced = 0;
+        if (read_at_all(self, input, amount, offset) != 0) goto cleanup;
+        if (EVP_DecryptUpdate(ctx, plaintext, &produced, input, (int)amount) != 1) goto cleanup;
+        if (produced > 0 && write_all(output, plaintext, (size_t)produced) != 0) goto cleanup;
+        offset += (off_t)amount;
+        remaining -= amount;
+    }
+
+    if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, 16, metadata + 12) != 1) goto cleanup;
+    int final_length = 0;
+    if (EVP_DecryptFinal_ex(ctx, plaintext, &final_length) != 1) goto cleanup;
+    if (final_length > 0 && write_all(output, plaintext, (size_t)final_length) != 0) goto cleanup;
+    result = 0;
+
+cleanup:
+    if (ctx != NULL) EVP_CIPHER_CTX_free(ctx);
+    OPENSSL_cleanse(key, sizeof(key));
+    OPENSSL_cleanse(input, sizeof(input));
+    OPENSSL_cleanse(plaintext, sizeof(plaintext));
+    OPENSSL_cleanse(metadata, sizeof(metadata));
+    return result;
+}
+
 static void extract_core_to_private_temp(int self, off_t data_offset,
                                          unsigned long long size) {
     const char *tmpdir = getenv("TMPDIR");
@@ -208,19 +257,10 @@ static void extract_core_to_private_temp(int self, off_t data_offset,
         cleanup_temporary_core();
         die("无法保护临时核心文件权限");
     }
-    unsigned char buffer[65536];
-    off_t offset = data_offset;
-    unsigned long long remaining = size;
-    while (remaining > 0) {
-        size_t amount = remaining > sizeof(buffer) ? sizeof(buffer) : (size_t)remaining;
-        if (read_at_all(self, buffer, amount, offset) != 0 ||
-            write_all(output, buffer, amount) != 0) {
-            close(output);
-            cleanup_temporary_core();
-            die("写入私有临时核心文件失败");
-        }
-        offset += (off_t)amount;
-        remaining -= amount;
+    if (decrypt_core_payload_to_fd(self, data_offset, size, output) != 0) {
+        close(output);
+        cleanup_temporary_core();
+        die("核心载荷 AES-256-GCM 认证失败；文件损坏或密钥不匹配，拒绝启动");
     }
     if (fsync(output) != 0 || close(output) != 0) {
         cleanup_temporary_core();
@@ -249,10 +289,10 @@ static void extract_payload(int self, int rootfd, off_t start, off_t end) {
         if (size > (unsigned long long)(end - start - BLOCK_SIZE)) die("内置文件长度无效");
 
         if (allowed_file(name)) {
-            if (strcmp(name, "PocketMine-MP.phar") == 0) seen_core = 1;
+            if (strcmp(name, "PocketMine-MP.phar.enc") == 0) seen_core = 1;
             if (strcmp(name, "bin/php") == 0) seen_php = 1;
             if (strcmp(name, "php.ini") == 0) seen_ini = 1;
-            if (strcmp(name, "PocketMine-MP.phar") == 0) {
+            if (strcmp(name, "PocketMine-MP.phar.enc") == 0) {
                 extract_core_to_private_temp(self, start + BLOCK_SIZE, size);
             } else {
                 extract_one(self, rootfd, name, start + BLOCK_SIZE, size);
