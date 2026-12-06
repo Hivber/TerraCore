@@ -311,16 +311,44 @@ class Density3D extends Generator{
         $erosion = $this->erosionNoise->noise2D($sampleX, $sampleZ, true);
         $peaksAndValleys = 1.0 - 2.0 * abs($weirdness);
 
-        $mountainPotential = $peaks * 0.68 + $peaksAndValleys * 0.08;
-        $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
-        $ridgeShape = pow(self::clamp(1.0 - abs($weirdness), 0.0, 1.0), 2.05);
-        $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
-        $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
+        $climate = [
+            "sampleX" => $sampleX,
+            "sampleZ" => $sampleZ,
+            "continentalness" => $continentalness,
+            "erosion" => $erosion,
+            "weirdness" => $weirdness,
+            "peaks" => $peaks,
+            "peaksAndValleys" => 1.0 - 2.0 * abs($weirdness),
+            // Hydrology samples the terrain surface without recursively asking
+            // the river field to calculate itself.
+            "riverStrength" => 0.0,
+            "lakeStrength" => 0.0
+        ];
 
-        $height = self::clamp(
-            self::WATER_HEIGHT + $continentalness * 43.0 + $mountainMass - $weathering,
-            1.0, 126.0
-        );
+        // Drainage elevations come from the same 3D density isosurface as
+        // generated blocks, not a separate 2D approximation. Coarse vertical
+        // probes locate the surface; a short local refinement finds the exact
+        // first air boundary while keeping the watershed grid practical.
+        $height = 0;
+        $lastSolidY = 0;
+        for($sampleY = 1; $sampleY <= 127; $sampleY += 4){
+            if($this->getDensity($worldX, $sampleY, $worldZ, $climate) > 0.0){
+                $lastSolidY = $sampleY;
+                continue;
+            }
+
+            $refineStart = max(1, $sampleY - 3);
+            for($refineY = $refineStart; $refineY <= $sampleY; ++$refineY){
+                if($this->getDensity($worldX, $refineY, $worldZ, $climate) <= 0.0){
+                    $height = max(0, $refineY - 1);
+                    break 2;
+                }
+                $lastSolidY = $refineY;
+            }
+        }
+        if($height === 0 and $lastSolidY > 0){
+            $height = $lastSolidY;
+        }
 
         return $this->rememberHydrologyValue($this->hydrologyHeightCache, $key, $height);
     }
@@ -860,9 +888,9 @@ class Density3D extends Generator{
             }
         }elseif($riverStrength > 0.86){
             $biomeId = $temperature < 0.20 ? Biome::FROZEN_RIVER : Biome::RIVER;
-        }elseif($continent > 0.18 and $temperature > 0.65 and $rainfall > 0.86
-            and $mountain < 0.12 and $variant > 0.82){
-            $biomeId = Biome::MUSHROOM_ISLAND;
+        }elseif($continent > 0.14 and $temperature > 0.65 and $rainfall > 0.82
+            and $mountain < 0.12 and $variant > 0.74){
+            $biomeId = $variant > 0.84 ? Biome::MUSHROOM_ISLAND : Biome::MUSHROOM_SHORE;
         }elseif($temperature > 0.82 and $rainfall < 0.15){
             $biomeId = $mountain > 0.35 ? Biome::MESA_PLATEAU_F
                 : ($mountain > 0.20 ? Biome::MESA_PLATEAU : Biome::MESA);
@@ -1265,6 +1293,16 @@ class Density3D extends Generator{
                 $plantY = $surfaceY + 1;
 
                 if($surfaceY < 1 or $plantY > 126 or $chunk->getBlockId($x, $plantY, $z) !== Block::AIR){
+                    continue;
+                }
+
+                if($biomeId === Biome::MUSHROOM_ISLAND and $surfaceId === Block::MYCELIUM){
+                    if($this->random->nextBoundedInt(100) < 9){
+                        $mushroom = $this->random->nextBoundedInt(2) === 0
+                            ? Block::BROWN_MUSHROOM
+                            : Block::RED_MUSHROOM;
+                        $chunk->setBlockId($x, $plantY, $z, $mushroom);
+                    }
                     continue;
                 }
 
