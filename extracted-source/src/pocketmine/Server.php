@@ -1697,7 +1697,8 @@ class Server{
 					"redstone-system" => false,
 					"php-plugin-compatibility" => false,
 					"mods" => false,
-				"windows10-client-compatibility" => false
+					"windows10-client-compatibility" => false,
+					"save-encryption" => false
 				]
 			]);
 		}else{
@@ -1714,8 +1715,15 @@ class Server{
 			"redstone-system" => isset($flags["redstone-system"]) ? (bool) $flags["redstone-system"] : false,
 			"php-plugin-compatibility" => isset($flags["php-plugin-compatibility"]) ? (bool) $flags["php-plugin-compatibility"] : false,
 			"mods" => isset($flags["mods"]) ? (bool) $flags["mods"] : false,
-			"windows10-client-compatibility" => isset($flags["windows10-client-compatibility"]) ? (bool) $flags["windows10-client-compatibility"] : false
+			"windows10-client-compatibility" => isset($flags["windows10-client-compatibility"]) ? (bool) $flags["windows10-client-compatibility"] : false,
+			"save-encryption" => isset($flags["save-encryption"]) ? (bool) $flags["save-encryption"] : false
 		];
+
+		// Fail closed: the storage encryption pipeline is not implemented yet.
+		// Never allow a true config value to be silently ignored while writing plaintext saves.
+		if($this->experimentalFlags["save-encryption"]){
+			throw new \\RuntimeException("experimental.save-encryption is not implemented; refusing to start to prevent unencrypted world/player writes.");
+		}
 	}
 
 	/**
