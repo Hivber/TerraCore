@@ -1,5 +1,10 @@
 # TerraCore 0.14
 
+<p align="center">
+  <img src="assets/terracore-logo.png" alt="TerraCore Logo" width="320">
+</p>
+
+
 TerraCore（泰拉核心）是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端维护项目。项目以 Genisys / PocketMine 代码为基础，在尽量保留原有协议、服务端行为和插件 API 的前提下，维护适用于指定运行环境的核心、启动器与配置功能。
 
 > **分发包支持范围：Android Termux ARM64。** 当前提供的 PHP 运行环境和启动器针对 Android Termux ARM64 构建。x86 / x86_64、Windows、普通 Linux 发行版及其他 Android 架构均不属于当前分发包支持范围。
