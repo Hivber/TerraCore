@@ -347,7 +347,18 @@ class Density3D extends Generator{
             }
         }
         if($height === 0 and $lastSolidY > 0){
-            $height = $lastSolidY;
+            // Probe the final two vertical blocks as the coarse stride ends at
+            // Y=125; this prevents high plateaus from being truncated there.
+            for($refineY = $lastSolidY + 1; $refineY <= 127; ++$refineY){
+                if($this->getDensity($worldX, $refineY, $worldZ, $climate) <= 0.0){
+                    $height = $refineY - 1;
+                    break;
+                }
+                $lastSolidY = $refineY;
+            }
+            if($height === 0){
+                $height = $lastSolidY;
+            }
         }
 
         return $this->rememberHydrologyValue($this->hydrologyHeightCache, $key, $height);

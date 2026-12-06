@@ -119,6 +119,7 @@ foreach([
     'private function getHydrologyBaseHeight',
     '$this->getDensity($worldX, $sampleY, $worldZ, $climate)',
     'for($sampleY = 1; $sampleY <= 127; $sampleY += 4)',
+    'for($refineY = $lastSolidY + 1; $refineY <= 127; ++$refineY)',
     'Biome::MUSHROOM_SHORE',
     'Block::BROWN_MUSHROOM',
     'Block::RED_MUSHROOM',
@@ -163,6 +164,9 @@ $densityMethodEnd = strpos($densitySource, "private function isAquiferWaterAt", 
 $densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd - $densityMethodStart);
 if(substr_count($densityMethod, "->noise3D(") !== 6){
     throw new RuntimeException("Terrain density must sample six independent volumetric landform fields per voxel");
+}
+if(strpos($densityMethod, "->noise2D(") !== false){
+    throw new RuntimeException("Terrain geometry must not use a 2D noise height-map sample");
 }
 if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D(') === false
     or strpos($densityMethod, '$y * 1.25') === false
