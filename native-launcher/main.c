@@ -542,6 +542,5 @@ int main(int argc, char **argv) {
     }
 
     puts("[启动] 正在启动 TerraCore...");
-    puts("[安全] 核心仅写入 Termux 私有临时目录，退出时自动清理；此阶段仍为明文临时文件。");
     return run_server("./bin/php", temporary_core_path, argc, argv);
 }
