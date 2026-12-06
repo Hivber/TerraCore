@@ -206,13 +206,22 @@ jobs:
           set -euo pipefail
           sdkmanager "ndk;27.2.12479018"
           NDK="$ANDROID_HOME/ndk/27.2.12479018"
-          CLANG="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-          test -x "$CLANG"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CLANG="$TOOLCHAIN/aarch64-linux-android24-clang"
+          STRIP="$TOOLCHAIN/llvm-strip"
+          READELF="$TOOLCHAIN/llvm-readelf"
+          test -x "$CLANG" && test -x "$STRIP" && test -x "$READELF"
           mkdir -p single-file-payload
           cp -a PocketMine-MP.phar php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin single-file-payload/
           chmod 755 single-file-payload/bin/php
           (cd single-file-payload && tar --format=ustar -cf ../single-file-payload.tar PocketMine-MP.phar php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin/php)
-          "$CLANG" -std=c11 -O2 -Wall -Wextra -Werror native-launcher/main.c -o TerraCore-0.14X-Android-ARM64
+          # Harden and reduce the native ELF: stack canaries, hidden symbols,
+          # dead-section removal, full RELRO, immediate binding, NX stack.
+          "$CLANG" -std=c11 -O2 -fvisibility=hidden -fstack-protector-strong \
+            -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections \
+            -Wl,--gc-sections,-z,relro,-z,now,-z,noexecstack \
+            -Wall -Wextra -Werror native-launcher/main.c -o TerraCore-0.14X-Android-ARM64
+          "$STRIP" --strip-all TerraCore-0.14X-Android-ARM64
           # Security regression guards: fail the build if critical hardening is removed.
           grep -Fq 'O_NOFOLLOW | O_CLOEXEC' native-launcher/main.c
           grep -Fq 'lock_info.st_uid != geteuid()' native-launcher/main.c
@@ -230,7 +239,13 @@ jobs:
           PY
           chmod 755 TerraCore-0.14X-Android-ARM64
           file TerraCore-0.14X-Android-ARM64 | grep -E 'ELF 64-bit.*ARM aarch64'
-          readelf -h TerraCore-0.14X-Android-ARM64 | grep -q 'AArch64'
+          "$READELF" -h TerraCore-0.14X-Android-ARM64 | grep -q 'AArch64'
+          "$READELF" -l TerraCore-0.14X-Android-ARM64 | grep -q 'GNU_RELRO'
+          "$READELF" -d TerraCore-0.14X-Android-ARM64 | grep -q 'BIND_NOW'
+          if "$READELF" -S TerraCore-0.14X-Android-ARM64 | grep -Eq '\\.symtab|\\.debug_info'; then
+            echo "Unexpected symbol/debug sections remain in stripped ELF" >&2
+            exit 1
+          fi
           python3 - <<'PY'
           import hashlib
           import io
