@@ -131,12 +131,12 @@ foreach([
     'private function getCachedRiverHorizontalStrength',
     'const RIVER_SAMPLE_SPACING = 4',
     '$this->getCachedRiverHorizontalStrength($x, $z)',
-    '$mountainPotential = $climate["peaks"] * 0.76',
     'private $mountainReliefNoise',
     '$this->mountainReliefNoise = new Perlin($random, 4, 0.50, 1 / 155)',
+    '$mountainPotential = $climate["peaks"] * 0.76',
+    '$ridgeShape = pow(',
+    '$volumetricDisplacement = $continentalVolume',
     '+ $mountainRelief',
-    '$ridgeField = $climate["weirdness"]',
-    '$fineRelief = $detail * 2.0',
     '$density -= $riverStrength * (1.5 + 7.0 * $riverDepthProfile)',
     '$climate["riverStrength"] > 0.58',
     '$climate["riverStrength"] * self::clamp((100.0 - $y) / 38.0, 0.0, 1.0)'
@@ -159,7 +159,7 @@ $densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd -
 if(substr_count($densityMethod, "->noise3D(") !== 6){
     throw new RuntimeException("Terrain density must sample six independent volumetric landform fields per voxel");
 }
-if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D($sampleX, $y * 0.65, $sampleZ, true)') === false
+if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D($sampleX, $y * 1.25, $sampleZ, true)') === false
     or strpos($densityMethod, '$mountainRelief =') === false){
     throw new RuntimeException("Mountain relief must be sampled in all three world axes");
 }
