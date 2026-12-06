@@ -105,6 +105,63 @@ chmod +x ./TerraCore-0.14X-Android-ARM64
 
 程序只负责补齐缺失文件，不覆盖已存在的配置、世界、插件或 Mods 数据。它是 Android/Termux ARM64 专用 ELF 可执行文件，不是可以脱离 PHP 运行时概念的纯 PHP PHAR；PHP 运行时已内嵌在该单文件中，并在首次启动时释放到程序目录。
 
+### 启动、关闭与重启教程（单文件版）
+
+以下命令以文件位于 `$HOME/TerraCore-SingleFile-Test-570/` 为例。若你将程序放在其他目录，请先进入实际目录。**每次启动都执行同一个可执行文件，不需要重新下载或重新解压。**
+
+#### 1. 首次启动
+
+```bash
+cd "$HOME/TerraCore-SingleFile-Test-570"
+chmod 700 ./TerraCore-0.14X-Android-ARM64
+./TerraCore-0.14X-Android-ARM64 --check-only
+./TerraCore-0.14X-Android-ARM64
+```
+
+`--check-only` 只安装缺失的运行文件并检查环境，不会启动游戏服务器。检查通过后，最后一条命令会启动 TerraCore。首次运行会创建初始配置和世界目录；请等待控制台出现 `完成!`，再使用客户端连接设备 IP、UDP 端口 `19132`。
+
+#### 2. 正常关闭服务器
+
+在服务器正在运行的 Termux 控制台中输入：
+
+```text
+stop
+```
+
+按回车并等待服务器完成保存、关闭并返回 Termux shell 提示符。不要在世界保存过程中直接强制结束 Termux 或杀掉进程，否则可能造成世界数据损坏。
+
+也可以在前台运行时按 `Ctrl+C` 请求中断；优先使用 `stop` 进行正常关服。
+
+#### 3. 关闭后重新启动
+
+服务器完全退出并返回 shell 提示符后，执行：
+
+```bash
+cd "$HOME/TerraCore-SingleFile-Test-570"
+./TerraCore-0.14X-Android-ARM64
+```
+
+这就是日常重启方式。不要再次下载文件，也不要删除程序释放的 `bin/`、PHAR、配置、`worlds/`、`plugins/` 或 `mods/` 目录。重新启动时程序会检查运行环境，然后启动服务器。
+
+#### 4. 再次检查但不启动
+
+需要单独检查 PHP、扩展和核心文件时：
+
+```bash
+cd "$HOME/TerraCore-SingleFile-Test-570"
+./TerraCore-0.14X-Android-ARM64 --check-only
+```
+
+检查完成后程序会退出，不会占用游戏端口，也不会启动世界。
+
+#### 5. 重启前后注意事项
+
+- 必须等上一次服务器完全退出后再执行启动命令；不要同时运行两个实例，否则可能争用 UDP 19132 和世界存档。
+- 保留首次运行生成的配置、世界、插件、Mods 和 PHP 运行时目录。
+- 修改配置后，先用 `stop` 正常关闭，再重新运行单文件程序；部分配置不会在运行中自动生效。
+- 更新单文件版本前先正常关服，并备份 `worlds/`、配置文件、插件及 Mods 数据。
+- 如果 Termux 关闭或 Android 系统回收了进程，重新打开 Termux 后进入原目录，再执行同一条启动命令即可；若上一次异常退出，先确认没有残留服务端进程再启动。
+
 ### 传统 ZIP 分发包
 
 需要手动管理文件或进行开发调试时，仍可下载 `TerraCore-0.14X-Termux-ARM64.zip`，解压后运行：
