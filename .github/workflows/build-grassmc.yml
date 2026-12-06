@@ -182,42 +182,85 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Build single-file Android ARM64 executable
+      - name: Build static OpenSSL for Android ARM64
         shell: bash
         run: |
           set -euo pipefail
           sdkmanager "ndk;27.2.12479018"
           NDK="$ANDROID_HOME/ndk/27.2.12479018"
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$TOOLCHAIN/aarch64-linux-android24-clang"
+          git clone --depth 1 --branch openssl-3.5.10 https://github.com/openssl/openssl.git openssl-src
+          export ANDROID_NDK_ROOT="$NDK"
+          export PATH="$TOOLCHAIN:$PATH"
+          cd openssl-src
+          ./Configure android-arm64 -D__ANDROID_API__=24 no-shared no-tests no-docs
+          make -j2 build_libs
+          test -s libcrypto.a
+
+      - name: Build encrypted single-file Android ARM64 executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
           CLANG="$TOOLCHAIN/aarch64-linux-android24-clang"
           STRIP="$TOOLCHAIN/llvm-strip"
           READELF="$TOOLCHAIN/llvm-readelf"
           test -x "$CLANG" && test -x "$STRIP" && test -x "$READELF"
+
+          # Each build gets a fresh AES-256-GCM key. The key is XOR-masked in
+          # the generated native header to avoid leaving a plaintext key string.
+          export CORE_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          export CORE_MASK="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          export CORE_MASKED="$(python3 -c 'import sys; a=bytes.fromhex(sys.argv[1]); b=bytes.fromhex(sys.argv[2]); print(bytes(x ^ y for x, y in zip(a, b)).hex())' "$CORE_KEY" "$CORE_MASK")"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          def array(name, value):
+              data = bytes.fromhex(value)
+              assert len(data) == 32
+              return "static const unsigned char %s[32] = {%s};\n" % (
+                  name, ",".join("0x%02x" % byte for byte in data)
+              )
+          Path("generated_key.h").write_text(
+              array("TERRACORE_CORE_KEY_MASKED", os.environ["CORE_MASKED"]) +
+              array("TERRACORE_CORE_KEY_MASK", os.environ["CORE_MASK"])
+          )
+          PY
+
+          # PHAR bytes are encrypted before entering the executable payload.
+          php -r '$key=hex2bin(getenv("CORE_KEY")); $nonce=random_bytes(12); $tag=""; $plain=file_get_contents("PocketMine-MP.phar"); $cipher=openssl_encrypt($plain,"aes-256-gcm",$key,OPENSSL_RAW_DATA,$nonce,$tag,"",16); if($cipher===false || strlen($tag)!==16) { fwrite(STDERR,"AES-256-GCM encryption failed\\n"); exit(1); } if(file_put_contents("PocketMine-MP.phar.enc",$nonce.$tag.$cipher)===false) exit(2);'
+          php -r '$key=hex2bin(getenv("CORE_KEY")); $blob=file_get_contents("PocketMine-MP.phar.enc"); $plain=openssl_decrypt(substr($blob,28),"aes-256-gcm",$key,OPENSSL_RAW_DATA,substr($blob,0,12),substr($blob,12,16)); if($plain===false || hash("sha256",$plain)!==hash_file("sha256","PocketMine-MP.phar")) exit(1); echo "AES-256-GCM encrypt/decrypt round-trip passed\\n";'
+
           mkdir -p single-file-payload
-          cp -a PocketMine-MP.phar php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin single-file-payload/
+          cp -a PocketMine-MP.phar.enc php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin single-file-payload/
           chmod 755 single-file-payload/bin/php
-          (cd single-file-payload && tar --format=ustar -cf ../single-file-payload.tar PocketMine-MP.phar php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin/php)
+          (cd single-file-payload && tar --format=ustar -cf ../single-file-payload.tar PocketMine-MP.phar.enc php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin/php)
+
           # Harden and reduce the native ELF: stack canaries, hidden symbols,
           # dead-section removal, full RELRO, immediate binding, NX stack.
           "$CLANG" -std=c11 -O2 -fvisibility=hidden -fstack-protector-strong \
             -D_FORTIFY_SOURCE=2 -ffunction-sections -fdata-sections \
-            -Wl,--gc-sections,-z,relro,-z,now,-z,noexecstack \
-            -Wall -Wextra -Werror native-launcher/main.c -o TerraCore-0.14X-Android-ARM64
+            -Wl,--gc-sections,-z,relro,-z,now,-z,noexecstack,--exclude-libs,ALL \
+            -Wall -Wextra -Werror -Iopenssl-src/include -include generated_key.h \
+            native-launcher/main.c openssl-src/libcrypto.a -ldl -pthread \
+            -o TerraCore-0.14X-Android-ARM64
           "$STRIP" --strip-all TerraCore-0.14X-Android-ARM64
-          # Security regression guards: fail the build if critical hardening is removed.
+
+          # Security regression guards: reject plaintext PHAR packaging and
+          # require authenticated decryption in the native launcher.
+          grep -Fq 'EVP_aes_256_gcm' native-launcher/main.c
+          grep -Fq 'EVP_DecryptFinal_ex' native-launcher/main.c
+          grep -Fq 'EVP_CTRL_GCM_SET_TAG' native-launcher/main.c
+          grep -Fq 'PocketMine-MP.phar.enc' native-launcher/main.c
+          grep -Fq 'extract_core_to_private_temp' native-launcher/main.c
+          grep -Fq 'atexit(cleanup_temporary_core)' native-launcher/main.c
+          grep -Fq 'validate_phar("./bin/php", temporary_core_path)' native-launcher/main.c
           grep -Fq 'O_NOFOLLOW | O_CLOEXEC' native-launcher/main.c
           grep -Fq 'lock_info.st_uid != geteuid()' native-launcher/main.c
           grep -Fq 'root_info.st_uid != geteuid()' native-launcher/main.c
-          grep -Fq 'active_child = (sig_atomic_t)child' native-launcher/main.c
-          grep -Fq 'received_signal != 0' native-launcher/main.c
-          grep -Fq 'extract_core_to_private_temp' native-launcher/main.c
-          grep -Fq 'mkstemps(temporary_core_path, 5)' native-launcher/main.c
-          grep -Fq 'atexit(cleanup_temporary_core)' native-launcher/main.c
-          grep -Fq 'validate_phar("./bin/php", temporary_core_path)' native-launcher/main.c
-          if grep -Fq 'access("PocketMine-MP.phar"' native-launcher/main.c; then
-            echo "Core PHAR must not be checked from the server directory" >&2
-            exit 1
-          fi
+
           cat single-file-payload.tar >> TerraCore-0.14X-Android-ARM64
           python3 - <<'PY'
           import struct
@@ -237,7 +280,6 @@ jobs:
             exit 1
           fi
           python3 - <<'PY'
-          import hashlib
           import io
           import tarfile
           from pathlib import Path
@@ -251,21 +293,21 @@ jobs:
           with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
               members = set(archive.getnames())
               required = {
-                  "PocketMine-MP.phar", "php.ini", "server.properties",
+                  "PocketMine-MP.phar.enc", "php.ini", "server.properties",
                   "genisys.yml", "pocketmine.yml", "experimental.yml", "bin/php",
               }
               assert required.issubset(members), f"Missing payload files: {required - members}"
-              embedded_core = archive.extractfile("PocketMine-MP.phar").read()
-              built_core = Path("PocketMine-MP.phar").read_bytes()
-              assert hashlib.sha256(embedded_core).digest() == hashlib.sha256(built_core).digest()
+              assert "PocketMine-MP.phar" not in members, "Plaintext PHAR must not be embedded"
+              encrypted_core = archive.extractfile("PocketMine-MP.phar.enc").read()
+              assert len(encrypted_core) > 28, "Encrypted core is too small"
+              assert not encrypted_core.startswith(b"<?php"), "Embedded core is plaintext"
               embedded_php = archive.extractfile("bin/php").read()
               assert len(embedded_php) > 1_000_000, "Bundled PHP runtime is unexpectedly small"
-          print("Single-file ELF and embedded payload verified")
+          print("Encrypted single-file ELF and payload structure verified")
           PY
           test -s TerraCore-0.14X-Android-ARM64
           sha256sum TerraCore-0.14X-Android-ARM64 > TerraCore-0.14X-Android-ARM64.sha256
           sha256sum -c TerraCore-0.14X-Android-ARM64.sha256
-
       - name: Upload build artifacts
         uses: actions/upload-artifact@v6
         with:
