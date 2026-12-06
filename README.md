@@ -89,22 +89,34 @@ cd TerraCore
 
 源码仓库适合开发者和需要自行检查源码的用户。普通用户应优先使用同一 CI 构建运行生成的 **TerraCore-0.14X-Termux-ARM64.zip** 分发包，不要把源码目录当作已经安装完成的服务器目录。
 
-### 分发包安装
+### 单文件可执行程序（推荐）
 
-1. 在 Android 设备上安装并初始化 Termux。
-2. 下载与当前分支最新成功构建对应的 `TerraCore-0.14X-Termux-ARM64.zip`。
-3. 将 ZIP 解压到独立目录，确保 `launcher`、`start.sh`、`PocketMine-MP.phar`、`bin/` 和配置文件位于同一目录。
-4. 在 Termux 中进入解压目录并运行：
+CI 会额外构建一个 **`TerraCore-0.14X-Android-ARM64`** 原生 Android ARM64 可执行文件。它内部附带 TerraCore PHAR、PHP 7.2.8 ZTS 运行时及初始配置，不需要先解压 ZIP，也不依赖 Termux 系统 PHP。
+
+将这个文件放入一个独立的服务器目录，在 Termux 中执行：
 
 ```bash
-chmod +x launcher start.sh install.sh
+chmod +x ./TerraCore-0.14X-Android-ARM64
+./TerraCore-0.14X-Android-ARM64 --check-only
+./TerraCore-0.14X-Android-ARM64
+```
+
+首次运行会将核心和 PHP 运行时释放到该程序所在目录；之后启动会复用已安装文件，检查 PHP 7.2.8 CLI、ZTS、pthreads、sockets、curl、yaml、sqlite3、zlib 后直接启动服务端。传入 `--check-only` 只检查，不启动服务器。请勿删除程序首次运行后生成的 `bin/`、PHAR 或配置文件。
+
+程序只负责补齐缺失文件，不覆盖已存在的配置、世界、插件或 Mods 数据。它是 Android/Termux ARM64 专用 ELF 可执行文件，不是可以脱离 PHP 运行时概念的纯 PHP PHAR；PHP 运行时已内嵌在该单文件中，并在首次启动时释放到程序目录。
+
+### 传统 ZIP 分发包
+
+需要手动管理文件或进行开发调试时，仍可下载 `TerraCore-0.14X-Termux-ARM64.zip`，解压后运行：
+
+```bash
 bash ./launcher --check-only
 bash ./launcher
 ```
 
-首次启动会检查 Android/Linux ARM64、Termux 环境、PHP CLI、ZTS、pthreads 和所需 PHP 扩展。检查失败时请根据控制台提示处理，不要使用 Termux 系统 PHP 8.x 替换随包 PHP。
+ZIP 启动器和单文件程序使用同一套 PHP 7.2.8 ZTS 运行环境要求。不要使用 Termux 系统 PHP 8.x 替换随包 PHP。
 
-> **开发分支下载：** `grassmc-newterrain` 每次 push 构建成功后，会自动创建一个独立的 GitHub Pre-release，名称为 `TerraCore 0.14 development build N`，并上传 Termux ARM64 ZIP 与 SHA-256 文件。该开发版不会覆盖 `main` 的正式 Release，也不会被标记为 Latest。下载时请在仓库 Releases 页面选择最新的 `terracore-dev-build-N` 版本。对应直链格式为：
+> **开发分支下载：** `grassmc-newterrain` 每次 push 构建成功后，会自动创建一个独立的 GitHub Pre-release，名称为 `TerraCore 0.14 development build N`，并上传 Termux ARM64 ZIP、单文件 Android ARM64 可执行程序及各自的 SHA-256 文件。该开发版不会覆盖 `main` 的正式 Release，也不会被标记为 Latest。下载时请在仓库 Releases 页面选择最新的 `terracore-dev-build-N` 版本。对应直链格式为：
 >
 > `https://github.com/Hivber/TerraCore/releases/download/terracore-dev-build-N/TerraCore-0.14X-Termux-ARM64.zip`
 >
