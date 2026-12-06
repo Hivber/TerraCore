@@ -24,6 +24,14 @@ static const char *allowed[] = {
 
 static volatile sig_atomic_t active_child = -1;
 static volatile sig_atomic_t received_signal = 0;
+static char temporary_core_path[PATH_MAX];
+
+static void cleanup_temporary_core(void) {
+    if (temporary_core_path[0] != '\0') {
+        unlink(temporary_core_path);
+        temporary_core_path[0] = '\0';
+    }
+}
 
 static void forward_signal(int signal_number) {
     received_signal = signal_number;
@@ -117,6 +125,7 @@ static void extract_one(int self, int rootfd, const char *name,
                         off_t data_offset, unsigned long long size) {
     int is_php = strcmp(name, "bin/php") == 0;
     int is_core = strcmp(name, "PocketMine-MP.phar") == 0;
+    if (is_core) return;
     int dirfd = is_php ? open_bin_dir(rootfd) : rootfd;
     const char *leaf = is_php ? "php" : name;
     struct stat existing;
@@ -176,6 +185,53 @@ static void extract_one(int self, int rootfd, const char *name,
     if (is_php) close(dirfd);
 }
 
+static void extract_core_to_private_temp(int self, off_t data_offset,
+                                         unsigned long long size) {
+    const char *tmpdir = getenv("TMPDIR");
+    if (tmpdir == NULL || tmpdir[0] != '/' || strlen(tmpdir) > PATH_MAX - 64) {
+        die("未检测到安全的 Termux 临时目录");
+    }
+    struct stat tmp_info;
+    if (stat(tmpdir, &tmp_info) != 0 || !S_ISDIR(tmp_info.st_mode) ||
+        tmp_info.st_uid != geteuid() || (tmp_info.st_mode & 0077) != 0) {
+        die("临时目录权限不安全，拒绝写入核心文件");
+    }
+    int n = snprintf(temporary_core_path, sizeof(temporary_core_path),
+                     "%s/terracore-core-XXXXXX.phar", tmpdir);
+    if (n < 0 || (size_t)n >= sizeof(temporary_core_path)) {
+        die("临时核心路径过长");
+    }
+    int output = mkstemps(temporary_core_path, 5);
+    if (output < 0) die("无法创建私有临时核心文件");
+    if (fchmod(output, 0600) != 0) {
+        close(output);
+        cleanup_temporary_core();
+        die("无法保护临时核心文件权限");
+    }
+    unsigned char buffer[65536];
+    off_t offset = data_offset;
+    unsigned long long remaining = size;
+    while (remaining > 0) {
+        size_t amount = remaining > sizeof(buffer) ? sizeof(buffer) : (size_t)remaining;
+        if (read_at_all(self, buffer, amount, offset) != 0 ||
+            write_all(output, buffer, amount) != 0) {
+            close(output);
+            cleanup_temporary_core();
+            die("写入私有临时核心文件失败");
+        }
+        offset += (off_t)amount;
+        remaining -= amount;
+    }
+    if (fsync(output) != 0 || close(output) != 0) {
+        cleanup_temporary_core();
+        die("同步私有临时核心文件失败");
+    }
+    if (atexit(cleanup_temporary_core) != 0) {
+        cleanup_temporary_core();
+        die("无法注册临时核心清理处理器");
+    }
+}
+
 static void extract_payload(int self, int rootfd, off_t start, off_t end) {
     unsigned char header[BLOCK_SIZE];
     int seen_core = 0, seen_php = 0, seen_ini = 0;
@@ -196,7 +252,11 @@ static void extract_payload(int self, int rootfd, off_t start, off_t end) {
             if (strcmp(name, "PocketMine-MP.phar") == 0) seen_core = 1;
             if (strcmp(name, "bin/php") == 0) seen_php = 1;
             if (strcmp(name, "php.ini") == 0) seen_ini = 1;
-            extract_one(self, rootfd, name, start + BLOCK_SIZE, size);
+            if (strcmp(name, "PocketMine-MP.phar") == 0) {
+                extract_core_to_private_temp(self, start + BLOCK_SIZE, size);
+            } else {
+                extract_one(self, rootfd, name, start + BLOCK_SIZE, size);
+            }
         }
         unsigned long long padded = (size + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE;
         if (padded > (unsigned long long)(end - start - BLOCK_SIZE)) die("内置文件块越界");
@@ -227,9 +287,24 @@ static int validate_runtime(const char *php) {
     return run_php_check(php, code);
 }
 
-static int validate_phar(const char *php) {
+static int validate_phar(const char *php, const char *core_path) {
+    char encoded_path[((PATH_MAX + 2) / 3) * 4 + 1];
+    static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    size_t input_length = strlen(core_path), out = 0;
+    for (size_t i = 0; i < input_length; i += 3) {
+        unsigned int a = (unsigned char)core_path[i];
+        unsigned int b = i + 1 < input_length ? (unsigned char)core_path[i + 1] : 0;
+        unsigned int d = i + 2 < input_length ? (unsigned char)core_path[i + 2] : 0;
+        encoded_path[out++] = alphabet[a >> 2];
+        encoded_path[out++] = alphabet[((a & 3) << 4) | (b >> 4)];
+        encoded_path[out++] = i + 1 < input_length ? alphabet[((b & 15) << 2) | (d >> 6)] : '=';
+        encoded_path[out++] = i + 2 < input_length ? alphabet[d & 63] : '=';
+    }
+    encoded_path[out] = '\0';
+    char code[PATH_MAX * 2 + 512];
+    snprintf(code, sizeof(code),
+        "$p=new Phar(base64_decode('%s'));",
     const char *code =
-        "$p=new Phar('PocketMine-MP.phar');"
         "if(!$p->offsetExists('src/pocketmine/PocketMine.php') || "
         "!$p->offsetExists('src/pocketmine/Server.php')) exit(21);"
         "$s=$p->getSignature(); if(!is_array($s) || "
@@ -270,7 +345,7 @@ static int read_management(const char *php, int *enabled, int *max_restarts, int
     return 0;
 }
 
-static int run_server(const char *php, int argc, char **argv) {
+static int run_server(const char *php, const char *core_path, int argc, char **argv) {
     struct sigaction action;
     memset(&action, 0, sizeof(action));
     action.sa_handler = forward_signal;
@@ -292,7 +367,7 @@ static int run_server(const char *php, int argc, char **argv) {
             args[0] = (char *)php;
             args[1] = "-c";
             args[2] = "php.ini";
-            args[3] = "PocketMine-MP.phar";
+            args[3] = (char *)core_path;
             for (int i = 1; i < argc; i++) args[i + 3] = argv[i];
             execv(php, args);
             _exit(127);
@@ -400,7 +475,8 @@ int main(int argc, char **argv) {
     close(rootfd);
     close(self);
 
-    if (access("PocketMine-MP.phar", R_OK) != 0 ||
+    if (temporary_core_path[0] == '\0' ||
+        access(temporary_core_path, R_OK) != 0 ||
         access("bin/php", X_OK) != 0 || access("php.ini", R_OK) != 0) {
         die("安装后缺少核心文件、PHP 或 php.ini");
     }
@@ -410,7 +486,7 @@ int main(int argc, char **argv) {
         die("PHP 环境检查失败；请检查随包 PHP 7.2.8 ZTS 及其动态链接库");
     }
     puts("[检查] 验证 PHAR 完整性与核心入口...");
-    if (validate_phar("./bin/php") != 0) {
+    if (validate_phar("./bin/php", temporary_core_path) != 0) {
         die("PHAR 签名或核心入口检查失败");
     }
 
@@ -426,5 +502,6 @@ int main(int argc, char **argv) {
     }
 
     puts("[启动] 正在启动 TerraCore...");
-    return run_server("./bin/php", argc, argv);
+    puts("[安全] 核心仅写入 Termux 私有临时目录，退出时自动清理；此阶段仍为明文临时文件。");
+    return run_server("./bin/php", temporary_core_path, argc, argv);
 }
