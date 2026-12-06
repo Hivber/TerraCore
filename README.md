@@ -5,7 +5,7 @@
 </p>
 
 
-TerraCore（泰拉核心）是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端维护项目。项目以 Genisys / PocketMine 代码为基础，在尽量保留原有协议、服务端行为和插件 API 的前提下，维护适用于指定运行环境的核心、启动器与配置功能。
+TerraCore（泰拉核心）是面向 **Minecraft: Pocket Edition 0.14.x** 的旧版 Bedrock 服务端维护项目。项目基于既有开源服务端代码持续维护，在尽量保留原有协议、服务端行为和插件 API 的前提下，维护适用于指定运行环境的核心、启动器与配置功能。
 
 > **分发包支持范围：Android Termux ARM64。** 当前提供的 PHP 运行环境和启动器针对 Android Termux ARM64 构建。x86 / x86_64、Windows、普通 Linux 发行版及其他 Android 架构均不属于当前分发包支持范围。
 
@@ -21,7 +21,7 @@ TerraCore 是基于上游项目进行维护和修改的衍生项目；品牌名�
 | PHP | 随包提供 PHP 7.2.8 CLI、ZTS 与 pthreads |
 | Normal | 保留的可选旧版生成器 |
 | Density3D | 新建默认世界使用的三维密度场生成器 |
-| 插件系统 | 保留 Genisys / PocketMine 插件加载机制 |
+| 插件系统 | 保留旧版插件加载机制 |
 | Server Mod Loader | 已接入启动流程；实验性开关默认关闭 |
 | 末地、红石、第二版僵尸 AI | 受实验性开关控制，默认关闭 |
 
@@ -31,7 +31,7 @@ TerraCore 是基于上游项目进行维护和修改的衍生项目；品牌名�
 
 ### 基础服务端
 
-- 保留 PE 0.14.x 协议目标和 Genisys / PocketMine 核心结构。
+- 保留 PE 0.14.x 协议目标和既有核心结构。
 - 新建默认世界使用 Density3D；Normal 保留为兼容生成器，可由创建世界的调用方显式指定。
 - 保留原有 Nether 生成器；下界默认关闭。
 - 保留原有插件目录与插件加载机制。
@@ -72,9 +72,9 @@ Density3D 仍需要在 ARM64 设备和 PE 0.14.3 原版客户端中持续验证�
 
 Server Mod 是受信任的服务器端 PHP 代码，不是沙箱；它以服务端进程权限运行。清单错误、缺少依赖、API 不兼容、Mod 加载或启用失败都会中止服务器启动。Mod 不要求玩家安装客户端 Mod；任何新增方块、物品、实体或网络表现都必须使用 PE 0.14 原版客户端能够理解的内容。
 
-插件和 Server Mods 是两套独立扩展机制：插件继续使用原有 PocketMine API；Server Mods 由独立加载器管理。不要将现代客户端未知的自定义内容发送给 PE 0.14 客户端。
+插件和 Server Mods 是两套独立扩展机制：插件继续使用原有兼容 API；Server Mods 由独立加载器管理。不要将现代客户端未知的自定义内容发送给 PE 0.14 客户端。
 
-插件可能具有独立的版本、协议和运行环境要求。请先在测试服务器验证第三方插件，不要假定所有旧版 PocketMine 插件都能直接运行。
+插件可能具有独立的版本、协议和运行环境要求。请先在测试服务器验证第三方插件，不要假定所有旧版第三方插件都能直接运行。
 
 ## 获取与安装
 
@@ -255,7 +255,7 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 | `experimental.ender-dimension` | 还需 `ender.allow-ender: true` | 末地内容和传送逻辑不完整 |
 | `experimental.advanced-zombie-ai` | 还需 `ai.enable: true` 且 `ai.zombie: 2` | 寻路/行为异常、卡顿或 CPU 开销增加 |
 | `experimental.redstone-system` | 还需 `redstone.enable: true` | 电路行为异常、区块 Tick 增加或性能下降 |
-| `experimental.windows10-client-compatibility` | 无额外配置 | 使用 Genisys 快捷栏槽位映射；旧登录包无法可靠识别平台，启用后会影响所有玩家的该协议路径，需分别测试 PC 与移动端 |
+| `experimental.windows10-client-compatibility` | 无额外配置 | 使用旧版快捷栏槽位映射；旧登录包无法可靠识别平台，启用后会影响所有玩家的该协议路径，需分别测试 PC 与移动端 |
 | `experimental.save-encryption` | 暂未开放 | 规划中的完整世界与玩家存档认证加密；配置项当前仅作风险说明占位，功能完成前不可开启 |
 
 
@@ -268,7 +268,7 @@ experimental:
   windows10-client-compatibility: true
 ```
 
-该开关仅启用 Genisys 的 `MOB_EQUIPMENT` 快捷栏槽位映射处理，不会升级协议版本，也不会让现代 Bedrock 客户端获得兼容。由于 PE 0.14 登录数据没有可靠的平台标识，启用后该处理会作用于所有玩家；默认必须保持 `false`。建议先备份存档，在独立测试服务器上验证 Windows PC 的登录、快捷栏切换、背包、物品使用，并回归 Android/iOS PE 0.14.3。修改后完全重启服务器。
+该开关仅启用旧版 `MOB_EQUIPMENT` 快捷栏槽位映射处理，不会升级协议版本，也不会让现代 Bedrock 客户端获得兼容。由于 PE 0.14 登录数据没有可靠的平台标识，启用后该处理会作用于所有玩家；默认必须保持 `false`。建议先备份存档，在独立测试服务器上验证 Windows PC 的登录、快捷栏切换、背包、物品使用，并回归 Android/iOS PE 0.14.3。修改后完全重启服务器。
 
 只要任意实验性开关开启，启动日志就会输出相应风险警告；全部关闭时不会输出实验性功能警告。修改实验性开关后必须完全重启服务端，插件重载不会重新初始化维度、生成器或相关系统。
 
