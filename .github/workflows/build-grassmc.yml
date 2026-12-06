@@ -197,6 +197,8 @@ jobs:
 
       - name: Set up Android NDK for the single-file ARM64 executable
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Build single-file Android ARM64 executable
         shell: bash
@@ -222,6 +224,33 @@ jobs:
           PY
           chmod 755 TerraCore-0.14X-Android-ARM64
           file TerraCore-0.14X-Android-ARM64 | grep -E 'ELF 64-bit.*ARM aarch64'
+          readelf -h TerraCore-0.14X-Android-ARM64 | grep -q 'AArch64'
+          python3 - <<'PY'
+          import hashlib
+          import io
+          import tarfile
+          from pathlib import Path
+
+          exe = Path("TerraCore-0.14X-Android-ARM64").read_bytes()
+          assert exe.startswith(b"\\x7fELF"), "The output is not an ELF executable"
+          assert exe[-8:] == b"TCRPAY01", "The embedded payload trailer is missing"
+          payload_length = int.from_bytes(exe[-16:-8], "big")
+          assert 0 < payload_length < len(exe) - 16, "Invalid embedded payload length"
+          payload = exe[-16-payload_length:-16]
+          with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
+              members = set(archive.getnames())
+              required = {
+                  "PocketMine-MP.phar", "php.ini", "server.properties",
+                  "genisys.yml", "pocketmine.yml", "experimental.yml", "bin/php",
+              }
+              assert required.issubset(members), f"Missing payload files: {required - members}"
+              embedded_core = archive.extractfile("PocketMine-MP.phar").read()
+              built_core = Path("PocketMine-MP.phar").read_bytes()
+              assert hashlib.sha256(embedded_core).digest() == hashlib.sha256(built_core).digest()
+              embedded_php = archive.extractfile("bin/php").read()
+              assert len(embedded_php) > 1_000_000, "Bundled PHP runtime is unexpectedly small"
+          print("Single-file ELF and embedded payload verified")
+          PY
           test -s TerraCore-0.14X-Android-ARM64
           sha256sum TerraCore-0.14X-Android-ARM64 > TerraCore-0.14X-Android-ARM64.sha256
           sha256sum -c TerraCore-0.14X-Android-ARM64.sha256
