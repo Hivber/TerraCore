@@ -22,6 +22,17 @@ static const char *allowed[] = {
     "pocketmine.yml", "experimental.yml", "bin/php", NULL
 };
 
+static volatile sig_atomic_t active_child = -1;
+static volatile sig_atomic_t received_signal = 0;
+
+static void forward_signal(int signal_number) {
+    received_signal = signal_number;
+    pid_t child = (pid_t)active_child;
+    if (child > 0) {
+        kill(child, signal_number);
+    }
+}
+
 static void die(const char *message) {
     fprintf(stderr, "\n[TerraCore] ERROR: %s\n", message);
     exit(1);
@@ -111,7 +122,9 @@ static void extract_one(int self, int rootfd, const char *name,
     struct stat existing;
 
     if (fstatat(dirfd, leaf, &existing, AT_SYMLINK_NOFOLLOW) == 0) {
-        if (!S_ISREG(existing.st_mode)) die("安装目标存在但不是普通文件，拒绝覆盖");
+        if (!S_ISREG(existing.st_mode) || existing.st_uid != geteuid()) {
+            die("安装目标不是当前用户拥有的普通文件，拒绝使用或覆盖");
+        }
         if (!is_core) {
             if (is_php && (existing.st_mode & 0111) == 0) {
                 if (fchmodat(dirfd, leaf, 0700, 0) != 0) die("无法设置 PHP 执行权限");
@@ -258,11 +271,22 @@ static int read_management(const char *php, int *enabled, int *max_restarts, int
 }
 
 static int run_server(const char *php, int argc, char **argv) {
+    struct sigaction action;
+    memset(&action, 0, sizeof(action));
+    action.sa_handler = forward_signal;
+    sigemptyset(&action.sa_mask);
+    if (sigaction(SIGINT, &action, NULL) != 0 ||
+        sigaction(SIGTERM, &action, NULL) != 0) {
+        die("无法安装安全的终止信号处理器");
+    }
+
     int restart_count = 0;
     for (;;) {
         pid_t child = fork();
         if (child < 0) die("无法创建服务端进程");
         if (child == 0) {
+            signal(SIGINT, SIG_DFL);
+            signal(SIGTERM, SIG_DFL);
             char **args = calloc((size_t)argc + 5, sizeof(char *));
             if (!args) _exit(127);
             args[0] = (char *)php;
@@ -274,16 +298,26 @@ static int run_server(const char *php, int argc, char **argv) {
             _exit(127);
         }
 
+        active_child = (sig_atomic_t)child;
         int status = 0;
-        if (waitpid(child, &status, 0) < 0) die("等待服务端进程失败");
+        pid_t waited;
+        do {
+            waited = waitpid(child, &status, 0);
+        } while (waited < 0 && errno == EINTR);
+        active_child = -1;
+        if (waited < 0) die("等待服务端进程失败");
         int exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
         if (WIFEXITED(status) && exit_code == 0) {
             puts("[TerraCore] 服务端已正常停止");
             return 0;
         }
-        if ((WIFSIGNALED(status) && (WTERMSIG(status) == SIGINT || WTERMSIG(status) == SIGTERM)) || exit_code == 130 || exit_code == 143) {
+        if (received_signal != 0 ||
+            (WIFSIGNALED(status) && (WTERMSIG(status) == SIGINT || WTERMSIG(status) == SIGTERM)) ||
+            exit_code == 130 || exit_code == 143) {
+            int signal_number = received_signal != 0 ? received_signal :
+                (WIFSIGNALED(status) ? WTERMSIG(status) : SIGTERM);
             puts("[TerraCore] 收到终止信号，不自动重启");
-            return 128 + WTERMSIG(status);
+            return 128 + signal_number;
         }
 
         int enabled = 0, max_restarts = 5, delay = 5;
@@ -299,7 +333,16 @@ static int run_server(const char *php, int argc, char **argv) {
         fprintf(stderr, "[TerraCore] 服务端异常退出，%d 秒后进行第 %d/%d 次重启\n",
                 delay, restart_count, max_restarts);
         struct timespec pause_time = { delay, 0 };
-        while (nanosleep(&pause_time, &pause_time) != 0 && errno == EINTR) {}
+        while (nanosleep(&pause_time, &pause_time) != 0 && errno == EINTR) {
+            if (received_signal != 0) {
+                puts("[TerraCore] 等待重启期间收到终止信号，取消自动重启");
+                return 128 + received_signal;
+            }
+        }
+        if (received_signal != 0) {
+            puts("[TerraCore] 收到终止信号，不自动重启");
+            return 128 + received_signal;
+        }
     }
 }
 
@@ -323,8 +366,15 @@ int main(int argc, char **argv) {
     *separator = '\0';
     if (chdir(executable) != 0) die("无法进入程序所在目录");
 
-    int lock_fd = open(".terracore-server.lock", O_RDWR | O_CREAT, 0600);
-    if (lock_fd < 0 || flock(lock_fd, LOCK_EX | LOCK_NB) != 0) {
+    int lock_fd = open(".terracore-server.lock",
+                       O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    struct stat lock_info;
+    if (lock_fd < 0 || fstat(lock_fd, &lock_info) != 0 ||
+        !S_ISREG(lock_info.st_mode) || lock_info.st_uid != geteuid() ||
+        fchmod(lock_fd, 0600) != 0) {
+        die("启动锁文件不安全或不属于当前用户，拒绝启动");
+    }
+    if (flock(lock_fd, LOCK_EX | LOCK_NB) != 0) {
         die("检测到 TerraCore 已在运行，拒绝重复启动");
     }
 
@@ -339,8 +389,13 @@ int main(int argc, char **argv) {
     if (payload_length > (unsigned long long)(total - 16)) die("内置安装数据长度无效");
     off_t payload_start = total - 16 - (off_t)payload_length;
 
-    int rootfd = open(".", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    if (rootfd < 0) die("无法打开安装目录");
+    int rootfd = open(".", O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    struct stat root_info;
+    if (rootfd < 0 || fstat(rootfd, &root_info) != 0 ||
+        !S_ISDIR(root_info.st_mode) || root_info.st_uid != geteuid() ||
+        (root_info.st_mode & 0022) != 0) {
+        die("安装目录必须由当前 Termux 用户拥有，且不能允许组或其他用户写入");
+    }
     extract_payload(self, rootfd, payload_start, total - 16);
     close(rootfd);
     close(self);
