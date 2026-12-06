@@ -8,6 +8,8 @@ on:
       - "genisys.yml"
       - "experimental.yml"
       - "README.md"
+      - "THIRD-PARTY-NOTICES.txt"
+      - "LICENSES/**"
       - "pocketmine.yml"
       - "server.properties"
       - "launcher"
@@ -61,6 +63,21 @@ jobs:
           test -f extracted-source/vendor/autoload.php
           test -f extracted-source/vendor/nikic/php-parser/lib/PhpParser/ParserFactory.php
           grep -q '"nikic/php-parser": "4.19.5"' extracted-source/composer.json
+
+      - name: Stage third-party notices and license texts in the PHAR source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s THIRD-PARTY-NOTICES.txt
+          test -s LICENSES/LGPL-3.0-or-later.txt
+          test -s LICENSES/PHP-3.01.txt
+          test -s LICENSES/Apache-2.0-OpenSSL.txt
+          test -s LICENSES/BSD-3-Clause-PHP-Parser.txt
+          test -s LICENSES/MIT-Composer-Semver.txt
+          install -m 0644 THIRD-PARTY-NOTICES.txt extracted-source/THIRD-PARTY-NOTICES.txt
+          for license in LICENSES/*.txt; do
+            install -m 0644 "$license" "extracted-source/$(basename "$license")"
+          done
 
       - name: Validate PHP source syntax and regression tests
         shell: bash
@@ -235,8 +252,9 @@ jobs:
 
           mkdir -p single-file-payload
           cp -a PocketMine-MP.phar.enc php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin single-file-payload/
+          cp THIRD-PARTY-NOTICES.txt LICENSES/*.txt single-file-payload/
           chmod 755 single-file-payload/bin/php
-          (cd single-file-payload && tar --format=ustar -cf ../single-file-payload.tar PocketMine-MP.phar.enc php.ini server.properties genisys.yml pocketmine.yml experimental.yml bin/php)
+          (cd single-file-payload && tar --format=ustar -cf ../single-file-payload.tar PocketMine-MP.phar.enc php.ini server.properties genisys.yml pocketmine.yml experimental.yml THIRD-PARTY-NOTICES.txt LICENSE-LGPL-3.0-or-later.txt LICENSE-PHP-3.01.txt LICENSE-Apache-2.0-OpenSSL.txt LICENSE-BSD-3-Clause-PHP-Parser.txt LICENSE-MIT-Composer-Semver.txt bin/php)
 
           # Harden and reduce the native ELF: stack canaries, hidden symbols,
           # dead-section removal, full RELRO, immediate binding, NX stack.
@@ -295,6 +313,9 @@ jobs:
               required = {
                   "PocketMine-MP.phar.enc", "php.ini", "server.properties",
                   "genisys.yml", "pocketmine.yml", "experimental.yml", "bin/php",
+                  "THIRD-PARTY-NOTICES.txt", "LICENSE-LGPL-3.0-or-later.txt",
+                  "LICENSE-PHP-3.01.txt", "LICENSE-Apache-2.0-OpenSSL.txt",
+                  "LICENSE-BSD-3-Clause-PHP-Parser.txt", "LICENSE-MIT-Composer-Semver.txt",
               }
               assert required.issubset(members), f"Missing payload files: {required - members}"
               assert "PocketMine-MP.phar" not in members, "Plaintext PHAR must not be embedded"
