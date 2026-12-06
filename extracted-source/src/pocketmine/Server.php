@@ -1722,7 +1722,7 @@ class Server{
 		// Fail closed: the storage encryption pipeline is not implemented yet.
 		// Never allow a true config value to be silently ignored while writing plaintext saves.
 		if($this->experimentalFlags["save-encryption"]){
-			throw new \\RuntimeException("experimental.save-encryption is not implemented; refusing to start to prevent unencrypted world/player writes.");
+			throw new \RuntimeException("experimental.save-encryption is not implemented; refusing to start to prevent unencrypted world/player writes.");
 		}
 	}
 
