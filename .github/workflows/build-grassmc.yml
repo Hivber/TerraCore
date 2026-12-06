@@ -232,7 +232,7 @@ jobs:
           from pathlib import Path
 
           exe = Path("TerraCore-0.14X-Android-ARM64").read_bytes()
-          assert exe.startswith(b"\\x7fELF"), "The output is not an ELF executable"
+          assert exe[:4] == bytes([127, 69, 76, 70]), "The output is not an ELF executable"
           assert exe[-8:] == b"TCRPAY01", "The embedded payload trailer is missing"
           payload_length = int.from_bytes(exe[-16:-8], "big")
           assert 0 < payload_length < len(exe) - 16, "Invalid embedded payload length"
