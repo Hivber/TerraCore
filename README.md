@@ -256,7 +256,7 @@ RCON 默认关闭。只有明确需要时才应启用，并设置独立且足够
 | `experimental.advanced-zombie-ai` | 还需 `ai.enable: true` 且 `ai.zombie: 2` | 寻路/行为异常、卡顿或 CPU 开销增加 |
 | `experimental.redstone-system` | 还需 `redstone.enable: true` | 电路行为异常、区块 Tick 增加或性能下降 |
 | `experimental.windows10-client-compatibility` | 无额外配置 | 使用 Genisys 快捷栏槽位映射；旧登录包无法可靠识别平台，启用后会影响所有玩家的该协议路径，需分别测试 PC 与移动端 |
-| `experimental.save-encryption` | 无额外配置 | 完整世界与玩家存档认证加密；密钥明文保存在服务端同目录，丢失且无备份将永久无法恢复存档 |
+| `experimental.save-encryption` | 暂未开放 | 规划中的完整世界与玩家存档认证加密；配置项当前仅作风险说明占位，功能完成前不可开启 |
 
 
 #### Windows 10 Edition（早期 Windows PC 基岩版）实验兼容
