@@ -1,0 +1,60 @@
+THIRD-PARTY NOTICES
+====================
+
+TerraCore 0.14X includes, modifies, or is distributed together with third-party
+software. This file is a consolidated index of notices; it does not replace
+copyright, license, attribution, warranty, or modification notices that must
+remain in individual source files.
+
+1. PocketMine-derived server core
+---------------------------------
+The PHP server core contains source files carrying the GNU Lesser General
+Public License, version 3 or (at the recipient's option) any later version,
+notice, together with PocketMine Team author attribution. The applicable
+license text is provided in LICENSE-LGPL-3.0-or-later.txt.
+
+Existing source-file copyright and license headers are intentionally retained.
+TerraCore changes are maintained in the source repository; this notice does not
+claim authorship of the original upstream code or transfer its copyright.
+
+2. PHP runtime
+--------------
+The distribution includes a PHP 7.2.8 runtime. The PHP Group's PHP License
+version 3.01 text is provided in LICENSE-PHP-3.01.txt. The bundled binary may
+also include or depend on separately licensed third-party libraries and
+extensions; the exact build-time/runtime dependency inventory must be checked
+against the actual binary build.
+
+3. OpenSSL
+----------
+The Android ARM64 native launcher is linked with OpenSSL 3.5.10 (static
+libcrypto build in the CI workflow). Its Apache License 2.0 text is provided
+in LICENSE-Apache-2.0-OpenSSL.txt.
+
+4. PHP-Parser
+-------------
+The build-time/plugin-compatibility dependency nikic/php-parser version 4.19.5
+is distributed under the BSD 3-Clause License. The license text is provided
+in LICENSE-BSD-3-Clause-PHP-Parser.txt. The dependency is included in the
+generated server PHAR through the extracted-source/vendor tree.
+
+5. Composer Semver
+------------------
+The dependency composer/semver version 3.4.3 is distributed under the MIT
+License. The license text is provided in LICENSE-MIT-Composer-Semver.txt.
+The dependency is included in the generated server PHAR through the
+extracted-source/vendor tree.
+
+6. Scope and verification
+-------------------------
+This notice records the third-party components identified from the repository
+manifest and current CI build workflow. It is not a complete software bill of
+materials for every transitive dependency, every library compiled into the
+bundled PHP runtime, or every system library available on the target device.
+Those components require a build-specific dependency/license inventory before
+making a representation that the distribution is fully audited.
+
+For the applicable license terms, consult the complete license text files
+distributed alongside this notice. Where a source file carries its own legal
+notice, that in-file notice remains authoritative for that file and must not
+be removed or replaced by this index.
