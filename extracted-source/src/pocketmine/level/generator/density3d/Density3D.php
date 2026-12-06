@@ -40,8 +40,10 @@ class Density3D extends Generator{
     const NAME = "Density3D";
     const WATER_HEIGHT = 62;
     const HYDROLOGY_CELL_SIZE = 8;
-    const HYDROLOGY_ACCUMULATION_RADIUS = 3;
-    const HYDROLOGY_MAX_FLOW_STEPS = 12;
+    // A larger catchment window and longer D8 traces connect tributaries
+    // across multiple terrain cells instead of producing isolated short cuts.
+    const HYDROLOGY_ACCUMULATION_RADIUS = 6;
+    const HYDROLOGY_MAX_FLOW_STEPS = 32;
     const RIVER_SAMPLE_SPACING = 4;
 
     /** @var ChunkManager */
@@ -59,6 +61,16 @@ class Density3D extends Generator{
     private $detailNoise;
     /** @var Perlin */
     private $mountainReliefNoise;
+    /** @var Perlin */
+    private $continentalVolumeNoise;
+    /** @var Perlin */
+    private $mountainVolumeNoise;
+    /** @var Perlin */
+    private $ridgeVolumeNoise;
+    /** @var Perlin */
+    private $erosionVolumeNoise;
+    /** @var Perlin */
+    private $biomeVariantNoise;
     /** @var Perlin */
     private $erosionNoise;
     /** @var Perlin */
@@ -211,6 +223,17 @@ class Density3D extends Generator{
         // It is appended to preserve all previously established seeded fields.
         $this->mountainReliefNoise = new Perlin($random, 4, 0.50, 1 / 155);
 
+        // Independent volumetric fields are appended after all legacy fields so
+        // established noise offsets remain stable for existing world seeds.
+        // Their Y frequencies are intentionally non-zero and independently
+        // scaled: landforms are isosurfaces in XYZ, not 2D height maps with
+        // decorative vertical noise.
+        $this->continentalVolumeNoise = new Perlin($random, 4, 0.52, 1 / 700);
+        $this->mountainVolumeNoise = new Perlin($random, 5, 0.52, 1 / 390);
+        $this->ridgeVolumeNoise = new Perlin($random, 4, 0.50, 1 / 220);
+        $this->erosionVolumeNoise = new Perlin($random, 3, 0.50, 1 / 115);
+        $this->biomeVariantNoise = new Perlin($random, 3, 0.50, 1 / 520);
+
         $this->groundCover = new GroundCover();
 
         $this->orePopulator = new Ore();
@@ -253,7 +276,7 @@ class Density3D extends Generator{
      */
     private function rememberHydrologyValue(array &$cache, $key, $value){
         $cache[$key] = $value;
-        if(count($cache) > 8192){
+        if(count($cache) > 32768){
             reset($cache);
             $oldestKey = key($cache);
             if($oldestKey !== null){
@@ -579,6 +602,7 @@ class Density3D extends Generator{
             0.50 + $this->temperatureNoise->noise2D($worldX, $worldZ, true) * 0.34,
             0.0, 1.0
         );
+        $biomeVariant = $this->biomeVariantNoise->noise2D($sampleX, $sampleZ, true);
         $humidity = self::clamp(
             0.50 + $this->rainfallNoise->noise2D($worldX, $worldZ, true) * 0.34,
             0.0, 1.0
@@ -599,6 +623,7 @@ class Density3D extends Generator{
             "sampleX" => $sampleX,
             "sampleZ" => $sampleZ,
             "temperature" => $temperature,
+            "biomeVariant" => $biomeVariant,
             "humidity" => $humidity,
             "continentalness" => $continentalness,
             "erosion" => $erosion,
@@ -665,66 +690,75 @@ class Density3D extends Generator{
 
         $sampleX = $climate["sampleX"];
         $sampleZ = $climate["sampleZ"];
-
-        // The shared 2D fields establish broad landforms; 3D samples add
-        // vertical structure and local relief without changing biome borders.
-        // Broad landforms use shared climate fields. Only fine relief remains
-        // a 3D density perturbation, preserving volumetric terrain while
-        // preventing large vertical noise swings from cutting sheer shelves.
-        // This is a true volumetric displacement: the same smooth field is sampled
-        // at X/Y/Z, with a non-zero vertical frequency. The previous 2-block
-        // amplitude was visually too weak and left the surface reading like a
-        // height map. A bounded 9-block displacement adds rolling 3D relief
-        // without introducing discontinuous terraces or detached noise slabs.
-        $detail = $this->detailNoise->noise3D($sampleX, $y * 0.72, $sampleZ, true) * 4.5;
-
         $continent = $climate["continentalness"];
-        $continentalMass = $continent * 43.0;
 
-        // Broad uplift regions follow the same climate fields used by biome
-        // selection. The mountain envelope is intentionally stable along Y;
-        // bounded detail and mountain-relief fields add smooth volumetric
-        // displacement without high-amplitude vertical noise that could create
-        // detached horizontal shelves in the 128-block PE 0.14 world height.
+        // Climate fields describe broad horizontal regions and select biomes;
+        // the actual solid/air boundary is the zero-isosurface of this complete
+        // XYZ density field. Each independent field has a non-zero Y frequency.
         $mountainPotential = $climate["peaks"] * 0.76
             + $climate["peaksAndValleys"] * 0.24;
         $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
-        $ridgeField = $climate["weirdness"];
-        $ridgeShape = pow(self::clamp(1.0 - abs($ridgeField), 0.0, 1.0), 2.05);
-        $mountainMass = pow($mountainMask, 1.20) * $ridgeShape * 91.0;
+        $ridgeShape = pow(
+            self::clamp(1.0 - abs($climate["weirdness"]), 0.0, 1.0),
+            2.05
+        );
 
-        // Erosion is a shared geographic climate value.
-        $erosion = $climate["erosion"];
-        $weathering = max(0.0, $erosion) * (4.5 + $mountainMask * 10.5);
-        $fineRelief = $detail * 2.0;
-        $mountainRelief = $this->mountainReliefNoise->noise3D($sampleX, $y * 0.65, $sampleZ, true)
-            * (1.5 + $mountainMask * 6.5);
+        // Continental mass sets the broad land/ocean balance, while the
+        // volumetric continental field bends shelves and coastlines vertically.
+        $continentalMass = $continent * 43.0;
+        $continentalVolume = $this->continentalVolumeNoise->noise3D(
+            $sampleX, $y * 3.0, $sampleZ, true
+        ) * 4.5;
 
-        // Ocean columns use an explicit seabed envelope. The previous
-        // additive depth subtraction could push deep-ocean density below
-        // zero even at Y=1, leaving water with no actual ocean floor.
+        // Mountain cores, branching ridges and weathering are separate 3D
+        // fields. Their combined displacement is strong enough to shape the
+        // visible surface, but their vertical wavelengths remain broad and
+        // continuous to avoid stacked horizontal terraces.
+        $mountainCore = $this->mountainVolumeNoise->noise3D(
+            $sampleX, $y * 1.8, $sampleZ, true
+        ) * (3.0 + $mountainMask * 11.0);
+        $ridgeVolume = $this->ridgeVolumeNoise->noise3D(
+            $sampleX + 173.0, $y * 2.4, $sampleZ - 97.0, true
+        );
+        $ridgeMass = (($ridgeVolume * 2.0) * $ridgeShape - 0.45)
+            * $mountainMask * 8.0;
+        $erosionVolume = $this->erosionVolumeNoise->noise3D(
+            $sampleX - 61.0, $y * 1.6, $sampleZ + 211.0, true
+        ) * (1.5 + max(0.0, $climate["erosion"]) * 3.0);
+        $detail = $this->detailNoise->noise3D(
+            $sampleX, $y * 0.72, $sampleZ, true
+        ) * 3.2;
+        $mountainRelief = $this->mountainReliefNoise->noise3D(
+            $sampleX, $y * 1.25, $sampleZ, true
+        ) * (2.0 + $mountainMask * 8.0);
+
+        $volumetricDisplacement = $continentalVolume
+            + $mountainCore
+            + $ridgeMass
+            + $detail
+            + $mountainRelief
+            - $erosionVolume;
+
+        // Ocean basins retain a deeper seabed envelope, but the same XYZ
+        // displacement still shapes underwater ridges, shelves and trenches.
         $oceanStrength = self::clamp((-0.025 - $continent) / 0.52, 0.0, 1.0);
         if($oceanStrength > 0.0){
             $oceanFloorHeight = self::WATER_HEIGHT - 52.0 * $oceanStrength;
             $density = $oceanFloorHeight - $y
-                + $mountainMass * (1.0 - 0.75 * $oceanStrength)
-                + $fineRelief * (1.0 - 0.50 * $oceanStrength)
-                - $weathering * (1.0 - 0.50 * $oceanStrength);
+                + $volumetricDisplacement * (1.0 - 0.58 * $oceanStrength);
         }else{
             $density = self::WATER_HEIGHT - $y
                 + $continentalMass
-                + $mountainMass
-                + $fineRelief
-                - $weathering
-                + $mountainRelief;
+                + $mountainMask * $ridgeShape * 91.0
+                + $volumetricDisplacement;
         }
 
-        // Incised river valleys widen toward their lower banks and beds.
+        // River channels and lake basins are carved into the same volume,
+        // with depth profiles that widen toward their beds and lower banks.
         $riverStrength = $climate["riverStrength"] * self::clamp((100.0 - $y) / 38.0, 0.0, 1.0);
         $riverDepthProfile = self::clamp((75.0 - $y) / 22.0, 0.0, 1.0);
         $density -= $riverStrength * (1.5 + 7.0 * $riverDepthProfile);
 
-        // Lake basins are broad depressions, not isolated random air pockets.
         $lakeStrength = $climate["lakeStrength"];
         $lakeDepthProfile = self::clamp((68.0 - $y) / 18.0, 0.0, 1.0);
         $density -= $lakeStrength * (1.5 + 11.0 * $lakeDepthProfile);
@@ -732,11 +766,6 @@ class Density3D extends Generator{
         return $density;
     }
 
-    /**
-     * Samples a local aquifer. The water table varies geographically, while
-     * 3D barriers and pressure fields split neighboring reservoirs and keep
-     * dry pockets inside otherwise wet cave systems.
-     */
     private function isAquiferWaterAt($x, $y, $z){
         $level = 29.0 + $this->aquiferLevelNoise->noise2D($x, $z, true) * 12.0;
         $pressure = $this->aquiferPressureNoise->noise3D($x, $y * 0.14, $z, true);
@@ -815,6 +844,7 @@ class Density3D extends Generator{
         $continent = $climate["continentalness"];
         $mountain = $climate["peaks"];
         $riverStrength = $climate["riverStrength"];
+        $variant = $climate["biomeVariant"];
 
         if($continent < -0.48){
             $biomeId = $temperature < 0.22 ? Biome::FROZEN_OCEAN : Biome::DEEP_OCEAN;
@@ -830,28 +860,43 @@ class Density3D extends Generator{
             }
         }elseif($riverStrength > 0.86){
             $biomeId = $temperature < 0.20 ? Biome::FROZEN_RIVER : Biome::RIVER;
+        }elseif($continent > 0.18 and $temperature > 0.65 and $rainfall > 0.86
+            and $mountain < 0.12 and $variant > 0.82){
+            $biomeId = Biome::MUSHROOM_ISLAND;
         }elseif($temperature > 0.82 and $rainfall < 0.15){
-            $biomeId = $mountain > 0.20 ? Biome::MESA_PLATEAU : Biome::MESA;
+            $biomeId = $mountain > 0.35 ? Biome::MESA_PLATEAU_F
+                : ($mountain > 0.20 ? Biome::MESA_PLATEAU : Biome::MESA);
         }elseif($temperature > 0.76 and $rainfall < 0.27){
             $biomeId = $mountain > 0.20 ? Biome::DESERT_HILLS : Biome::DESERT;
         }elseif($temperature > 0.72 and $rainfall < 0.46){
             $biomeId = $mountain > 0.20 ? Biome::SAVANNA_PLATEAU : Biome::SAVANNA;
         }elseif($temperature > 0.70 and $rainfall > 0.74){
-            $biomeId = $mountain > 0.20 ? Biome::JUNGLE_HILLS : Biome::JUNGLE;
+            $biomeId = $rainfall < 0.84 ? Biome::JUNGLE_EDGE
+                : ($mountain > 0.20 ? Biome::JUNGLE_HILLS : Biome::JUNGLE);
         }elseif($temperature > 0.48 and $temperature < 0.84 and $rainfall > 0.84 and $mountain < 0.05){
             $biomeId = Biome::SWAMP;
         }elseif($temperature < 0.20){
             $biomeId = $mountain > 0.18 ? Biome::ICE_MOUNTAINS : Biome::ICE_PLAINS;
-        }elseif($temperature < 0.34 and $rainfall > 0.48){
-            $biomeId = $mountain > 0.18 ? Biome::COLD_TAIGA_HILLS : Biome::COLD_TAIGA;
-        }elseif($temperature < 0.40 and $rainfall > 0.48){
-            $biomeId = $mountain > 0.18 ? Biome::TAIGA_HILLS : Biome::TAIGA;
+        }elseif($temperature < 0.42 and $rainfall > 0.48){
+            if($temperature < 0.34){
+                $biomeId = $mountain > 0.18 ? Biome::COLD_TAIGA_HILLS : Biome::COLD_TAIGA;
+            }else{
+                $biomeId = $variant > 0.35
+                    ? ($mountain > 0.18 ? Biome::MEGA_TAIGA_HILLS : Biome::MEGA_TAIGA)
+                    : ($mountain > 0.18 ? Biome::TAIGA_HILLS : Biome::TAIGA);
+            }
+        }elseif($mountain > 0.55){
+            $biomeId = Biome::EXTREME_HILLS_PLUS;
         }elseif($mountain > 0.25){
             $biomeId = Biome::MOUNTAINS;
+        }elseif($mountain > 0.16){
+            $biomeId = Biome::EXTREME_HILLS_EDGE;
         }elseif($rainfall > 0.82 and $temperature > 0.35 and $temperature < 0.72){
-            $biomeId = Biome::BIRCH_FOREST;
+            $biomeId = $variant > 0.42 ? Biome::BIRCH_FOREST_HILLS : Biome::BIRCH_FOREST;
         }elseif($rainfall > 0.68){
-            $biomeId = $mountain > 0.16 ? Biome::FOREST_HILLS : Biome::FOREST;
+            $biomeId = ($temperature > 0.42 and $temperature < 0.78 and $variant > 0.25)
+                ? Biome::ROOFED_FOREST
+                : ($mountain > 0.16 ? Biome::FOREST_HILLS : Biome::FOREST);
         }else{
             $biomeId = Biome::PLAINS;
         }
@@ -1088,6 +1133,8 @@ class Density3D extends Generator{
             case Biome::FOREST:
             case Biome::FOREST_HILLS:
             case Biome::ROOFED_FOREST:
+            case Biome::EXTREME_HILLS_EDGE:
+            case Biome::EXTREME_HILLS_PLUS:
             case Biome::SWAMP:
             case Biome::SAVANNA:
             case Biome::SAVANNA_PLATEAU:
@@ -1152,6 +1199,8 @@ class Density3D extends Generator{
                     case Biome::FOREST:
                     case Biome::FOREST_HILLS:
                     case Biome::ROOFED_FOREST:
+                    case Biome::EXTREME_HILLS_EDGE:
+                    case Biome::EXTREME_HILLS_PLUS:
                     case Biome::BIRCH_FOREST:
                     case Biome::BIRCH_FOREST_HILLS:
                         $treeChance = 48;

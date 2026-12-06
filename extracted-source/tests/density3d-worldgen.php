@@ -79,6 +79,21 @@ foreach([
     '"weirdness" => $weirdness',
     '"peaksAndValleys" => $peaksAndValleys',
     '"temperature" => $temperature',
+    '"biomeVariant" => $biomeVariant',
+    'private $continentalVolumeNoise',
+    'private $mountainVolumeNoise',
+    'private $ridgeVolumeNoise',
+    'private $erosionVolumeNoise',
+    '$this->continentalVolumeNoise = new Perlin($random, 4, 0.52, 1 / 700)',
+    '$this->mountainVolumeNoise = new Perlin($random, 5, 0.52, 1 / 390)',
+    '$this->ridgeVolumeNoise = new Perlin($random, 4, 0.50, 1 / 220)',
+    '$this->erosionVolumeNoise = new Perlin($random, 3, 0.50, 1 / 115)',
+    'const HYDROLOGY_ACCUMULATION_RADIUS = 6',
+    'const HYDROLOGY_MAX_FLOW_STEPS = 32',
+    'Biome::MUSHROOM_ISLAND',
+    'Biome::ROOFED_FOREST',
+    'Biome::MEGA_TAIGA',
+    'Biome::EXTREME_HILLS_PLUS',
     '"humidity" => $humidity',
     '$climate["continentalness"]',
     '$climate["peaksAndValleys"]',
@@ -141,17 +156,18 @@ if(substr_count($caveMethod, "->noise3D(") !== 4){
 $densityMethodStart = strpos($densitySource, "private function getDensity");
 $densityMethodEnd = strpos($densitySource, "private function isAquiferWaterAt", $densityMethodStart);
 $densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd - $densityMethodStart);
-if(substr_count($densityMethod, "->noise3D(") !== 2){
-    throw new RuntimeException("Terrain density must use bounded detail and mountain 3D relief fields per voxel");
+if(substr_count($densityMethod, "->noise3D(") !== 6){
+    throw new RuntimeException("Terrain density must sample six independent volumetric landform fields per voxel");
 }
 if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D($sampleX, $y * 0.65, $sampleZ, true)') === false
     or strpos($densityMethod, '$mountainRelief =') === false){
     throw new RuntimeException("Mountain relief must be sampled in all three world axes");
 }
 
-if(strpos($densityMethod, '$y * 0.72') === false
-    or strpos($densityMethod, ') * 4.5;') === false){
-    throw new RuntimeException("Terrain density must apply a meaningful non-zero-Y 3D displacement, not a 2D height-map surface");
+foreach(['$y * 3.0', '$y * 1.8', '$y * 2.4', '$y * 1.6', '$y * 0.72', '$y * 1.25', '$volumetricDisplacement'] as $volumeTerm){
+    if(strpos($densityMethod, $volumeTerm) === false){
+        throw new RuntimeException("The volumetric density field is missing XYZ term: " . $volumeTerm);
+    }
 }
 
 $generationStart = strpos($densitySource, "public function generateChunk(");
