@@ -75,3 +75,13 @@ PowerNukkitX — DensityRidgesFolded formula adaptation
 Source: https://github.com/PowerNukkitX/PowerNukkitX/blob/beta/src/main/java/org/powernukkitx/level/generator/densityfunction/DensityRidgesFolded.java
 Original package: org.powernukkitx.level.generator.densityfunction.DensityRidgesFolded
 License: GNU Lesser General Public License v3.0 (LGPL-3.0); see LICENSES/LGPL-3.0-or-later.txt.
+
+PowerNukkitX — DensityFactor and DensityJaggedness spline graphs
+Sources:
+- https://github.com/PowerNukkitX/PowerNukkitX/blob/beta/src/main/java/org/powernukkitx/level/generator/densityfunction/DensityFactor.java
+- https://github.com/PowerNukkitX/PowerNukkitX/blob/beta/src/main/java/org/powernukkitx/level/generator/densityfunction/DensityJaggedness.java
+Adapted in extracted-source/src/pocketmine/level/generator/density3d/PowerNukkitXClimateSpline.php.
+The original control points and spline derivatives are retained. Licensed under
+GNU Lesser General Public License version 3 (LGPL-3.0); see
+LICENSES/LGPL-3.0-or-later.txt. Original project contributors retain their
+copyrights.
