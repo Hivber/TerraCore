@@ -5,7 +5,7 @@
 
 require_once dirname(__DIR__) . "/src/pocketmine/level/generator/density3d/DensityRidgesFolded.php";
 
-use pocketmine\\level\\generator\\density3d\\DensityRidgesFolded;
+use pocketmine\level\generator\density3d\DensityRidgesFolded;
 
 function assertRidgesNear($expected, $actual, $label){
     if(!is_finite($actual) or abs($expected - $actual) > 0.000001){
@@ -25,4 +25,4 @@ foreach($cases as $case){
     assertRidgesNear($case[1], DensityRidgesFolded::apply($case[0]), "folded ridges at " . $case[0]);
 }
 
-echo "PowerNukkitX folded-ridges regression tests passed\\n";
+echo "PowerNukkitX folded-ridges regression tests passed\n";
