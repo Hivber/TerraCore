@@ -73,6 +73,8 @@ class Density3D extends Generator{
     private $biomeVariantNoise;
     /** @var Perlin */
     private $terrainWarpNoiseY;
+    /** @var PowerNukkitXClimateSpline */
+    private $powerNukkitXClimateSpline;
     /** @var Perlin */
     private $erosionNoise;
     /** @var Perlin */
@@ -243,6 +245,7 @@ class Density3D extends Generator{
         // This field bends the vertical sampling axis as well as the existing
         // horizontal warp, making the density domain genuinely warped in XYZ.
         $this->terrainWarpNoiseY = new Perlin($random, 3, 0.50, 1 / 520);
+        $this->powerNukkitXClimateSpline = new PowerNukkitXClimateSpline();
 
         $this->groundCover = new GroundCover();
 
@@ -750,6 +753,12 @@ class Density3D extends Generator{
 
         $sampleX = $climate["sampleX"];
         $sampleZ = $climate["sampleZ"];
+        $splineClimate = $climate;
+        $splineClimate["ridgesFolded"] = DensityRidgesFolded::apply($climate["weirdness"]);
+        // PowerNukkitX factor scales the vertical density gradient; its
+        // climate spline graph is independent of the XYZ volumetric fields.
+        $terrainFactor = $this->powerNukkitXClimateSpline->factor($splineClimate) / 5.0;
+        $terrainJaggedness = $this->powerNukkitXClimateSpline->jaggedness($splineClimate);
         // Warp the vertical sampling coordinate using a smooth, low-frequency
         // 3D field. The restrained amplitude avoids detached density bands.
         $warpedY = $y + $this->terrainWarpNoiseY->noise3D(
@@ -764,7 +773,7 @@ class Density3D extends Generator{
         $ridgeShape = pow(
             self::clamp(1.0 - abs($climate["weirdness"]), 0.0, 1.0),
             2.05
-        );
+        ) * (1.0 + $terrainJaggedness * 0.65);
 
         // Continental mass is sampled as a full XYZ field, not a 2D height offset.
         // The same noise sampled at sea level classifies the broad biome zone;
@@ -805,7 +814,7 @@ class Density3D extends Generator{
         // One continuous density equation is used for land and ocean.
         // Ocean/land identity comes from a sea-level slice of the 3D
         // continental field, never from a separate 2D seabed height map.
-        $density = self::WATER_HEIGHT - $y + $volumetricDisplacement;
+        $density = (self::WATER_HEIGHT - $y) * $terrainFactor + $volumetricDisplacement;
 
         // River channels and lake basins are carved into the same volume,
         // with depth profiles that widen toward their beds and lower banks.
