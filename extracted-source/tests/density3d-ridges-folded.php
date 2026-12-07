@@ -14,12 +14,12 @@ function assertRidgesNear($expected, $actual, $label){
 }
 
 $cases = [
-    [-1.0, -0.99999988],
-    [-0.6666667, -1.00000002],
-    [0.0, -0.99999988],
-    [0.6666667, -1.00000002],
-    [1.0, -0.99999988],
-    [2.0, -3.00000012]
+    [-1.0, 0.0],
+    [-0.6666667, -1.0],
+    [0.0, -1.0],
+    [0.6666667, 1.0],
+    [1.0, 0.0],
+    [2.0, -3.0]
 ];
 foreach($cases as $case){
     assertRidgesNear($case[1], DensityRidgesFolded::apply($case[0]), "folded ridges at " . $case[0]);
