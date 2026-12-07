@@ -84,10 +84,12 @@ foreach([
     'private $mountainVolumeNoise',
     'private $ridgeVolumeNoise',
     'private $erosionVolumeNoise',
+    'private $terrainWarpNoiseY',
     '$this->continentalVolumeNoise = new Perlin($random, 4, 0.52, 1 / 700)',
     '$this->mountainVolumeNoise = new Perlin($random, 5, 0.52, 1 / 390)',
     '$this->ridgeVolumeNoise = new Perlin($random, 4, 0.50, 1 / 220)',
     '$this->erosionVolumeNoise = new Perlin($random, 3, 0.50, 1 / 115)',
+    '$this->terrainWarpNoiseY = new Perlin($random, 3, 0.50, 1 / 520)',
     'const HYDROLOGY_ACCUMULATION_RADIUS = 6',
     'const HYDROLOGY_MAX_FLOW_STEPS = 32',
     'Biome::MUSHROOM_ISLAND',
@@ -166,20 +168,25 @@ if(substr_count($caveMethod, "->noise3D(") !== 4){
 $densityMethodStart = strpos($densitySource, "private function getDensity");
 $densityMethodEnd = strpos($densitySource, "private function isAquiferWaterAt", $densityMethodStart);
 $densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd - $densityMethodStart);
-if(substr_count($densityMethod, "->noise3D(") !== 6){
-    throw new RuntimeException("Terrain density must sample six independent volumetric landform fields per voxel");
+if(substr_count($densityMethod, "->noise3D(") !== 7){
+    throw new RuntimeException("Terrain density must sample six volumetric landform fields plus one vertical domain-warp field per voxel");
 }
 if(strpos($densityMethod, "->noise2D(") !== false){
     throw new RuntimeException("Terrain geometry must not use a 2D noise height-map sample");
 }
 if(strpos($densityMethod, '$this->mountainReliefNoise->noise3D(') === false
-    or strpos($densityMethod, '$y * 1.25') === false
+    or strpos($densityMethod, '$warpedY * 1.25') === false
     or strpos($densityMethod, '$sampleZ, true') === false
     or strpos($densityMethod, '$mountainRelief =') === false){
     throw new RuntimeException("Mountain relief must be sampled in all three world axes");
 }
 
-foreach(['$y * 3.0', '$y * 1.8', '$y * 2.4', '$y * 1.6', '$y * 0.72', '$y * 1.25', '$volumetricDisplacement'] as $volumeTerm){
+if(strpos($densityMethod, '$warpedY = $y + $this->terrainWarpNoiseY->noise3D(') === false
+    or strpos($densityMethod, ') * 7.5;') === false){
+    throw new RuntimeException("3D terrain density must include restrained vertical domain warping");
+}
+
+foreach(['$warpedY * 3.0', '$warpedY * 1.8', '$warpedY * 2.4', '$warpedY * 1.6', '$warpedY * 0.72', '$warpedY * 1.25', '$volumetricDisplacement'] as $volumeTerm){
     if(strpos($densityMethod, $volumeTerm) === false){
         throw new RuntimeException("The volumetric density field is missing XYZ term: " . $volumeTerm);
     }
