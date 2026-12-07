@@ -744,11 +744,9 @@ class Density3D extends Generator{
 
         $sampleX = $climate["sampleX"];
         $sampleZ = $climate["sampleZ"];
-        $continent = $climate["continentalness"];
-
-        // Climate fields describe broad horizontal regions and select biomes;
-        // the actual solid/air boundary is the zero-isosurface of this complete
-        // XYZ density field. Each independent field has a non-zero Y frequency.
+        // Climate fields select broad biomes and modulate volumetric detail;
+        // no 2D height envelope is added to the final solid/air boundary.
+        // The zero-isosurface is driven by XYZ density fields.
         $mountainPotential = $climate["peaks"] * 0.76
             + $climate["peaksAndValleys"] * 0.24;
         $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
@@ -757,9 +755,7 @@ class Density3D extends Generator{
             2.05
         );
 
-        // Continental mass sets the broad land/ocean balance, while the
-        // volumetric continental field bends shelves and coastlines vertically.
-        // Continental mass is a full XYZ field, not a 2D height offset.
+        // Continental mass is sampled as a full XYZ field, not a 2D height offset.
         // The same noise sampled at sea level classifies the broad biome zone;
         // varying Y here makes the actual terrain boundary a 3D isosurface.
         $continentalVolume = $this->continentalVolumeNoise->noise3D(
@@ -798,9 +794,7 @@ class Density3D extends Generator{
         // One continuous density equation is used for land and ocean.
         // Ocean/land identity comes from a sea-level slice of the 3D
         // continental field, never from a separate 2D seabed height map.
-        $density = self::WATER_HEIGHT - $y
-            + $mountainMask * $ridgeShape * 36.0
-            + $volumetricDisplacement;
+        $density = self::WATER_HEIGHT - $y + $volumetricDisplacement;
 
         // River channels and lake basins are carved into the same volume,
         // with depth profiles that widen toward their beds and lower banks.
