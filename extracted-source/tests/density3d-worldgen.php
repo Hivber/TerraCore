@@ -299,8 +299,9 @@ foreach([
 }
 
 if(strpos($densitySource, '$continentalMass = $continent * 43.0') !== false
-    or strpos($densitySource, '$oceanFloorHeight') !== false){
-    throw new RuntimeException("Terrain geometry still contains a direct 2D continental/ocean height envelope");
+    or strpos($densitySource, '$oceanFloorHeight') !== false
+    or strpos($densitySource, '$mountainMask * $ridgeShape * 36.0') !== false){
+    throw new RuntimeException("Terrain geometry still contains a direct 2D continental, ocean or mountain height envelope");
 }
 
 if(strpos($densitySource, '$this->continentNoise->noise2D($sampleX, $sampleZ, true)') !== false){
