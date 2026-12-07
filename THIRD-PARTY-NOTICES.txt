@@ -70,3 +70,8 @@ PowerNukkitX is distributed under the GNU Lesser General Public License,
 version 3. The adaptation is distributed under the same license; the
 applicable license text is LICENSES/LGPL-3.0-or-later.txt.
 The original project and its contributors retain their copyrights.
+
+PowerNukkitX — DensityRidgesFolded formula adaptation
+Source: https://github.com/PowerNukkitX/PowerNukkitX/blob/beta/src/main/java/org/powernukkitx/level/generator/densityfunction/DensityRidgesFolded.java
+Original package: org.powernukkitx.level.generator.densityfunction.DensityRidgesFolded
+License: GNU Lesser General Public License v3.0 (LGPL-3.0); see LICENSES/LGPL-3.0-or-later.txt.
