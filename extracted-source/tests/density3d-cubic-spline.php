@@ -38,15 +38,20 @@ assertSplineNear(-1.0, $linear->apply(-1.0), "linear lower extrapolation");
 assertSplineNear(3.0, $linear->apply(3.0), "linear upper extrapolation");
 assertSplineNear(0.75, $linear->apply(0.75), "linear interpolation");
 
+$inner = new CubicSpline(function($input){
+    return $input["detail"];
+}, [
+    [0.0, 0.0, 0.0],
+    [2.0, 4.0, 0.0]
+]);
 $nested = new CubicSpline(function($input){
     return $input["climate"];
 }, [
     [-1.0, 0.0, 0.0],
-    [1.0, function($input){
-        return $input["detail"] * 2.0;
-    }, 0.0]
+    [1.0, $inner, 0.0]
 ]);
-assertSplineNear(3.0, $nested->apply(["climate" => 1.0, "detail" => 1.5]), "nested callable value");
+assertSplineNear(3.0, $nested->apply(["climate" => 1.0, "detail" => 1.5]), "nested spline value");
+assertSplineNear(4.0, $nested->maxValue(), "nested spline maximum bound");
 
 $sorted = new CubicSpline(function($input){
     return $input;

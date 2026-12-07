@@ -66,15 +66,21 @@ class CubicSpline{
             if($previousLocation !== null and $location <= $previousLocation){
                 throw new \InvalidArgumentException("Spline locations must be unique");
             }
-            if(!is_callable($value) and !is_numeric($value)){
+            if(!is_callable($value) and !($value instanceof self) and !is_numeric($value)){
                 throw new \InvalidArgumentException("Spline values must be numeric or callable");
             }
 
-            $valueFunction = is_callable($value)
-                ? $value
-                : function($input) use ($value){
+            if($value instanceof self){
+                $valueFunction = function($input) use ($value){
+                    return $value->apply($input);
+                };
+            }elseif(is_callable($value)){
+                $valueFunction = $value;
+            }else{
+                $valueFunction = function($input) use ($value){
                     return (float) $value;
                 };
+            }
 
             $bounds = $this->getValueBounds($value);
             $this->minimum = min($this->minimum, $bounds[0]);
@@ -154,9 +160,6 @@ class CubicSpline{
     private function getValueBounds($value) : array{
         if($value instanceof self){
             return [$value->minValue(), $value->maxValue()];
-        }
-        if(is_array($value) and count($value) === 2 and is_numeric($value[0]) and is_numeric($value[1])){
-            return [(float) $value[0], (float) $value[1]];
         }
         $number = (float) $value;
         return [$number, $number];
