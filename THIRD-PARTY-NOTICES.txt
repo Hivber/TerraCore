@@ -58,3 +58,15 @@ For the applicable license terms, consult the complete license text files
 distributed alongside this notice. Where a source file carries its own legal
 notice, that in-file notice remains authoritative for that file and must not
 be removed or replaced by this index.
+
+7. PowerNukkitX terrain spline algorithm
+-----------------------------------------
+The CubicSpline interpolation implementation in
+extracted-source/src/pocketmine/level/generator/density3d/CubicSpline.php
+is adapted from PowerNukkitX
+(https://github.com/PowerNukkitX/PowerNukkitX), specifically
+org.powernukkitx.level.generator.densityfunction.CubicSpline.
+PowerNukkitX is distributed under the GNU Lesser General Public License,
+version 3. The adaptation is distributed under the same license; the
+applicable license text is LICENSES/LGPL-3.0-or-later.txt.
+The original project and its contributors retain their copyrights.
