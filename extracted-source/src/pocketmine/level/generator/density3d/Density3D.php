@@ -636,9 +636,9 @@ class Density3D extends Generator{
      * horizontal column. Terrain density, biome selection, surface rules and
      * fluid placement consume the same values so their borders agree.
      *
-     * The large-scale climate fields are deliberately two-dimensional, as in
-     * modern multi-parameter world generation. The final terrain density is
-     * still evaluated in three dimensions and is not a height-map generator.
+     * Temperature and humidity remain horizontal climate selectors, while
+     * continentalness is sampled from the shared 3D terrain field at sea level.
+     * The final solid/air boundary is always evaluated as an XYZ isosurface.
      *
      * @return array
      */
@@ -657,7 +657,12 @@ class Density3D extends Generator{
             0.0, 1.0
         );
 
-        $continentalness = $this->continentNoise->noise2D($sampleX, $sampleZ, true);
+        // Use the sea-level slice of the same 3D continental field that
+        // controls the solid/air isosurface. This keeps ocean/land biome
+        // selection aligned with the actual volumetric terrain.
+        $continentalness = $this->continentalVolumeNoise->noise3D(
+            $sampleX, self::WATER_HEIGHT * 3.0, $sampleZ, true
+        );
         $erosion = $this->erosionNoise->noise2D($sampleX, $sampleZ, true);
         $weirdness = $this->ridgeNoise->noise2D($sampleX, $sampleZ, true);
         $peaks = $this->mountainNoise->noise2D($sampleX, $sampleZ, true);
