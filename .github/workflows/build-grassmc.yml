@@ -98,6 +98,7 @@ jobs:
           php extracted-source/tests/density3d-worldgen.php
           php extracted-source/tests/density3d-cubic-spline.php
           php extracted-source/tests/density3d-ridges-folded.php
+          php extracted-source/tests/density3d-powernukkitx-spline.php
           php extracted-source/tests/populator-determinism.php
           php extracted-source/tests/astar-pathfinder.php
           php extracted-source/tests/chunk-request-priority.php
