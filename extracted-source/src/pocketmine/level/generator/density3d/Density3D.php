@@ -75,6 +75,8 @@ class Density3D extends Generator{
     private $terrainWarpNoiseY;
     /** @var PowerNukkitXClimateSpline */
     private $powerNukkitXClimateSpline;
+    /** @var PowerNukkitXOffsetSpline */
+    private $powerNukkitXOffsetSpline;
     /** @var Perlin */
     private $erosionNoise;
     /** @var Perlin */
@@ -246,6 +248,7 @@ class Density3D extends Generator{
         // horizontal warp, making the density domain genuinely warped in XYZ.
         $this->terrainWarpNoiseY = new Perlin($random, 3, 0.50, 1 / 520);
         $this->powerNukkitXClimateSpline = new PowerNukkitXClimateSpline();
+        $this->powerNukkitXOffsetSpline = new PowerNukkitXOffsetSpline();
 
         $this->groundCover = new GroundCover();
 
@@ -760,6 +763,10 @@ class Density3D extends Generator{
         // climate spline graph is independent of the XYZ volumetric fields.
         $terrainFactor = $this->powerNukkitXClimateSpline->factor($splineClimate) / 5.0;
         $terrainJaggedness = $this->powerNukkitXClimateSpline->jaggedness($splineClimate);
+        $terrainOffset = $this->powerNukkitXOffsetSpline->offset($splineClimate);
+        // PNX's offset is expressed in its 384-block vertical density domain.
+        // Compress that displacement to TerraCore's PE 0.14X 128-block range.
+        $terrainOffsetBlocks = ($terrainOffset - PowerNukkitXOffsetSpline::BASE_OFFSET) * (128.0 / 3.0);
         // Warp the vertical sampling coordinate using a smooth, low-frequency
         // 3D field. The restrained amplitude avoids detached density bands.
         $warpedY = $y + $this->terrainWarpNoiseY->noise3D(
@@ -815,7 +822,7 @@ class Density3D extends Generator{
         // One continuous density equation is used for land and ocean.
         // Ocean/land identity comes from a sea-level slice of the 3D
         // continental field, never from a separate 2D seabed height map.
-        $density = (self::WATER_HEIGHT - $y) * $terrainFactor + $volumetricDisplacement;
+        $density = (self::WATER_HEIGHT + $terrainOffsetBlocks - $y) * $terrainFactor + $volumetricDisplacement;
 
         // River channels and lake basins are carved into the same volume,
         // with depth profiles that widen toward their beds and lower banks.
