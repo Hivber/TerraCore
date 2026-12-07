@@ -8,7 +8,7 @@
  * PowerNukkitX is licensed under GNU LGPL version 3.
  */
 
-namespace pocketmine\\level\\generator\\density3d;
+namespace pocketmine\level\generator\density3d;
 
 /**
  * PowerNukkitX overworld folded-ridges density transform.
