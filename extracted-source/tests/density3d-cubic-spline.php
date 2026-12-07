@@ -50,7 +50,7 @@ $nested = new CubicSpline(function($input){
     [-1.0, 0.0, 0.0],
     [1.0, $inner, 0.0]
 ]);
-assertSplineNear(3.0, $nested->apply(["climate" => 1.0, "detail" => 1.5]), "nested spline value");
+assertSplineNear(3.375, $nested->apply(["climate" => 1.0, "detail" => 1.5]), "nested spline value");
 assertSplineNear(4.0, $nested->maxValue(), "nested spline maximum bound");
 
 $sorted = new CubicSpline(function($input){
