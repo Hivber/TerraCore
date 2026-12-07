@@ -40,7 +40,7 @@ class CubicSpline{
      */
     public function __construct($coordinate, array $points){
         if(!is_callable($coordinate) and !is_string($coordinate)){
-            throw new \\InvalidArgumentException("Spline coordinate must be callable or an array key");
+            throw new \InvalidArgumentException("Spline coordinate must be callable or an array key");
         }
         if(count($points) < 2){
             throw new \InvalidArgumentException("CubicSpline needs at least two points");
@@ -76,7 +76,7 @@ class CubicSpline{
             if($value instanceof self or is_callable($value) or is_numeric($value)){
                 $storedValue = $value;
             }else{
-                throw new \\InvalidArgumentException("Spline values must be numeric or callable");
+                throw new \InvalidArgumentException("Spline values must be numeric or callable");
             }
 
             $bounds = $this->getValueBounds($value);
