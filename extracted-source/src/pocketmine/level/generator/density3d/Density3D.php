@@ -754,6 +754,7 @@ class Density3D extends Generator{
         $sampleX = $climate["sampleX"];
         $sampleZ = $climate["sampleZ"];
         $splineClimate = $climate;
+        $splineClimate["continents"] = $climate["continentalness"];
         $splineClimate["ridgesFolded"] = DensityRidgesFolded::apply($climate["weirdness"]);
         // PowerNukkitX factor scales the vertical density gradient; its
         // climate spline graph is independent of the XYZ volumetric fields.
