@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . "/src/pocketmine/level/generator/density3d/Power
 
 use pocketmine\level\generator\density3d\DensityRidgesFolded;
 use pocketmine\level\generator\density3d\PowerNukkitXClimateSpline;
+use pocketmine\level\generator\density3d\PowerNukkitXOffsetSpline;
 
 $model = new PowerNukkitXClimateSpline();
 $offsetModel = new PowerNukkitXOffsetSpline();
