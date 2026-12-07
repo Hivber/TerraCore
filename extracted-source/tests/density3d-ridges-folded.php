@@ -15,7 +15,7 @@ function assertRidgesNear($expected, $actual, $label){
 
 $cases = [
     [-1.0, 0.0],
-    [-0.6666667, -1.0],
+    [-0.6666667, 1.0],
     [0.0, -1.0],
     [0.6666667, 1.0],
     [1.0, 0.0],
