@@ -298,4 +298,13 @@ foreach([
     }
 }
 
-echo "Density3D climate, D8 hydrology, aquifer and async-option regression checks passed" . PHP_EOL;
+if(strpos($densitySource, '$continentalMass = $continent * 43.0') !== false
+    or strpos($densitySource, '$oceanFloorHeight') !== false){
+    throw new RuntimeException("Terrain geometry still contains a direct 2D continental/ocean height envelope");
+}
+
+if(strpos($densitySource, '$this->continentNoise->noise2D($sampleX, $sampleZ, true)') !== false){
+    throw new RuntimeException("Biome continentalness must be sampled from the shared 3D continental field");
+}
+
+echo "Density3D climate, volumetric continents, D8 hydrology, aquifer and async-option regression checks passed" . PHP_EOL;
