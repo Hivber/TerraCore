@@ -98,6 +98,8 @@ class Density3D extends Generator{
     private $aquiferBarrierNoise;
     /** @var Perlin */
     private $aquiferPressureNoise;
+    /** @var Perlin */
+    private $aquiferLavaNoise;
 
     /** @var Perlin */
     private $riverNoise;
@@ -218,6 +220,8 @@ class Density3D extends Generator{
         $this->aquiferLevelNoise = new Perlin($random, 3, 0.50, 1 / 620);
         $this->aquiferBarrierNoise = new Perlin($random, 3, 0.50, 1 / 104);
         $this->aquiferPressureNoise = new Perlin($random, 2, 0.50, 1 / 185);
+        // Appended to preserve the seeded offsets of all existing terrain fields.
+        $this->aquiferLavaNoise = new Perlin($random, 3, 0.50, 1 / 96);
 
         // A dedicated volumetric mountain field adds broad, smooth X/Y/Z relief.
         // It is appended to preserve all previously established seeded fields.
@@ -837,6 +841,23 @@ class Density3D extends Generator{
     }
 
     /**
+     * Deep cave pockets can contain isolated lava aquifers. The narrow Y band
+     * keeps lava away from ordinary caves and preserves the legacy sea-level
+     * water model above the deep underground.
+     */
+    private function isAquiferLavaAt($x, $y, $z){
+        if($y < 8 or $y > 12){
+            return false;
+        }
+
+        $lavaPocket = $this->aquiferLavaNoise->noise3D($x, $y * 0.42, $z, true);
+        $pressure = $this->aquiferPressureNoise->noise3D($x + 47.0, $y * 0.18, $z - 29.0, true);
+        $barrier = $this->aquiferBarrierNoise->noise3D($x, $y * 0.22, $z, true);
+
+        return $lavaPocket > 0.34 and $pressure > -0.20 and $barrier < 0.30;
+    }
+
+    /**
      * Fluids are only placed in terrain openings, ocean basins, river channels,
      * lake basins and cave cells explicitly carved from solid rock.
      */
@@ -1106,6 +1127,8 @@ class Density3D extends Generator{
                         }else{
                             $chunk->setBlock($x, $y, $z, Block::STONE, $rockMeta);
                         }
+                    }elseif($carvedCave and $generateCaves and $this->isAquiferLavaAt($worldX, $y, $worldZ)){
+                        $chunk->setBlockId($x, $y, $z, Block::STILL_LAVA);
                     }elseif($y <= self::WATER_HEIGHT and $this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)){
                         $chunk->setBlockId($x, $y, $z, Block::STILL_WATER);
                     }
