@@ -108,7 +108,7 @@ foreach([
     '$this->getDensity($worldX, $y, $worldZ, $climate)',
     '$surfaceAirStarted',
     '$this->continentalVolumeNoise->noise3D(',
-    '$density = self::WATER_HEIGHT - $y',
+    '$density = (self::WATER_HEIGHT - $y) * $terrainFactor',
     '$this->isWaterAt($worldX, $y, $worldZ, $climate, $carvedCave)',
     "private function getTerrainSurfaceHeight",
     "private function applySurfaceRules",
