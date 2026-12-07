@@ -1747,7 +1747,10 @@ class Server{
 	 */
 	public function getExperimentalFeatureOptions($name){
 		$flags = $this->experimentalConfig instanceof Config ? $this->experimentalConfig->get("experimental", []) : [];
-		$options = is_array($flags) and isset($flags[$name]) and is_array($flags[$name]) ? $flags[$name] : [];
+		$options = [];
+		if(is_array($flags) and isset($flags[$name]) and is_array($flags[$name])){
+			$options = $flags[$name];
+		}
 		return $options;
 	}
 
