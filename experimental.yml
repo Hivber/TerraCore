@@ -69,4 +69,15 @@ experimental:
   # 默认关闭。只有确认已完成双重备份并接受永久丢失风险后才手动开启；修改后必须完全重启服务端。
   save-encryption: false
 
+  # 功能：禁止非 OP 玩家执行任何以 / 开头的服务器命令；触发后立即踢出。
+  # OP 判断：每次命令执行前实时读取 ops.txt 权限名单；控制台 op/deop 会立即生效，在线玩家无需重连。
+  # 控制台/RCON 命令不经过玩家命令入口，不会触发本规则；普通聊天不受影响。
+  # 风险：非 OP 玩家连 /help、/list 等普通命令也会被踢出；请确保至少有一个可用 OP 或控制台/RCON 管理入口。
+  # 默认关闭；开启后完全重启服务器生效。
+  command-protection:
+    enabled: false
+    non-op-command-action: kick
+    kick-message: "你没有权限使用服务器命令。"
+    log-attempts: true
+
   newterrain: false
