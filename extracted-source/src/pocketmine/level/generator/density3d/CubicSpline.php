@@ -21,11 +21,11 @@ namespace pocketmine\level\generator\density3d;
  */
 class CubicSpline{
 
-    /** @var callable */
+    /** @var callable|string */
     private $coordinate;
     /** @var float[] */
     private $locations = [];
-    /** @var callable[] */
+    /** @var array */
     private $values = [];
     /** @var float[] */
     private $derivatives = [];
@@ -35,10 +35,13 @@ class CubicSpline{
     private $maximum;
 
     /**
-     * @param callable $coordinate Maps the input object to the spline axis.
+     * @param callable|string $coordinate Maps the input object to the spline axis, or names an array key.
      * @param array $points List of [location, value, derivative] tuples.
      */
-    public function __construct(callable $coordinate, array $points){
+    public function __construct($coordinate, array $points){
+        if(!is_callable($coordinate) and !is_string($coordinate)){
+            throw new \\InvalidArgumentException("Spline coordinate must be callable or an array key");
+        }
         if(count($points) < 2){
             throw new \InvalidArgumentException("CubicSpline needs at least two points");
         }
@@ -70,23 +73,17 @@ class CubicSpline{
                 throw new \InvalidArgumentException("Spline values must be numeric or callable");
             }
 
-            if($value instanceof self){
-                $valueFunction = function($input) use ($value){
-                    return $value->apply($input);
-                };
-            }elseif(is_callable($value)){
-                $valueFunction = $value;
+            if($value instanceof self or is_callable($value) or is_numeric($value)){
+                $storedValue = $value;
             }else{
-                $valueFunction = function($input) use ($value){
-                    return (float) $value;
-                };
+                throw new \\InvalidArgumentException("Spline values must be numeric or callable");
             }
 
             $bounds = $this->getValueBounds($value);
             $this->minimum = min($this->minimum, $bounds[0]);
             $this->maximum = max($this->maximum, $bounds[1]);
             $this->locations[] = $location;
-            $this->values[] = $valueFunction;
+            $this->values[] = $storedValue;
             $this->derivatives[] = $derivative;
             $previousLocation = $location;
         }
@@ -97,7 +94,7 @@ class CubicSpline{
      * @param array $points
      * @return CubicSpline
      */
-    public static function create(callable $coordinate, array $points) : self{
+    public static function create($coordinate, array $points) : self{
         return new self($coordinate, $points);
     }
 
@@ -105,29 +102,39 @@ class CubicSpline{
      * @param mixed $input
      */
     public function apply($input) : float{
-        $x = (float) call_user_func($this->coordinate, $input);
+        $x = (float) (is_string($this->coordinate) ? $input[$this->coordinate] : call_user_func($this->coordinate, $input));
         $range = $this->findRange($x);
 
         if($range < 0){
-            return $this->linearExtend($x, $this->locations[0], call_user_func($this->values[0], $input), $this->derivatives[0]);
+            return $this->linearExtend($x, $this->locations[0], $this->resolveValue($this->values[0], $input), $this->derivatives[0]);
         }
 
         $last = count($this->locations) - 1;
         if($range === $last){
-            return $this->linearExtend($x, $this->locations[$last], call_user_func($this->values[$last], $input), $this->derivatives[$last]);
+            return $this->linearExtend($x, $this->locations[$last], $this->resolveValue($this->values[$last], $input), $this->derivatives[$last]);
         }
 
         $location0 = $this->locations[$range];
         $location1 = $this->locations[$range + 1];
         $distance = $location1 - $location0;
         $t = ($x - $location0) / $distance;
-        $value0 = (float) call_user_func($this->values[$range], $input);
-        $value1 = (float) call_user_func($this->values[$range + 1], $input);
+        $value0 = (float) $this->resolveValue($this->values[$range], $input);
+        $value1 = (float) $this->resolveValue($this->values[$range + 1], $input);
         $valueDistance = $value1 - $value0;
         $p = $this->derivatives[$range] * $distance - $valueDistance;
         $q = -$this->derivatives[$range + 1] * $distance + $valueDistance;
 
         return $value0 + $t * $valueDistance + $t * (1.0 - $t) * ($p + $t * ($q - $p));
+    }
+
+    private function resolveValue($value, $input){
+        if($value instanceof self){
+            return $value->apply($input);
+        }
+        if(is_callable($value)){
+            return call_user_func($value, $input);
+        }
+        return (float) $value;
     }
 
     private function linearExtend($location, $pointLocation, $pointValue, $derivative) : float{
