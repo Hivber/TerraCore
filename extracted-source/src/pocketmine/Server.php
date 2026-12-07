@@ -1698,6 +1698,7 @@ class Server{
 					"php-plugin-compatibility" => false,
 					"mods" => false,
 					"windows10-client-compatibility" => false,
+					"command-protection" => ["enabled" => false, "non-op-command-action" => "kick", "kick-message" => "你没有权限使用服务器命令。", "log-attempts" => true],
 					"save-encryption" => false
 				]
 			]);
@@ -1716,6 +1717,7 @@ class Server{
 			"php-plugin-compatibility" => isset($flags["php-plugin-compatibility"]) ? (bool) $flags["php-plugin-compatibility"] : false,
 			"mods" => isset($flags["mods"]) ? (bool) $flags["mods"] : false,
 			"windows10-client-compatibility" => isset($flags["windows10-client-compatibility"]) ? (bool) $flags["windows10-client-compatibility"] : false,
+			"command-protection" => isset($flags["command-protection"]) and is_array($flags["command-protection"]) and isset($flags["command-protection"]["enabled"]) ? (bool) $flags["command-protection"]["enabled"] : false,
 			"save-encryption" => isset($flags["save-encryption"]) ? (bool) $flags["save-encryption"] : false
 		];
 
@@ -1738,6 +1740,18 @@ class Server{
 	}
 
 	/**
+	 * Returns the option map for an experimental feature.
+	 *
+	 * @param string $name
+	 * @return array
+	 */
+	public function getExperimentalFeatureOptions($name){
+		$flags = $this->experimentalConfig instanceof Config ? $this->experimentalConfig->get("experimental", []) : [];
+		$options = is_array($flags) and isset($flags[$name]) and is_array($flags[$name]) ? $flags[$name] : [];
+		return $options;
+	}
+
+	/**
 	 * Emits one startup warning for every enabled experimental feature.
 	 */
 	private function logExperimentalWarnings(){
@@ -1747,7 +1761,8 @@ class Server{
 			"redstone-system" => "实验性红石系统已获准启用；仍需同时设置扩展配置中的 redstone.enable=true，可能影响红石行为、区块 Tick 和服务器性能。",
 			"php-plugin-compatibility" => "实验性 PHP 插件语法兼容层已启用；仅将可安全转换的简单变量 ??= 降级为 PHP 7.2 语法，其他不兼容语法会明确拒绝。插件将解包到独立缓存，原始 PHAR 与插件数据目录不变；任何加载或启用失败都会立即中止启动。",
 			"mods" => "实验性服务端 Mods 已启用；mods/ 中的 PHP Mod 将以服务器进程权限执行，并可访问底层服务。Mod 不是沙箱；错误、恶意或不兼容的 Mod 可能损坏世界或导致服务器崩溃。任何 Mod 清单、依赖、加载或启用失败都会中止启动。",
-			"windows10-client-compatibility" => "实验性 Windows 10 Edition 客户端兼容处理已启用；采用 Genisys 的快捷栏槽位映射语义。该模式会影响所有使用此协议路径的玩家快捷栏同步，需在独立世界中验证。"
+			"windows10-client-compatibility" => "实验性 Windows 10 Edition 客户端兼容处理已启用；采用 Genisys 的快捷栏槽位映射语义。该模式会影响所有使用此协议路径的玩家快捷栏同步，需在独立世界中验证。",
+			"command-protection" => "实验性命令保护已启用：任何非 OP 玩家执行 / 命令都会立即被踢出，包括 /help、/list；OP 权限每次命令执行前实时读取，控制台 op/deop 即时生效。请确保保留可用控制台/RCON 管理入口。"
 		];
 		foreach($warnings as $name => $message){
 			if(isset($this->experimentalFlags[$name]) and $this->experimentalFlags[$name] === true){
