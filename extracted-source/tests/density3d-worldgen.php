@@ -168,6 +168,27 @@ if(substr_count($caveMethod, "->noise3D(") !== 4){
 $densityMethodStart = strpos($densitySource, "private function getDensity");
 $densityMethodEnd = strpos($densitySource, "private function isAquiferWaterAt", $densityMethodStart);
 $densityMethod = substr($densitySource, $densityMethodStart, $densityMethodEnd - $densityMethodStart);
+if(strpos($densityMethod, "powerNukkitXClimateSpline->") !== false
+    or strpos($densityMethod, "powerNukkitXOffsetSpline->") !== false
+    or strpos($densityMethod, "DensityRidgesFolded::apply") !== false){
+    throw new RuntimeException("Climate-only spline evaluation must be cached outside the per-voxel density method");
+}
+$climateMethodStart = strpos($densitySource, "private function getClimateSample");
+$climateMethodEnd = strpos($densitySource, "private function getRockMeta", $climateMethodStart);
+$climateMethod = substr($densitySource, $climateMethodStart, $climateMethodEnd - $climateMethodStart);
+foreach([
+    "private function addTerrainSplineFields",
+    "return $this->addTerrainSplineFields($climate)",
+    '$climate["terrainFactor"] = $terrainFactor',
+    '$climate["terrainJaggedness"] = $terrainJaggedness',
+    '$climate["terrainOffsetBlocks"] =',
+    '$climate["mountainMask"] = $mountainMask',
+    '$climate["ridgeShape"] = $ridgeShape'
+] as $cachedField){
+    if(strpos($climateMethod, $cachedField) === false){
+        throw new RuntimeException("Per-column climate spline cache is missing: " . $cachedField);
+    }
+}
 if(substr_count($densityMethod, "->noise3D(") !== 7){
     throw new RuntimeException("Terrain density must sample six volumetric landform fields plus one vertical domain-warp field per voxel");
 }

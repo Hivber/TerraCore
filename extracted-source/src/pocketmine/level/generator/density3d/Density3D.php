@@ -346,6 +346,7 @@ class Density3D extends Generator{
             "riverStrength" => 0.0,
             "lakeStrength" => 0.0
         ];
+        $climate = $this->addTerrainSplineFields($climate);
 
         // Drainage elevations come from the same 3D density isosurface as
         // generated blocks, not a separate 2D approximation. Coarse vertical
@@ -685,7 +686,7 @@ class Density3D extends Generator{
         // every Y voxel and keeping water and terrain on the same basin field.
         $lakeStrength = $this->getLakeStrength($sampleX, $sampleZ);
 
-        return [
+        $climate = [
             "sampleX" => $sampleX,
             "sampleZ" => $sampleZ,
             "temperature" => $temperature,
@@ -699,6 +700,39 @@ class Density3D extends Generator{
             "riverStrength" => $riverStrength,
             "lakeStrength" => $lakeStrength
         ];
+
+        return $this->addTerrainSplineFields($climate);
+    }
+
+    /**
+     * Evaluates climate-only PowerNukkitX spline values once per horizontal
+     * column. These values do not depend on Y and must not be recalculated for
+     * every voxel in the vertical density scan.
+     *
+     * @return array
+     */
+    private function addTerrainSplineFields(array $climate){
+        $splineClimate = $climate;
+        $splineClimate["continents"] = $climate["continentalness"];
+        $splineClimate["ridgesFolded"] = DensityRidgesFolded::apply($climate["weirdness"]);
+
+        $terrainFactor = $this->powerNukkitXClimateSpline->factor($splineClimate) / 5.0;
+        $terrainJaggedness = $this->powerNukkitXClimateSpline->jaggedness($splineClimate);
+        $terrainOffset = $this->powerNukkitXOffsetSpline->offset($splineClimate);
+        $mountainPotential = $climate["peaks"] * 0.76 + $climate["peaksAndValleys"] * 0.24;
+        $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
+        $ridgeShape = pow(
+            self::clamp(1.0 - abs($climate["weirdness"]), 0.0, 1.0),
+            2.05
+        ) * (1.0 + $terrainJaggedness * 0.65);
+
+        $climate["terrainFactor"] = $terrainFactor;
+        $climate["terrainJaggedness"] = $terrainJaggedness;
+        $climate["terrainOffsetBlocks"] = ($terrainOffset - PowerNukkitXOffsetSpline::BASE_OFFSET) * (128.0 / 3.0);
+        $climate["mountainMask"] = $mountainMask;
+        $climate["ridgeShape"] = $ridgeShape;
+
+        return $climate;
     }
 
     /**
@@ -756,17 +790,11 @@ class Density3D extends Generator{
 
         $sampleX = $climate["sampleX"];
         $sampleZ = $climate["sampleZ"];
-        $splineClimate = $climate;
-        $splineClimate["continents"] = $climate["continentalness"];
-        $splineClimate["ridgesFolded"] = DensityRidgesFolded::apply($climate["weirdness"]);
-        // PowerNukkitX factor scales the vertical density gradient; its
-        // climate spline graph is independent of the XYZ volumetric fields.
-        $terrainFactor = $this->powerNukkitXClimateSpline->factor($splineClimate) / 5.0;
-        $terrainJaggedness = $this->powerNukkitXClimateSpline->jaggedness($splineClimate);
-        $terrainOffset = $this->powerNukkitXOffsetSpline->offset($splineClimate);
-        // PNX's offset is expressed in its 384-block vertical density domain.
-        // Compress that displacement to TerraCore's PE 0.14X 128-block range.
-        $terrainOffsetBlocks = ($terrainOffset - PowerNukkitXOffsetSpline::BASE_OFFSET) * (128.0 / 3.0);
+        // Climate spline values are cached in the column sample and reused
+        // for every Y voxel in this density scan.
+        $terrainFactor = $climate["terrainFactor"];
+        $terrainJaggedness = $climate["terrainJaggedness"];
+        $terrainOffsetBlocks = $climate["terrainOffsetBlocks"];
         // Warp the vertical sampling coordinate using a smooth, low-frequency
         // 3D field. The restrained amplitude avoids detached density bands.
         $warpedY = $y + $this->terrainWarpNoiseY->noise3D(
@@ -775,13 +803,8 @@ class Density3D extends Generator{
         // Climate fields select broad biomes and modulate volumetric detail;
         // no 2D height envelope is added to the final solid/air boundary.
         // The zero-isosurface is driven by XYZ density fields.
-        $mountainPotential = $climate["peaks"] * 0.76
-            + $climate["peaksAndValleys"] * 0.24;
-        $mountainMask = self::clamp(($mountainPotential + 0.16) * 1.55, 0.0, 1.0);
-        $ridgeShape = pow(
-            self::clamp(1.0 - abs($climate["weirdness"]), 0.0, 1.0),
-            2.05
-        ) * (1.0 + $terrainJaggedness * 0.65);
+        $mountainMask = $climate["mountainMask"];
+        $ridgeShape = $climate["ridgeShape"];
 
         // Continental mass is sampled as a full XYZ field, not a 2D height offset.
         // The same noise sampled at sea level classifies the broad biome zone;
