@@ -3498,8 +3498,21 @@ class Player extends Human implements CommandSender, InventoryHolder, ChunkLoade
 								break;
 							}
 							if(substr($ev->getMessage(), 0, 1) === "/"){ //Command
+								$commandPlayer = $ev->getPlayer();
+								if($this->server->isExperimentalFeatureEnabled("command-protection") and !$commandPlayer->isOp()){
+									$options = $this->server->getExperimentalFeatureOptions("command-protection");
+									$attemptedCommand = substr($ev->getMessage(), 1);
+									if(!isset($options["non-op-command-action"]) or $options["non-op-command-action"] === "kick"){
+										if(!isset($options["log-attempts"]) or $options["log-attempts"]){
+											$this->server->getLogger()->warning("[命令保护] 非 OP 玩家 " . $commandPlayer->getName() . " 尝试执行命令：/" . $attemptedCommand);
+										}
+										$kickMessage = isset($options["kick-message"]) and is_string($options["kick-message"]) ? $options["kick-message"] : "你没有权限使用服务器命令。";
+										$commandPlayer->kick($kickMessage, false);
+									}
+									break;
+								}
 								Timings::$playerCommandTimer->startTiming();
-								$this->server->dispatchCommand($ev->getPlayer(), substr($ev->getMessage(), 1));
+								$this->server->dispatchCommand($commandPlayer, substr($ev->getMessage(), 1));
 								Timings::$playerCommandTimer->stopTiming();
 							}else{
 								$this->server->getPluginManager()->callEvent($ev = new PlayerChatEvent($this, $ev->getMessage()));
