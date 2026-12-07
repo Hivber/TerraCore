@@ -30,7 +30,11 @@ foreach($climates as $climate){
 $serialized = serialize($model);
 $restored = unserialize($serialized);
 $sample = $climates[2];
-assert(abs($model->factor($sample) - $restored->factor($sample)) < 0.000001);
-assert(abs($model->jaggedness($sample) - $restored->jaggedness($sample)) < 0.000001);
+if(abs($model->factor($sample) - $restored->factor($sample)) >= 0.000001){
+    throw new RuntimeException("Serialized factor spline graph changed its result");
+}
+if(abs($model->jaggedness($sample) - $restored->jaggedness($sample)) >= 0.000001){
+    throw new RuntimeException("Serialized jaggedness spline graph changed its result");
+}
 
 echo "PowerNukkitX climate spline graph regression tests passed\n";
