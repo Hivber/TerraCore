@@ -309,7 +309,13 @@ class Density3D extends Generator{
         $sampleX = $coordinates[0];
         $sampleZ = $coordinates[1];
 
-        $continentalness = $this->continentNoise->noise2D($sampleX, $sampleZ, true);
+        // Sample continentalness from the same volumetric field that shapes
+        // the terrain. A fixed sea-level slice selects broad ocean/land biomes,
+        // while each block samples a different Y coordinate for the final
+        // density surface.
+        $continentalness = $this->continentalVolumeNoise->noise3D(
+            $sampleX, self::WATER_HEIGHT * 3.0, $sampleZ, true
+        );
         $peaks = $this->mountainNoise->noise2D($sampleX, $sampleZ, true);
         $weirdness = $this->ridgeNoise->noise2D($sampleX, $sampleZ, true);
         $erosion = $this->erosionNoise->noise2D($sampleX, $sampleZ, true);
@@ -748,10 +754,12 @@ class Density3D extends Generator{
 
         // Continental mass sets the broad land/ocean balance, while the
         // volumetric continental field bends shelves and coastlines vertically.
-        $continentalMass = $continent * 43.0;
+        // Continental mass is a full XYZ field, not a 2D height offset.
+        // The same noise sampled at sea level classifies the broad biome zone;
+        // varying Y here makes the actual terrain boundary a 3D isosurface.
         $continentalVolume = $this->continentalVolumeNoise->noise3D(
             $sampleX, $y * 3.0, $sampleZ, true
-        ) * 4.5;
+        ) * 43.0;
 
         // Mountain cores, branching ridges and weathering are separate 3D
         // fields. Their combined displacement is strong enough to shape the
@@ -782,22 +790,12 @@ class Density3D extends Generator{
             + $mountainRelief
             - $erosionVolume;
 
-        // Ocean basins retain a deeper seabed envelope, but the same XYZ
-        // displacement still shapes underwater ridges, shelves and trenches.
-        $oceanStrength = self::clamp((-0.025 - $continent) / 0.52, 0.0, 1.0);
-        if($oceanStrength > 0.0){
-            $oceanFloorHeight = self::WATER_HEIGHT - 52.0 * $oceanStrength;
-            $density = $oceanFloorHeight - $y
-                + $volumetricDisplacement * (1.0 - 0.58 * $oceanStrength);
-        }else{
-            $density = self::WATER_HEIGHT - $y
-                + $continentalMass
-                // Keep a modest horizontal mountain envelope; the XYZ
-                // mountain core and ridge fields now provide most of the
-                // mountain's actual relief and vertical structure.
-                + $mountainMask * $ridgeShape * 36.0
-                + $volumetricDisplacement;
-        }
+        // One continuous density equation is used for land and ocean.
+        // Ocean/land identity comes from a sea-level slice of the 3D
+        // continental field, never from a separate 2D seabed height map.
+        $density = self::WATER_HEIGHT - $y
+            + $mountainMask * $ridgeShape * 36.0
+            + $volumetricDisplacement;
 
         // River channels and lake basins are carved into the same volume,
         // with depth profiles that widen toward their beds and lower banks.
