@@ -72,6 +72,8 @@ class Density3D extends Generator{
     /** @var Perlin */
     private $biomeVariantNoise;
     /** @var Perlin */
+    private $terrainWarpNoiseY;
+    /** @var Perlin */
     private $erosionNoise;
     /** @var Perlin */
     private $rockNoise;
@@ -237,6 +239,10 @@ class Density3D extends Generator{
         $this->ridgeVolumeNoise = new Perlin($random, 4, 0.50, 1 / 220);
         $this->erosionVolumeNoise = new Perlin($random, 3, 0.50, 1 / 115);
         $this->biomeVariantNoise = new Perlin($random, 3, 0.50, 1 / 520);
+        // Appended so existing world-seed noise streams remain unchanged.
+        // This field bends the vertical sampling axis as well as the existing
+        // horizontal warp, making the density domain genuinely warped in XYZ.
+        $this->terrainWarpNoiseY = new Perlin($random, 3, 0.50, 1 / 520);
 
         $this->groundCover = new GroundCover();
 
@@ -744,6 +750,11 @@ class Density3D extends Generator{
 
         $sampleX = $climate["sampleX"];
         $sampleZ = $climate["sampleZ"];
+        // Warp the vertical sampling coordinate using a smooth, low-frequency
+        // 3D field. The restrained amplitude avoids detached density bands.
+        $warpedY = $y + $this->terrainWarpNoiseY->noise3D(
+            $sampleX + 311.0, $y * 0.08, $sampleZ - 227.0, true
+        ) * 7.5;
         // Climate fields select broad biomes and modulate volumetric detail;
         // no 2D height envelope is added to the final solid/air boundary.
         // The zero-isosurface is driven by XYZ density fields.
@@ -759,7 +770,7 @@ class Density3D extends Generator{
         // The same noise sampled at sea level classifies the broad biome zone;
         // varying Y here makes the actual terrain boundary a 3D isosurface.
         $continentalVolume = $this->continentalVolumeNoise->noise3D(
-            $sampleX, $y * 3.0, $sampleZ, true
+            $sampleX, $warpedY * 3.0, $sampleZ, true
         ) * 43.0;
 
         // Mountain cores, branching ridges and weathering are separate 3D
@@ -767,21 +778,21 @@ class Density3D extends Generator{
         // visible surface, but their vertical wavelengths remain broad and
         // continuous to avoid stacked horizontal terraces.
         $mountainCore = $this->mountainVolumeNoise->noise3D(
-            $sampleX, $y * 1.8, $sampleZ, true
+            $sampleX, $warpedY * 1.8, $sampleZ, true
         ) * (4.0 + $mountainMask * 17.0);
         $ridgeVolume = $this->ridgeVolumeNoise->noise3D(
-            $sampleX + 173.0, $y * 2.4, $sampleZ - 97.0, true
+            $sampleX + 173.0, $warpedY * 2.4, $sampleZ - 97.0, true
         );
         $ridgeProfile = 1.0 - abs($ridgeVolume);
         $ridgeMass = ($ridgeProfile - 0.35) * $ridgeShape * $mountainMask * 18.0;
         $erosionVolume = $this->erosionVolumeNoise->noise3D(
-            $sampleX - 61.0, $y * 1.6, $sampleZ + 211.0, true
+            $sampleX - 61.0, $warpedY * 1.6, $sampleZ + 211.0, true
         ) * (1.5 + max(0.0, $climate["erosion"]) * 3.0);
         $detail = $this->detailNoise->noise3D(
-            $sampleX, $y * 0.72, $sampleZ, true
+            $sampleX, $warpedY * 0.72, $sampleZ, true
         ) * 3.2;
         $mountainRelief = $this->mountainReliefNoise->noise3D(
-            $sampleX, $y * 1.25, $sampleZ, true
+            $sampleX, $warpedY * 1.25, $sampleZ, true
         ) * (2.0 + $mountainMask * 11.0);
 
         $volumetricDisplacement = $continentalVolume
